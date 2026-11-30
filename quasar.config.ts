@@ -3,7 +3,7 @@
 
 import { defineConfig } from '#q-app';
 
-export default defineConfig((/* ctx */) => {
+export default defineConfig((ctx) => {
   return {
     // https://v2.quasar.dev/quasar-cli-vite/prefetch-feature
     // preFetch: true,
@@ -31,6 +31,8 @@ export default defineConfig((/* ctx */) => {
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#build
     build: {
+      // 🛡️ [SEC-AUD-24] Desactivar explícitamente source maps en producción para no exponer el código fuente
+      sourcemap: ctx.dev,
       target: {
         // browser: 'baseline-widely-available',
         // node: 'node22'

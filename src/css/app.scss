@@ -1,5 +1,9 @@
 // Linear Inset Emerald - Sistema de Diseño Global (Quasar + SCSS puro)
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+// 🛡️ [SEC-AUD-24] Fuente Inter alojada localmente (@fontsource/inter) para operación 100% autónoma en intranet
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
 
 :root {
   // === 1. PRIMITIVOS (Escala Tonal Mineral Emerald & Charcoal) ===

@@ -29,7 +29,7 @@
               v-model="nuevaContrasena"
               for="campo-nueva-contrasena"
               :type="mostrarNueva ? 'text' : 'password'"
-              placeholder="Mínimo 6 caracteres (distinta de 123456)"
+              placeholder="Mínimo 8 caracteres, incluye letras y números"
               outlined
               dense
               maxlength="72"
@@ -134,7 +134,10 @@ import LoginBrandPanel from '@/components/auth/LoginBrandPanel.vue';
 import { api } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 
-const CLAVE_TEMPORAL_DEFECTO = '123456';
+// 🛡️ [SEC-AUD-15] Política de contraseña alineada con backend (>= 8 caracteres, al menos 1 letra y 1 número; sin literal '123456')
+const LONGITUD_MIN_CONTRASENA = 8;
+const PATRON_TIENE_LETRA = /[A-Za-zÁÉÍÓÚáéíóúÑñ]/;
+const PATRON_TIENE_NUMERO = /\d/;
 
 interface RespuestaApiError {
   message?: string;
@@ -161,14 +164,14 @@ function validarNuevaContrasena(valor: string): true | string {
   if (!actual || actual.trim().length === 0) {
     return 'Ingresa tu nueva contraseña';
   }
-  if (actual.length < 6 || actual.trim().length < 6) {
-    return 'La nueva contraseña debe tener al menos 6 caracteres';
+  if (actual.length < LONGITUD_MIN_CONTRASENA || actual.trim().length < LONGITUD_MIN_CONTRASENA) {
+    return `La nueva contraseña debe tener al menos ${LONGITUD_MIN_CONTRASENA} caracteres`;
   }
   if (actual.length > 72) {
     return 'La nueva contraseña debe tener máximo 72 caracteres';
   }
-  if (actual === CLAVE_TEMPORAL_DEFECTO || actual.trim() === CLAVE_TEMPORAL_DEFECTO) {
-    return 'La nueva contraseña no puede ser igual a la clave temporal (123456)';
+  if (!PATRON_TIENE_LETRA.test(actual) || !PATRON_TIENE_NUMERO.test(actual)) {
+    return 'La nueva contraseña debe incluir al menos una letra y un número';
   }
   return true;
 }

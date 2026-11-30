@@ -265,6 +265,12 @@ export function exportarMatrizMensualTecnicosCsv(
  * 3. Genera el Informe Ejecutivo Mensual en formato imprimible / Guardar como PDF (A4 limpio).
  * Retorna `false` si el navegador bloqueó la ventana emergente.
  */
+// 🛡️ [SEC-AUD-23] Coerción defensiva para valores numéricos interpolados en el HTML imprimible
+function numeroSeguro(valor: unknown): number {
+  const num = Number(valor ?? 0);
+  return Number.isFinite(num) ? num : 0;
+}
+
 export function exportarInformeEjecutivoPdf(
   resumen: MetricasResumenOperativo,
   periodoTexto: string,
@@ -272,17 +278,19 @@ export function exportarInformeEjecutivoPdf(
 ): boolean {
   const ventana = window.open('', '_blank', 'width=1024,height=780');
   if (!ventana) return false;
+  // 🛡️ [SEC-AUD-23] Cortar referencia inversa opener inmediatamente tras abrir about:blank
+  ventana.opener = null;
 
   const fechaGeneracion = formatearFechaHora(new Date());
 
   const p = resumen.pausas_por_motivo;
   const pausas = [
-    { motivo: 'Esperando repuesto / compra', minutos: p.repuesto_compra_minutos },
-    { motivo: 'Proveedor externo', minutos: p.proveedor_externo_minutos },
-    { motivo: 'Usuario no disponible', minutos: p.usuario_no_disponible_minutos },
-    { motivo: 'Esperando autorización', minutos: p.esperando_autorizacion_minutos },
+    { motivo: 'Esperando repuesto / compra', minutos: numeroSeguro(p.repuesto_compra_minutos) },
+    { motivo: 'Proveedor externo', minutos: numeroSeguro(p.proveedor_externo_minutos) },
+    { motivo: 'Usuario no disponible', minutos: numeroSeguro(p.usuario_no_disponible_minutos) },
+    { motivo: 'Esperando autorización', minutos: numeroSeguro(p.esperando_autorizacion_minutos) },
   ];
-  const totalPausasMin = pausas.reduce((acc, it) => acc + Number(it.minutos ?? 0), 0);
+  const totalPausasMin = pausas.reduce((acc, it) => acc + numeroSeguro(it.minutos), 0);
 
   const filasDeptos = resumen.por_departamento.length
     ? resumen.por_departamento
@@ -290,14 +298,14 @@ export function exportarInformeEjecutivoPdf(
           (d) => `
         <tr>
           <td><strong>${escaparHtml(d.departamento)}</strong></td>
-          <td class="num">${d.evaluables}</td>
-          <td class="num">${d.resueltos_cerrados}</td>
-          <td class="num">${escaparHtml(formatearMinutosLegible(d.promedio_asignacion_minutos))}</td>
-          <td class="num">${escaparHtml(formatearMinutosLegible(d.promedio_efectivo_minutos))}</td>
-          <td class="num">${d.suplencias}</td>
-          <td class="num">${d.reaperturas}</td>
-          <td class="num"><strong>${d.pct_sla_asignacion}%</strong></td>
-          <td class="num"><strong>${d.pct_sla_resolucion}%</strong></td>
+          <td class="num">${numeroSeguro(d.evaluables)}</td>
+          <td class="num">${numeroSeguro(d.resueltos_cerrados)}</td>
+          <td class="num">${escaparHtml(formatearMinutosLegible(numeroSeguro(d.promedio_asignacion_minutos)))}</td>
+          <td class="num">${escaparHtml(formatearMinutosLegible(numeroSeguro(d.promedio_efectivo_minutos)))}</td>
+          <td class="num">${numeroSeguro(d.suplencias)}</td>
+          <td class="num">${numeroSeguro(d.reaperturas)}</td>
+          <td class="num"><strong>${numeroSeguro(d.pct_sla_asignacion)}%</strong></td>
+          <td class="num"><strong>${numeroSeguro(d.pct_sla_resolucion)}%</strong></td>
         </tr>`,
         )
         .join('')
@@ -310,12 +318,12 @@ export function exportarInformeEjecutivoPdf(
         <tr>
           <td><strong>${escaparHtml(t.tecnico)}</strong></td>
           <td>${escaparHtml(t.departamento)}</td>
-          <td class="num">${t.total}</td>
-          <td class="num">${t.resueltos_cerrados}</td>
-          <td class="num">${escaparHtml(formatearMinutosLegible(t.promedio_efectivo_minutos))}</td>
-          <td class="num">${escaparHtml(formatearMinutosLegible(t.total_pausa_minutos))}</td>
-          <td class="num">${t.pct_reapertura}%</td>
-          <td class="num"><strong>${t.pct_sla_resolucion}%</strong></td>
+          <td class="num">${numeroSeguro(t.total)}</td>
+          <td class="num">${numeroSeguro(t.resueltos_cerrados)}</td>
+          <td class="num">${escaparHtml(formatearMinutosLegible(numeroSeguro(t.promedio_efectivo_minutos)))}</td>
+          <td class="num">${escaparHtml(formatearMinutosLegible(numeroSeguro(t.total_pausa_minutos)))}</td>
+          <td class="num">${numeroSeguro(t.pct_reapertura)}%</td>
+          <td class="num"><strong>${numeroSeguro(t.pct_sla_resolucion)}%</strong></td>
         </tr>`,
         )
         .join('')
@@ -328,7 +336,7 @@ export function exportarInformeEjecutivoPdf(
         <tr>
           <td>${escaparHtml(m.motivo)}</td>
           <td class="num">${escaparHtml(formatearMinutosLegible(m.minutos))}</td>
-          <td class="num"><strong>${pct}%</strong></td>
+          <td class="num"><strong>${numeroSeguro(pct)}%</strong></td>
         </tr>`;
     })
     .join('');
@@ -341,8 +349,8 @@ export function exportarInformeEjecutivoPdf(
           <td class="num">${i + 1}</td>
           <td>${escaparHtml(c.catalogo_incidencia)}</td>
           <td>${escaparHtml(c.departamento)}</td>
-          <td class="num"><strong>${c.cantidad}</strong></td>
-          <td class="num">${escaparHtml(formatearMinutosLegible(c.promedio_efectivo_minutos))}</td>
+          <td class="num"><strong>${numeroSeguro(c.cantidad)}</strong></td>
+          <td class="num">${escaparHtml(formatearMinutosLegible(numeroSeguro(c.promedio_efectivo_minutos)))}</td>
         </tr>`,
         )
         .join('')
@@ -497,7 +505,7 @@ export function exportarInformeEjecutivoPdf(
 </head>
 <body>
   <div class="print-bar">
-    <button type="button" class="btn-print" onclick="window.print()">Imprimir / Guardar PDF</button>
+    <button type="button" id="btn-print-report" class="btn-print">Imprimir / Guardar PDF</button>
   </div>
 
   <div class="header">
@@ -515,33 +523,33 @@ export function exportarInformeEjecutivoPdf(
   <div class="kpi-grid">
     <div class="kpi">
       <div class="kpi-label">SLA Asignación</div>
-      <div class="kpi-val">${resumen.pct_sla_asignacion}%</div>
-      <div class="kpi-sub">Prom.: ${escaparHtml(formatearMinutosLegible(resumen.promedio_asignacion_minutos))}</div>
+      <div class="kpi-val">${numeroSeguro(resumen.pct_sla_asignacion)}%</div>
+      <div class="kpi-sub">Prom.: ${escaparHtml(formatearMinutosLegible(numeroSeguro(resumen.promedio_asignacion_minutos)))}</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">SLA Resolución Efectiva</div>
-      <div class="kpi-val">${resumen.pct_sla_resolucion}%</div>
-      <div class="kpi-sub">Prom.: ${escaparHtml(formatearMinutosLegible(resumen.promedio_efectivo_minutos))}</div>
+      <div class="kpi-val">${numeroSeguro(resumen.pct_sla_resolucion)}%</div>
+      <div class="kpi-sub">Prom.: ${escaparHtml(formatearMinutosLegible(numeroSeguro(resumen.promedio_efectivo_minutos)))}</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Tiempo en Pausa</div>
-      <div class="kpi-val">${escaparHtml(formatearMinutosLegible(resumen.promedio_pausa_minutos))}</div>
+      <div class="kpi-val">${escaparHtml(formatearMinutosLegible(numeroSeguro(resumen.promedio_pausa_minutos)))}</div>
       <div class="kpi-sub">Promedio detenido por ticket</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Conformidad Usuario</div>
-      <div class="kpi-val">${resumen.gobernanza.pct_conformidad_usuario}%</div>
-      <div class="kpi-sub">Reapertura: ${resumen.gobernanza.tasa_reapertura_pct}% · Suplencias: ${resumen.gobernanza.total_suplencias}</div>
+      <div class="kpi-val">${numeroSeguro(resumen.gobernanza.pct_conformidad_usuario)}%</div>
+      <div class="kpi-sub">Reapertura: ${numeroSeguro(resumen.gobernanza.tasa_reapertura_pct)}% · Suplencias: ${numeroSeguro(resumen.gobernanza.total_suplencias)}</div>
     </div>
   </div>
 
   <div class="gov-strip">
-    <span><strong>Evaluables:</strong> ${resumen.total_evaluables}</span>
-    <span><strong>Resueltos / Cerrados:</strong> ${resumen.total_resueltos_cerrados}</span>
-    <span><strong>Cancelados excluidos:</strong> ${resumen.total_cancelados}</span>
-    <span><strong>Transferencias:</strong> ${resumen.gobernanza.total_transferencias}</span>
-    <span><strong>Cierres Confirmados:</strong> ${resumen.gobernanza.cierres_confirmados}</span>
-    <span><strong>Cierres Administrativos:</strong> ${resumen.gobernanza.cierres_administrativos}</span>
+    <span><strong>Evaluables:</strong> ${numeroSeguro(resumen.total_evaluables)}</span>
+    <span><strong>Resueltos / Cerrados:</strong> ${numeroSeguro(resumen.total_resueltos_cerrados)}</span>
+    <span><strong>Cancelados excluidos:</strong> ${numeroSeguro(resumen.total_cancelados)}</span>
+    <span><strong>Transferencias:</strong> ${numeroSeguro(resumen.gobernanza.total_transferencias)}</span>
+    <span><strong>Cierres Confirmados:</strong> ${numeroSeguro(resumen.gobernanza.cierres_confirmados)}</span>
+    <span><strong>Cierres Administrativos:</strong> ${numeroSeguro(resumen.gobernanza.cierres_administrativos)}</span>
   </div>
 
   <h2>1. Cumplimiento SLA por Sub-Gerencia TI</h2>
@@ -610,6 +618,10 @@ export function exportarInformeEjecutivoPdf(
   ventana.document.open();
   ventana.document.write(html);
   ventana.document.close();
+  // 🛡️ [SEC-AUD-23] Enlazar evento de impresión vía DOM (sin onclick inline, compatible con CSP estricta)
+  ventana.document.getElementById('btn-print-report')?.addEventListener('click', () => {
+    ventana.print();
+  });
   ventana.focus();
   setTimeout(() => ventana.print(), 250);
   return true;

@@ -1,4 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { Notify } from 'quasar';
 import type { ErrorApiBackend, PayloadUsuarioBackend, RespuestaApi } from '@/models/auth';
 
 export interface ConfiguracionPeticionExtendida extends InternalAxiosRequestConfig {
@@ -38,6 +39,37 @@ export const api = axios.create({
 let isRefreshing = false;
 let cierreSesionEnCurso = false;
 let colaPeticionesPendientes: PeticionEncolada[] = [];
+// 🛡️ [SEC-AUD-16] Deduplicación de notificaciones HTTP 429 globales (ventana de 4s)
+let ultimaNotificacion429Ms = 0;
+
+function notificarLimitePeticiones(error: AxiosError<ErrorApiBackend>): void {
+  const ahora = Date.now();
+  if (ahora - ultimaNotificacion429Ms < 4000) return;
+  ultimaNotificacion429Ms = ahora;
+
+  const segundosDetalle = error.response?.data?.details?.retry_after_segundos;
+  const headerRetry = Number(error.response?.headers?.['retry-after']);
+  const segundos =
+    typeof segundosDetalle === 'number' && segundosDetalle > 0
+      ? segundosDetalle
+      : Number.isFinite(headerRetry) && headerRetry > 0
+        ? Math.ceil(headerRetry)
+        : null;
+
+  const mensajeApi = error.response?.data?.message?.trim();
+  const sufijoTiempo = segundos
+    ? segundos >= 60
+      ? ` Intenta nuevamente en ${Math.ceil(segundos / 60)} min.`
+      : ` Intenta nuevamente en ${segundos}s.`
+    : ' Intenta nuevamente en unos instantes.';
+
+  Notify.create({
+    type: 'warning',
+    position: 'top-right',
+    timeout: 4500,
+    message: mensajeApi || `Has realizado demasiadas solicitudes.${sufijoTiempo}`,
+  });
+}
 
 /**
  * Marca si hay un cierre de sesión voluntario en curso para suprimir intentos de Silent Refresh
@@ -83,6 +115,12 @@ api.interceptors.response.use(
     const peticionOriginal = error.config as ConfiguracionPeticionExtendida | undefined;
     const status = error.response?.status;
     const codigoError = error.response?.data?.code;
+
+    // 🛡️ [SEC-AUD-16] Manejo global de HTTP 429 (omite /auth/login que posee su propio banner contador)
+    if (status === 429 && !peticionOriginal?.url?.toLowerCase().includes('/auth/login')) {
+      notificarLimitePeticiones(error);
+      return Promise.reject(error);
+    }
 
     if (
       !peticionOriginal ||
