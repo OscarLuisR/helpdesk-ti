@@ -11,7 +11,7 @@
           Catálogo de perfiles y niveles de autorización para el control de acceso al sistema.
         </p>
       </div>
-      <div class="col-12 col-sm-auto">
+      <div v-if="esAdmin" class="col-12 col-sm-auto">
         <q-btn
           color="primary"
           icon="add"
@@ -81,7 +81,7 @@
               </div>
               <div class="row items-center justify-between q-pt-sm q-mt-sm card-item-footer">
                 <span class="text-caption muted tabular-nums">ID #{{ props.row.id }}</span>
-                <div class="row items-center q-gutter-xs no-wrap">
+                <div v-if="esAdmin" class="row items-center q-gutter-xs no-wrap">
                   <q-btn
                     outline
                     unelevated
@@ -97,6 +97,7 @@
                     <q-tooltip>Editar rol</q-tooltip>
                   </q-btn>
                   <q-btn
+                    v-if="!esRolAdministrador(props.row.codigo)"
                     outline
                     unelevated
                     dense
@@ -146,7 +147,7 @@
 
         <template #body-cell-acciones="props">
           <q-td :props="props" class="text-right">
-            <div class="row items-center justify-end q-gutter-xs no-wrap">
+            <div v-if="esAdmin" class="row items-center justify-end q-gutter-xs no-wrap">
               <q-btn
                 outline
                 unelevated
@@ -162,6 +163,7 @@
                 <q-tooltip>Editar rol</q-tooltip>
               </q-btn>
               <q-btn
+                v-if="!esRolAdministrador(props.row.codigo)"
                 outline
                 unelevated
                 dense
@@ -233,6 +235,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useQuasar } from 'quasar';
 import RolFormDialog from '@/components/admin/RolFormDialog.vue';
 import ConfirmarAccionDialog from '@/components/common/ConfirmarAccionDialog.vue';
@@ -243,8 +246,16 @@ import {
   OPCIONES_FILTRO_ESTADO_ROL,
   useRolesView,
 } from '@/composables/useRolesView';
+import { useAuthStore } from '@/stores/authStore';
 
 const $q = useQuasar();
+const authStore = useAuthStore();
+// 🛡️ [SEC-AUD-01] Defensa en profundidad: acciones de escritura de roles exclusivas para ADMINISTRADOR
+const esAdmin = computed(() => authStore.role === 'ADMINISTRADOR');
+
+function esRolAdministrador(codigo: string): boolean {
+  return codigo.trim().toUpperCase() === 'ADMINISTRADOR';
+}
 const {
   cargando,
   busqueda,

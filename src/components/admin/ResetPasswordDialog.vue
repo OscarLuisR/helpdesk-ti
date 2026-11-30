@@ -24,10 +24,21 @@
         <div class="info-box q-pa-md q-mb-md">
           <div class="row items-start no-wrap q-gutter-x-sm">
             <q-icon name="info_outline" color="primary" size="20px" class="q-mt-xs" />
+            <!-- 🛡️ [SEC-AUD-01] Muestra la clave temporal solo si el backend la entregó (ADMINISTRADOR);
+                 para MESA_TECNICA muestra texto institucional seguro sin depender de clave_temporal_defecto -->
             <div class="text-body2 text-dark">
-              Al confirmar, la clave de acceso del usuario volverá a ser la contraseña temporal por
-              defecto (<strong class="text-primary">{{ configuracionesStore.claveTemporalDefecto }}</strong>) y el sistema le exigirá cambiarla
-              en su próximo inicio de sesión.
+              <template v-if="configuracionesStore.claveTemporalDefecto">
+                Al confirmar, la clave de acceso del usuario volverá a ser la contraseña temporal
+                por defecto (<strong class="text-primary">{{
+                  configuracionesStore.claveTemporalDefecto
+                }}</strong
+                >) y el sistema le exigirá cambiarla en su próximo inicio de sesión.
+              </template>
+              <template v-else>
+                Al confirmar, la clave de acceso del usuario volverá a ser la
+                <strong class="text-primary">contraseña temporal institucional vigente</strong> y el
+                sistema le exigirá cambiarla en su próximo inicio de sesión.
+              </template>
             </div>
           </div>
         </div>

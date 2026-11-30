@@ -3,9 +3,7 @@ import { computed, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { CredencialesLogin, ErrorApiBackend } from '@/models/auth';
 import type { RolUsuario } from '@/models/types';
-import { establecerCierreSesionEnCurso } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
-import { useTicketStore } from '@/stores/ticketStore';
 
 const SEGUNDOS_BLOQUEO_DEFECTO = 15 * 60; // 15 minutos (alineado con rateLimit.middleware.ts del backend)
 /** Lista blanca estricta: solo letras, números, punto, guion y guion bajo (3 a 25 caracteres). */
@@ -46,7 +44,6 @@ export function rutaInicioPorRol(rol: RolUsuario | null): string {
 
 export function useAuth() {
   const authStore = useAuthStore();
-  const ticketStore = useTicketStore();
   const router = useRouter();
 
   const cargando = ref(false);
@@ -161,13 +158,9 @@ export function useAuth() {
   }
 
   async function cerrarSesion(): Promise<void> {
-    try {
-      await authStore.cerrarSesion();
-      ticketStore.limpiarTickets();
-      await router.push('/');
-    } finally {
-      establecerCierreSesionEnCurso(false);
-    }
+    // 🛡️ [SEC-AUD-04] authStore.cerrarSesion() limpia todos los stores Pinia y restablece el flag de cierre
+    await authStore.cerrarSesion();
+    await router.push('/');
   }
 
   function limpiarError(): void {

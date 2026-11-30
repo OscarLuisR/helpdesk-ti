@@ -20,20 +20,17 @@ export interface MenuItem {
   seccion?: string;
 }
 
-/** Opciones maestras compartidas entre ADMINISTRADOR y MESA_TECNICA (en el orden de los módulos). */
-export const OPCIONES_ADMINISTRATIVAS: readonly MenuItem[] = [
-  {
-    id: 'admin-roles',
-    titulo: 'Roles',
-    icono: 'admin_panel_settings',
-    ruta: '/admin/roles',
-    seccion: 'Administración',
-  },
+/**
+ * 🛡️ [SEC-AUD-01] Opciones maestras compartidas entre ADMINISTRADOR y MESA_TECNICA.
+ * Roles y Configuraciones Generales son exclusivos del rol ADMINISTRADOR.
+ */
+export const OPCIONES_ADMIN_COMPARTIDAS: readonly MenuItem[] = [
   {
     id: 'admin-tipo-departamentos',
     titulo: 'Tipo Departamentos',
     icono: 'account_tree',
     ruta: '/admin/tipo-departamentos',
+    seccion: 'Administración',
   },
   {
     id: 'admin-departamentos',
@@ -59,6 +56,23 @@ export const OPCIONES_ADMINISTRATIVAS: readonly MenuItem[] = [
     icono: 'category',
     ruta: '/admin/catalogo',
   },
+];
+
+/** Opciones administrativas completas exclusivas para ADMINISTRADOR. */
+export const OPCIONES_ADMINISTRATIVAS: readonly MenuItem[] = [
+  {
+    id: 'admin-roles',
+    titulo: 'Roles',
+    icono: 'admin_panel_settings',
+    ruta: '/admin/roles',
+    seccion: 'Administración',
+  },
+  ...OPCIONES_ADMIN_COMPARTIDAS.map((item): MenuItem => ({
+    id: item.id,
+    titulo: item.titulo,
+    icono: item.icono,
+    ruta: item.ruta,
+  })),
   {
     id: 'admin-configuraciones',
     titulo: 'Configuraciones',
@@ -102,7 +116,7 @@ export const MENU_POR_ROL: Record<RolUsuario, readonly MenuItem[]> = {
       icono: 'pie_chart_outline',
       ruta: '/dashboard/reportes',
     },
-    ...OPCIONES_ADMINISTRATIVAS,
+    ...OPCIONES_ADMIN_COMPARTIDAS,
   ],
 
   GERENTE_AREA: [

@@ -21,7 +21,7 @@
           <div class="text-caption muted">
             {{
               rolEditar
-                ? 'Actualiza el código, nombre descriptivo o estado del rol del sistema.'
+                ? 'Actualiza el nombre descriptivo o estado del rol del sistema (el código es inmutable).'
                 : 'Registra un nuevo perfil de acceso en el catálogo de roles.'
             }}
           </div>
@@ -55,7 +55,9 @@
                 outlined
                 dense
                 maxlength="25"
-                :disable="guardando"
+                :readonly="Boolean(rolEditar)"
+                :disable="guardando || Boolean(rolEditar)"
+                :hint="rolEditar ? 'El código del rol es inmutable' : undefined"
                 lazy-rules
                 :rules="[validarCodigo]"
               />
@@ -83,7 +85,11 @@
                     {{ activoToggle ? 'Activo (disponible para asignar)' : 'Inactivo' }}
                   </div>
                 </div>
-                <q-toggle v-model="activoToggle" color="primary" :disable="guardando" />
+                <q-toggle
+                  v-model="activoToggle"
+                  color="primary"
+                  :disable="guardando || esRolAdminEditando"
+                />
               </div>
             </div>
 
@@ -119,7 +125,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import type { RolFormPayload, RolItem } from '@/stores/useRolesStore';
 
@@ -131,6 +137,11 @@ const props = defineProps<{
   error: string | null;
   rolEditar: RolItem | null;
 }>();
+
+// 🛡️ [SEC-AUD-01] El rol ADMINISTRADOR no puede desactivarse
+const esRolAdminEditando = computed(
+  () => props.rolEditar?.codigo.trim().toUpperCase() === 'ADMINISTRADOR',
+);
 
 const emit = defineEmits<{
   'update:abierto': [valor: boolean];

@@ -2,6 +2,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useQuasar, type QTableColumn, type QTableProps } from 'quasar';
 import { PATRON_NOMBRE_USUARIO } from '@/composables/useAuth';
 import { opcionesCambioEstado, useConfirmacion } from '@/composables/useConfirmacion';
+import { useAuthStore } from '@/stores/authStore';
 import { useConfiguracionesStore } from '@/stores/useConfiguracionesStore';
 import { useDepartmentsStore, type Department } from '@/stores/useDepartmentsStore';
 import { useRolesStore, type RolItem } from '@/stores/useRolesStore';
@@ -150,10 +151,24 @@ export function validarEmailUsuario(valor: string): true | string {
 }
 
 export function useUsersView() {
+  const authStore = useAuthStore();
   const usersStore = useUsersStore();
   const rolesStore = useRolesStore();
   const departmentsStore = useDepartmentsStore();
   const configuracionesStore = useConfiguracionesStore();
+
+  // 🛡️ [SEC-AUD-01] Alinea acciones visibles en la tabla de usuarios con el blindaje del backend
+  const esAdmin = computed(() => authStore.role === 'ADMINISTRADOR');
+
+  function esCuentaPropia(usuario: User): boolean {
+    return authStore.usuario?.id !== undefined && Number(usuario.id) === Number(authStore.usuario.id);
+  }
+
+  function puedeGestionarCuenta(usuario: User): boolean {
+    if (esAdmin.value) return true;
+    const rolObj = usuario.codigo_rol.trim().toUpperCase();
+    return rolObj !== 'ADMINISTRADOR' && rolObj !== 'DIRECTOR';
+  }
   const $q = useQuasar();
   const {
     confirmacionAbierta,
@@ -297,9 +312,12 @@ export function useUsersView() {
         });
       } else {
         await usersStore.agregarUsuario(payload);
+        const claveInfo = configuracionesStore.claveTemporalDefecto
+          ? `clave temporal inicial: ${configuracionesStore.claveTemporalDefecto}`
+          : 'con la contraseña temporal institucional vigente';
         $q.notify({
           type: 'positive',
-          message: `Usuario creado correctamente (clave temporal inicial: ${configuracionesStore.claveTemporalDefecto}).`,
+          message: `Usuario creado correctamente (${claveInfo}).`,
           position: 'top-right',
         });
       }
@@ -354,9 +372,12 @@ export function useUsersView() {
 
     try {
       await usersStore.resetearPasswordUsuario(usuarioReset.value.id);
+      const detalleClave = configuracionesStore.claveTemporalDefecto
+        ? `a ${configuracionesStore.claveTemporalDefecto}`
+        : 'a la contraseña temporal institucional vigente';
       $q.notify({
         type: 'positive',
-        message: `Contraseña de ${usuarioReset.value.nick} restablecida a ${configuracionesStore.claveTemporalDefecto}.`,
+        message: `Contraseña de ${usuarioReset.value.nick} restablecida ${detalleClave}.`,
         position: 'top-right',
       });
       modalResetAbierto.value = false;
@@ -401,5 +422,7 @@ export function useUsersView() {
     alternarEstado,
     abrirModalReset,
     confirmarResetPassword,
+    esCuentaPropia,
+    puedeGestionarCuenta,
   };
 }

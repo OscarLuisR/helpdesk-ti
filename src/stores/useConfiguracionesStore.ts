@@ -50,7 +50,8 @@ export const useConfiguracionesStore = defineStore('configuraciones', {
     maxImagenesNuevoTicket: 3,
     tamanoMaxAdjuntoMb: 5,
     metaMaxReaperturaPct: 5,
-    claveTemporalDefecto: '123456',
+    // 🛡️ [SEC-AUD-01] Nunca hardcodear '123456' en el store; el backend solo entrega esta clave al ADMINISTRADOR
+    claveTemporalDefecto: null as string | null,
     cargando: false,
     guardando: false,
   }),
@@ -84,9 +85,7 @@ export const useConfiguracionesStore = defineStore('configuraciones', {
       );
 
       const claveTemp = porClave.get('CLAVE_TEMPORAL_DEFECTO');
-      if (claveTemp && claveTemp.length >= 6) {
-        this.claveTemporalDefecto = claveTemp;
-      }
+      this.claveTemporalDefecto = claveTemp && claveTemp.length >= 6 ? claveTemp : null;
     },
 
     async cargarConfiguraciones(): Promise<void> {
@@ -130,9 +129,10 @@ export const useConfiguracionesStore = defineStore('configuraciones', {
           ops.meta_max_reapertura_pct,
           this.metaMaxReaperturaPct,
         );
-        if (ops.clave_temporal_defecto && ops.clave_temporal_defecto.trim().length >= 6) {
-          this.claveTemporalDefecto = ops.clave_temporal_defecto.trim();
-        }
+        this.claveTemporalDefecto =
+          ops.clave_temporal_defecto && ops.clave_temporal_defecto.trim().length >= 6
+            ? ops.clave_temporal_defecto.trim()
+            : null;
       } catch {
         // En caso de error de red, conserva los valores vigentes y el backend valida de forma autoritativa
       }

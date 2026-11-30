@@ -4,13 +4,26 @@ import { formatearFechaHora } from '@/utils/formatFecha';
 
 type ValorPrimitivo = string | number | boolean | null | undefined;
 
-function escaparCsv(valor: ValorPrimitivo): string {
-  const texto = valor === null || valor === undefined ? '' : String(valor);
-  const limpio = texto.replace(/\r?\n/g, ' ').trim();
-  if (/[;"\n,]/.test(limpio)) {
-    return `"${limpio.replace(/"/g, '""')}"`;
+// 🛡️ [SEC-AUD-03] Neutralización de fórmulas CSV/Excel (CWE-1236) y normalización de saltos de línea
+const PATRON_PREFIJO_FORMULA_CRUDO = /^[\t\r]/;
+const PATRON_PREFIJO_FORMULA_LIMPIO = /^[=+\-@]/;
+
+export function escaparCsv(valor: ValorPrimitivo): string {
+  if (valor === null || valor === undefined) return '';
+
+  const esNumeroNativo = typeof valor === 'number';
+  const texto = String(valor);
+  const iniciaConControl = !esNumeroNativo && PATRON_PREFIJO_FORMULA_CRUDO.test(texto);
+  const limpio = texto.replace(/[\r\n\t]+/g, ' ').trim();
+
+  const requiereNeutralizar =
+    !esNumeroNativo && (iniciaConControl || PATRON_PREFIJO_FORMULA_LIMPIO.test(limpio));
+  const seguro = requiereNeutralizar ? `'${limpio}` : limpio;
+
+  if (/[;"\n\r,]/.test(seguro)) {
+    return `"${seguro.replace(/"/g, '""')}"`;
   }
-  return limpio;
+  return seguro;
 }
 
 function escaparHtml(valor: ValorPrimitivo): string {

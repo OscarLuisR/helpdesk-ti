@@ -79,6 +79,7 @@
                   </span>
                 </div>
                 <q-btn
+                  v-if="esAdmin"
                   outline
                   unelevated
                   dense
@@ -129,6 +130,7 @@
         <template #body-cell-acciones="props">
           <q-td :props="props" class="text-right">
             <q-btn
+              v-if="esAdmin"
               outline
               unelevated
               dense
@@ -248,6 +250,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useQuasar, type QForm, type QTableColumn, type QTableProps } from 'quasar';
+import { useAuthStore } from '@/stores/authStore';
 import {
   useConfiguracionesStore,
   type ConfiguracionGeneralItem,
@@ -293,7 +296,10 @@ const COLUMNAS: QTableColumn<ConfiguracionGeneralItem>[] = [
 ];
 
 const $q = useQuasar();
+const authStore = useAuthStore();
 const store = useConfiguracionesStore();
+// 🛡️ [SEC-AUD-01] Defensa en profundidad: edición de configuraciones exclusiva para ADMINISTRADOR
+const esAdmin = computed(() => authStore.role === 'ADMINISTRADOR');
 
 const busqueda = ref('');
 const modalAbierto = ref(false);

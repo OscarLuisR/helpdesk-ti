@@ -12,6 +12,8 @@ declare module 'vue-router' {
 }
 
 const ROLES_ADMINISTRATIVOS: readonly RolUsuario[] = ['ADMINISTRADOR', 'MESA_TECNICA'];
+// 🛡️ [SEC-AUD-01] Rutas administrativas sensibles exclusivas del rol ADMINISTRADOR
+const ROLES_SOLO_ADMIN: readonly RolUsuario[] = ['ADMINISTRADOR'];
 
 const routes: RouteRecordRaw[] = [
   {
@@ -116,7 +118,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: '/admin/roles',
         component: () => import('@/pages/admin/RolesPage.vue'),
-        meta: { requiresAuth: true, roles: ROLES_ADMINISTRATIVOS },
+        meta: { requiresAuth: true, roles: ROLES_SOLO_ADMIN },
       },
       {
         path: '/admin/tipo-departamentos',
@@ -148,7 +150,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: '/admin/configuraciones',
         component: () => import('@/pages/admin/ConfiguracionesPage.vue'),
-        meta: { requiresAuth: true, roles: ROLES_ADMINISTRATIVOS },
+        meta: { requiresAuth: true, roles: ROLES_SOLO_ADMIN },
       },
     ],
   },

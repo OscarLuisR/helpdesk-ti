@@ -17,7 +17,9 @@
             {{
               usuarioEditar
                 ? 'Actualiza los datos, departamento o rol del usuario.'
-                : `Registra una nueva cuenta corporativa (clave inicial por defecto: ${configuracionesStore.claveTemporalDefecto}).`
+                : configuracionesStore.claveTemporalDefecto
+                  ? `Registra una nueva cuenta corporativa (clave inicial por defecto: ${configuracionesStore.claveTemporalDefecto}).`
+                  : 'Registra una nueva cuenta corporativa (se asignará la contraseña temporal institucional vigente).'
             }}
           </div>
         </div>
@@ -116,6 +118,8 @@
                 outlined
                 dense
                 options-dense
+                :disable="guardando || esEdicionPropia"
+                :hint="esEdicionPropia ? 'No puedes modificar tu propio rol' : undefined"
                 lazy-rules
                 :rules="[(v: number | null) => (typeof v === 'number' && v > 0) || 'Selecciona un rol']"
               />
@@ -125,9 +129,17 @@
               <div class="row items-center justify-between estado-row q-px-md q-py-xs full-height">
                 <div>
                   <div class="text-body2 text-weight-medium text-dark">Estado de la cuenta</div>
-                  <div class="text-caption muted">{{ activoToggle ? 'Activo' : 'Inactivo' }}</div>
+                  <div class="text-caption muted">
+                    {{
+                      esEdicionPropia
+                        ? 'Activo (no puedes desactivar tu propia cuenta)'
+                        : activoToggle
+                          ? 'Activo'
+                          : 'Inactivo'
+                    }}
+                  </div>
                 </div>
-                <q-toggle v-model="activoToggle" color="primary" />
+                <q-toggle v-model="activoToggle" color="primary" :disable="guardando || esEdicionPropia" />
               </div>
             </div>
 
@@ -153,6 +165,7 @@ import {
   validarTelefonoUsuario,
   validarUsernameLogin,
 } from '@/composables/useUsersView';
+import { useAuthStore } from '@/stores/authStore';
 import { useConfiguracionesStore } from '@/stores/useConfiguracionesStore';
 import { esDepartamentoTI, type Department } from '@/stores/useDepartmentsStore';
 import type { RolItem } from '@/stores/useRolesStore';
@@ -160,6 +173,7 @@ import type { User, UserFormPayload } from '@/stores/useUsersStore';
 import { ordenarPorTexto } from '@/utils/ordenarOpciones';
 
 const $q = useQuasar();
+const authStore = useAuthStore();
 const configuracionesStore = useConfiguracionesStore();
 const props = defineProps<{
   abierto: boolean;
@@ -202,13 +216,24 @@ const opcionesDepartamento = computed(() =>
   ),
 );
 
+// 🛡️ [SEC-AUD-01] Protege asignación de DIRECTOR solo a ADMINISTRADOR y bloquea auto-cambio de rol/estado
+const esAdmin = computed(() => authStore.role === 'ADMINISTRADOR');
+const esEdicionPropia = computed(
+  () =>
+    props.usuarioEditar !== null &&
+    authStore.usuario?.id !== undefined &&
+    Number(props.usuarioEditar.id) === Number(authStore.usuario.id),
+);
+
 const opcionesRol = computed(() =>
   ordenarPorTexto(
-    props.roles.filter(
-      (r) =>
-        (r.is_activo && ROLES_TI_PERMITIDOS.has(r.codigo.trim().toUpperCase())) ||
-        r.id === props.usuarioEditar?.id_rol,
-    ),
+    props.roles.filter((r) => {
+      const codigo = r.codigo.trim().toUpperCase();
+      if (r.id === props.usuarioEditar?.id_rol) return true;
+      if (!r.is_activo || !ROLES_TI_PERMITIDOS.has(codigo)) return false;
+      if (!esAdmin.value && codigo === 'DIRECTOR') return false;
+      return true;
+    }),
     (r) => r.nombre,
   ),
 );

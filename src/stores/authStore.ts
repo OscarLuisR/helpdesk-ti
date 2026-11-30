@@ -12,6 +12,7 @@ import {
   registrarCallbacksSesionAuth,
   type ConfiguracionPeticionExtendida,
 } from '@/services/api';
+import { limpiarTodosLosStoresNoAuth } from '@/stores/limpiarStores';
 
 const ROLES_VALIDOS: readonly RolUsuario[] = [
   'ADMINISTRADOR',
@@ -113,6 +114,8 @@ export const useAuthStore = defineStore('auth', {
       this.usuario = null;
       this.role = null;
       this.hidratado = true;
+      // 🛡️ [SEC-AUD-04] Limpiar todos los stores de negocio/catálogos en logout manual o expiración 401
+      limpiarTodosLosStoresNoAuth();
     },
 
     /**
@@ -178,6 +181,7 @@ export const useAuthStore = defineStore('auth', {
         // Incluso si falla la red o la sesión ya expiró, limpiamos el estado local
       } finally {
         this.limpiarEstadoLocal();
+        establecerCierreSesionEnCurso(false);
       }
     },
   },

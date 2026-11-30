@@ -133,7 +133,6 @@ import { useRouter } from 'vue-router';
 import LoginBrandPanel from '@/components/auth/LoginBrandPanel.vue';
 import { api } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
-import { useTicketStore } from '@/stores/ticketStore';
 
 const CLAVE_TEMPORAL_DEFECTO = '123456';
 
@@ -142,7 +141,6 @@ interface RespuestaApiError {
 }
 
 const authStore = useAuthStore();
-const ticketStore = useTicketStore();
 const router = useRouter();
 
 const nuevaContrasena = ref('');
@@ -225,7 +223,6 @@ async function alEnviarCambio(): Promise<void> {
     });
 
     await authStore.cerrarSesion();
-    ticketStore.limpiarTickets();
 
     Notify.create({
       type: 'positive',
@@ -247,7 +244,6 @@ async function alEnviarCambio(): Promise<void> {
 async function alCancelar(): Promise<void> {
   if (guardando.value) return;
   await authStore.cerrarSesion();
-  ticketStore.limpiarTickets();
   await router.replace('/');
 }
 </script>

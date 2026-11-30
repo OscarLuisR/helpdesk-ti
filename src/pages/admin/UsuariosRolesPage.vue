@@ -117,7 +117,7 @@
                 <span class="text-caption text-ink text-weight-medium tabular-nums telefono-lineal">
                   <q-icon name="phone" size="14px" class="muted q-mr-xs" />{{ props.row.telefono }}
                 </span>
-                <div class="row items-center q-gutter-xs no-wrap">
+                <div v-if="puedeGestionarCuenta(props.row)" class="row items-center q-gutter-xs no-wrap">
                   <q-btn
                     outline
                     unelevated
@@ -132,6 +132,7 @@
                     <q-tooltip>Editar usuario</q-tooltip>
                   </q-btn>
                   <q-btn
+                    v-if="!esCuentaPropia(props.row)"
                     outline
                     unelevated
                     dense
@@ -144,6 +145,7 @@
                     <q-tooltip>Restablecer contraseña</q-tooltip>
                   </q-btn>
                   <q-btn
+                    v-if="!esCuentaPropia(props.row)"
                     outline
                     unelevated
                     dense
@@ -226,7 +228,7 @@
         </template>
         <template #body-cell-acciones="props">
           <q-td :props="props" class="text-right">
-            <div class="row items-center justify-end q-gutter-xs no-wrap">
+            <div v-if="puedeGestionarCuenta(props.row)" class="row items-center justify-end q-gutter-xs no-wrap">
               <q-btn
                 outline
                 unelevated
@@ -241,6 +243,7 @@
                 <q-tooltip>Editar usuario</q-tooltip>
               </q-btn>
               <q-btn
+                v-if="!esCuentaPropia(props.row)"
                 outline
                 unelevated
                 dense
@@ -253,6 +256,7 @@
                 <q-tooltip>Restablecer contraseña</q-tooltip>
               </q-btn>
               <q-btn
+                v-if="!esCuentaPropia(props.row)"
                 outline
                 unelevated
                 dense
@@ -381,6 +385,8 @@ const {
   alternarEstado,
   abrirModalReset,
   confirmarResetPassword,
+  esCuentaPropia,
+  puedeGestionarCuenta,
 } = useUsersView();
 </script>
 
