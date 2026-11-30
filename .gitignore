@@ -4,6 +4,8 @@ node_modules
 
 # .env files
 .env*
+# 🛡️ [PROD-ETAPA 4] Permitir versionar plantilla sin secretos
+!.env.example
 
 # Quasar core related directories
 .quasar
