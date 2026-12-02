@@ -117,6 +117,10 @@
         Este ticket se encuentra <strong>{{ ticketEstado }}</strong>; el chat es de solo lectura.
       </div>
 
+      <div v-else-if="esSoloLecturaRol" class="info-vacio q-pa-sm muted">
+        Tu perfil de Dirección TI tiene acceso de solo lectura en el chat.
+      </div>
+
       <q-form v-else class="composer-box q-pa-sm q-gutter-y-sm" @submit.prevent="enviarComentario">
         <q-input
           v-model="mensajeNuevo"
@@ -171,6 +175,10 @@
 
       <div v-if="estaCerrado" class="info-vacio q-pa-sm q-mb-md muted">
         Este ticket se encuentra <strong>{{ ticketEstado }}</strong>; no admite nuevos adjuntos.
+      </div>
+
+      <div v-else-if="esSoloLecturaRol" class="info-vacio q-pa-sm q-mb-md muted">
+        Tu perfil de Dirección TI tiene acceso de solo lectura; puedes consultar y descargar evidencias.
       </div>
 
       <div v-else-if="limiteAdjuntosAlcanzado" class="info-vacio q-pa-sm q-mb-md muted">
@@ -319,6 +327,8 @@ const previewNombre = ref('');
 const estaCerrado = computed(() =>
   ['Cerrado', 'No Resuelto', 'Cancelado'].includes(props.ticketEstado),
 );
+// 🛡️ [AUD-06] Rol DIRECTOR estrictamente de solo lectura en chat y adjuntos
+const esSoloLecturaRol = computed(() => authStore.role === 'DIRECTOR');
 const maxAdjuntosTicket = computed(() => configuracionesStore.maxAdjuntosPorTicket);
 const limiteAdjuntosAlcanzado = computed(
   () => adjuntos.value.length >= maxAdjuntosTicket.value,
@@ -357,6 +367,7 @@ watch(
 );
 
 async function enviarComentario(): Promise<void> {
+  if (esSoloLecturaRol.value) return;
   const texto = mensajeNuevo.value.trim();
   if (!texto) return;
 
@@ -378,7 +389,7 @@ async function enviarComentario(): Promise<void> {
 // 🛡️ [FASE 3.0 - COMENTARIOS] Solo autor, Mesa Técnica o Admin pueden anular comentarios manuales no cerrados
 function puedeAnularComentario(item: TicketComentarioItem): boolean {
   if (estaCerrado.value || item.is_sistema || item.is_anulado) return false;
-  if (authStore.role === 'DIRECTOR') return false;
+  if (esSoloLecturaRol.value) return false;
   const esAutor = Number(item.id_usuario_autor) === Number(authStore.usuario?.id ?? 0);
   const esSupervisor = authStore.role === 'ADMINISTRADOR' || authStore.role === 'MESA_TECNICA';
   return esAutor || esSupervisor;
@@ -428,7 +439,7 @@ function onArchivoRechazado(entradas: QRejectedEntry[]): void {
 }
 
 async function subirArchivo(): Promise<void> {
-  if (!archivoSeleccionado.value) return;
+  if (esSoloLecturaRol.value || !archivoSeleccionado.value) return;
   errorSeccion.value = null;
 
   try {
