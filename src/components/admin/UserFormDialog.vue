@@ -101,6 +101,8 @@
                 outlined
                 dense
                 options-dense
+                :disable="guardando || bloquearEstructuraCuenta"
+                :hint="hintDepartamento"
                 lazy-rules
                 :rules="[(v: number | null) => (typeof v === 'number' && v > 0) || 'Selecciona un departamento']"
               />
@@ -118,8 +120,8 @@
                 outlined
                 dense
                 options-dense
-                :disable="guardando || esEdicionPropia"
-                :hint="esEdicionPropia ? 'No puedes modificar tu propio rol' : undefined"
+                :disable="guardando || bloquearEstructuraCuenta"
+                :hint="hintRol"
                 lazy-rules
                 :rules="[(v: number | null) => (typeof v === 'number' && v > 0) || 'Selecciona un rol']"
               />
@@ -133,13 +135,15 @@
                     {{
                       esEdicionPropia
                         ? 'Activo (no puedes desactivar tu propia cuenta)'
-                        : activoToggle
-                          ? 'Activo'
-                          : 'Inactivo'
+                        : esObjetivoAdmin
+                          ? 'Activo (la cuenta Administrador no se puede desactivar)'
+                          : activoToggle
+                            ? 'Activo'
+                            : 'Inactivo'
                     }}
                   </div>
                 </div>
-                <q-toggle v-model="activoToggle" color="primary" :disable="guardando || esEdicionPropia" />
+                <q-toggle v-model="activoToggle" color="primary" :disable="guardando || bloquearEstructuraCuenta" />
               </div>
             </div>
 
@@ -216,7 +220,7 @@ const opcionesDepartamento = computed(() =>
   ),
 );
 
-// 🛡️ [SEC-AUD-01] Protege asignación de DIRECTOR solo a ADMINISTRADOR y bloquea auto-cambio de rol/estado
+// 🛡️ [SEC-AUD-01] Protege asignación de DIRECTOR solo a ADMINISTRADOR y bloquea cambio de departamento/rol/estado
 const esAdmin = computed(() => authStore.role === 'ADMINISTRADOR');
 const esEdicionPropia = computed(
   () =>
@@ -224,6 +228,22 @@ const esEdicionPropia = computed(
     authStore.usuario?.id !== undefined &&
     Number(props.usuarioEditar.id) === Number(authStore.usuario.id),
 );
+const esObjetivoAdmin = computed(
+  () =>
+    props.usuarioEditar !== null &&
+    props.usuarioEditar.codigo_rol.trim().toUpperCase() === 'ADMINISTRADOR',
+);
+const bloquearEstructuraCuenta = computed(() => esEdicionPropia.value || esObjetivoAdmin.value);
+const hintDepartamento = computed(() => {
+  if (esEdicionPropia.value) return 'No puedes modificar tu propio departamento';
+  if (esObjetivoAdmin.value) return 'El departamento del Administrador es fijo (Gerencia TI)';
+  return undefined;
+});
+const hintRol = computed(() => {
+  if (esEdicionPropia.value) return 'No puedes modificar tu propio rol';
+  if (esObjetivoAdmin.value) return 'El rol del Administrador no se puede modificar';
+  return undefined;
+});
 
 const opcionesRol = computed(() =>
   ordenarPorTexto(
@@ -279,12 +299,20 @@ function alGuardar(): void {
     nick: nick.value.replace(/[\p{Cc}\s]/gu, '').toLowerCase(),
     telefono: telefonoArmado,
     email: emailLimpio.length > 0 ? emailLimpio : null,
-    id_departamento: idDepartamento.value,
-    id_rol: idRol.value,
+    id_departamento:
+      props.usuarioEditar && bloquearEstructuraCuenta.value
+        ? props.usuarioEditar.id_departamento
+        : idDepartamento.value,
+    id_rol:
+      props.usuarioEditar && bloquearEstructuraCuenta.value
+        ? props.usuarioEditar.id_rol
+        : idRol.value,
   };
 
   if (props.usuarioEditar) {
-    payload.is_activo = activoToggle.value;
+    payload.is_activo = bloquearEstructuraCuenta.value
+      ? props.usuarioEditar.is_activo
+      : activoToggle.value;
   }
 
   emit('guardar', payload);

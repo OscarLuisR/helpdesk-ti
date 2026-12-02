@@ -1,7 +1,7 @@
 <template>
   <q-page class="q-pa-md q-pa-sm-lg admin-page">
-    <div class="row items-end justify-between q-gutter-y-sm q-mb-lg">
-      <div class="col-12 col-sm-auto">
+    <div class="row items-end justify-between q-col-gutter-sm q-mb-lg">
+      <div class="col-12 col-sm">
         <span class="page-eyebrow">
           <q-icon name="admin_panel_settings" size="14px" />
           Administración · Seguridad
@@ -54,6 +54,7 @@
 
       <q-table
         flat
+        wrap-cells
         v-model:pagination="paginacion"
         :rows="rolesFiltrados"
         :columns="COLUMNAS_ROLES"
@@ -79,9 +80,8 @@
                 </div>
                 <div class="text-weight-bold text-ink rol-nombre">{{ props.row.nombre }}</div>
               </div>
-              <div class="row items-center justify-between q-pt-sm q-mt-sm card-item-footer">
-                <span class="text-caption muted tabular-nums">ID #{{ props.row.id }}</span>
-                <div v-if="esAdmin" class="row items-center q-gutter-xs no-wrap">
+              <div v-if="esAdmin" class="row items-center justify-end q-pt-sm q-mt-sm card-item-footer">
+                <div class="row items-center q-gutter-xs no-wrap">
                   <q-btn
                     outline
                     unelevated
@@ -118,12 +118,6 @@
           </div>
         </template>
 
-        <template #body-cell-id="props">
-          <q-td :props="props">
-            <span class="text-caption muted text-weight-medium tabular-nums">#{{ props.row.id }}</span>
-          </q-td>
-        </template>
-
         <template #body-cell-codigo="props">
           <q-td :props="props">
             <RolBadge :codigo="props.row.codigo" mono />
@@ -146,7 +140,7 @@
         </template>
 
         <template #body-cell-acciones="props">
-          <q-td :props="props" class="text-right">
+          <q-td :props="props" class="text-right celda-acciones">
             <div v-if="esAdmin" class="row items-center justify-end q-gutter-xs no-wrap">
               <q-btn
                 outline
@@ -293,21 +287,21 @@ const {
   padding: 8px 16px;
 }
 
-// 🛡️ [FASE 3 - UI ROLES] Tabla fija sin scroll horizontal; encabezados en una sola línea
+// 🛡️ [FASE 3 - UI ROLES] Scroll horizontal controlado solo en anchos estrechos y celdas con ajuste limpio
 .tabla-roles {
   :deep(.q-table__middle) {
-    overflow-x: hidden;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   :deep(table.q-table) {
     table-layout: fixed;
     width: 100%;
+    min-width: 620px;
   }
 
   :deep(thead tr th) {
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     line-height: 1.25;
   }
 
@@ -316,6 +310,10 @@ const {
     white-space: normal;
     word-break: break-word;
   }
+}
+
+.celda-acciones {
+  white-space: nowrap !important;
 }
 
 .celda-wrap {

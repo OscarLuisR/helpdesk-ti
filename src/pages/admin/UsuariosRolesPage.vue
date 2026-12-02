@@ -1,7 +1,7 @@
 <template>
   <q-page class="q-pa-md q-pa-sm-lg admin-page">
-    <div class="row items-end justify-between q-gutter-y-sm q-mb-lg">
-      <div class="col-12 col-sm-auto">
+    <div class="row items-end justify-between q-col-gutter-sm q-mb-lg">
+      <div class="col-12 col-sm">
         <span class="page-eyebrow">
           <q-icon name="manage_accounts" size="14px" />
           Administración · Cuentas
@@ -67,6 +67,7 @@
 
       <q-table
         flat
+        wrap-cells
         v-model:pagination="paginacion"
         :rows="usuariosFiltrados"
         :columns="COLUMNAS_USUARIOS"
@@ -96,7 +97,7 @@
                         {{ props.row.nombre_completo }}
                       </div>
                       <div class="text-caption muted texto-break-anywhere">
-                        {{ props.row.nick }} · #{{ props.row.id }}
+                        {{ props.row.nick }}
                       </div>
                     </div>
                   </div>
@@ -110,7 +111,7 @@
                 </div>
                 <div class="row items-center justify-between q-gutter-xs q-mt-sm q-mb-sm">
                   <RolBadge :codigo="props.row.codigo_rol" :etiqueta="props.row.rol" />
-                  <span class="text-caption text-ink">{{ props.row.departamento }}</span>
+                  <span class="text-caption text-ink depto-nombre">{{ props.row.departamento }}</span>
                 </div>
               </div>
               <div class="row items-center justify-between q-pt-sm card-item-footer">
@@ -168,11 +169,6 @@
           </div>
         </template>
 
-        <template #body-cell-id="props">
-          <q-td :props="props">
-            <span class="text-caption muted tabular-nums">{{ props.row.id }}</span>
-          </q-td>
-        </template>
         <template #body-cell-nombre="props">
           <q-td :props="props" class="celda-wrap">
             <div class="row items-start no-wrap">
@@ -208,7 +204,7 @@
         </template>
         <template #body-cell-departamento="props">
           <q-td :props="props" class="celda-wrap">
-            <span class="text-caption text-weight-medium text-ink">{{
+            <span class="text-caption text-weight-medium text-ink depto-nombre">{{
               props.row.departamento
             }}</span>
           </q-td>
@@ -227,7 +223,7 @@
           </q-td>
         </template>
         <template #body-cell-acciones="props">
-          <q-td :props="props" class="text-right">
+          <q-td :props="props" class="text-right celda-acciones">
             <div v-if="puedeGestionarCuenta(props.row)" class="row items-center justify-end q-gutter-xs no-wrap">
               <q-btn
                 outline
@@ -406,29 +402,41 @@ const {
   font-weight: 700;
 }
 
-// 🛡️ [FASE 3 - UI USUARIOS] Tabla fija sin scroll horizontal y celdas adaptables
+// 🛡️ [FASE 3 - UI USUARIOS] Tabla responsiva con scroll horizontal controlado en pantallas medianas y lectura amplia de DEPARTAMENTO
 .tabla-usuarios {
   :deep(.q-table__middle) {
-    overflow-x: hidden;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   :deep(table.q-table) {
     table-layout: fixed;
     width: 100%;
+    min-width: 980px;
   }
 
   :deep(thead tr th) {
-    white-space: normal;
+    white-space: nowrap;
     line-height: 1.25;
-    padding: 11px 10px;
+    padding: 11px 12px;
   }
 
   :deep(tbody td) {
     height: auto;
     white-space: normal;
     word-break: break-word;
-    padding: 12px 10px;
+    padding: 12px;
   }
+}
+
+.celda-acciones {
+  white-space: nowrap !important;
+}
+
+.depto-nombre {
+  display: inline-block;
+  line-height: 1.35;
+  overflow-wrap: break-word;
 }
 
 .celda-wrap {

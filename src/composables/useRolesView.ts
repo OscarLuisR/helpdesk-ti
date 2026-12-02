@@ -8,25 +8,16 @@ import {
   type RolItem,
 } from '@/stores/useRolesStore';
 
-// 🛡️ [FASE 3 - UI ROLES] Anchos fijos (100%) para evitar scroll horizontal
+// 🛡️ [FASE 3 - UI ROLES] Anchos proporcionales (100%) con min-width para responsividad limpia sin recortes
 export const COLUMNAS_ROLES: QTableColumn<RolItem>[] = [
-  {
-    name: 'id',
-    label: 'ID',
-    field: 'id',
-    align: 'left',
-    sortable: true,
-    style: 'width: 7%;',
-    headerStyle: 'width: 7%;',
-  },
   {
     name: 'codigo',
     label: 'Código',
     field: 'codigo',
     align: 'left',
     sortable: true,
-    style: 'width: 20%;',
-    headerStyle: 'width: 20%;',
+    style: 'width: 24%; min-width: 175px;',
+    headerStyle: 'width: 24%; min-width: 175px;',
   },
   {
     name: 'nombre',
@@ -34,8 +25,8 @@ export const COLUMNAS_ROLES: QTableColumn<RolItem>[] = [
     field: 'nombre',
     align: 'left',
     sortable: true,
-    style: 'width: 49%;',
-    headerStyle: 'width: 49%;',
+    style: 'width: 48%; min-width: 200px;',
+    headerStyle: 'width: 48%; min-width: 200px;',
   },
   {
     name: 'estado',
@@ -43,16 +34,16 @@ export const COLUMNAS_ROLES: QTableColumn<RolItem>[] = [
     field: 'estado',
     align: 'left',
     sortable: true,
-    style: 'width: 12%;',
-    headerStyle: 'width: 12%;',
+    style: 'width: 14%; min-width: 105px;',
+    headerStyle: 'width: 14%; min-width: 105px;',
   },
   {
     name: 'acciones',
     label: 'Acciones',
     field: 'id',
     align: 'right',
-    style: 'width: 12%;',
-    headerStyle: 'width: 12%;',
+    style: 'width: 14%; min-width: 104px;',
+    headerStyle: 'width: 14%; min-width: 104px;',
   },
 ];
 

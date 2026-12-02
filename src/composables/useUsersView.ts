@@ -14,25 +14,16 @@ import {
 } from '@/stores/useUsersStore';
 import { ordenarPorTexto } from '@/utils/ordenarOpciones';
 
-// 🛡️ [FASE 3 - UI USUARIOS] Anchos fijos (100%) para evitar scroll horizontal en escritorio y laptop 960px
+// 🛡️ [FASE 3 - UI USUARIOS] Anchos proporcionales (100%) con mayor espacio para DEPARTAMENTO y min-width responsivo
 export const COLUMNAS_USUARIOS: QTableColumn<User>[] = [
-  {
-    name: 'id',
-    label: 'ID',
-    field: 'id',
-    align: 'left',
-    sortable: true,
-    style: 'width: 5%;',
-    headerStyle: 'width: 5%;',
-  },
   {
     name: 'nombre',
     label: 'Nombre',
     field: 'nombre_completo',
     align: 'left',
     sortable: true,
-    style: 'width: 21%;',
-    headerStyle: 'width: 21%;',
+    style: 'width: 22%; min-width: 190px;',
+    headerStyle: 'width: 22%; min-width: 190px;',
   },
   {
     name: 'username',
@@ -40,16 +31,16 @@ export const COLUMNAS_USUARIOS: QTableColumn<User>[] = [
     field: 'nick',
     align: 'left',
     sortable: true,
-    style: 'width: 9%;',
-    headerStyle: 'width: 9%;',
+    style: 'width: 10%; min-width: 95px;',
+    headerStyle: 'width: 10%; min-width: 95px;',
   },
   {
     name: 'telefono',
     label: 'Teléfono',
     field: 'telefono',
     align: 'left',
-    style: 'width: 13%;',
-    headerStyle: 'width: 13%;',
+    style: 'width: 13%; min-width: 130px;',
+    headerStyle: 'width: 13%; min-width: 130px;',
   },
   {
     name: 'departamento',
@@ -57,8 +48,8 @@ export const COLUMNAS_USUARIOS: QTableColumn<User>[] = [
     field: 'departamento',
     align: 'left',
     sortable: true,
-    style: 'width: 14%;',
-    headerStyle: 'width: 14%;',
+    style: 'width: 20%; min-width: 195px;',
+    headerStyle: 'width: 20%; min-width: 195px;',
   },
   {
     name: 'rol',
@@ -66,8 +57,8 @@ export const COLUMNAS_USUARIOS: QTableColumn<User>[] = [
     field: 'rol',
     align: 'left',
     sortable: true,
-    style: 'width: 14%;',
-    headerStyle: 'width: 14%;',
+    style: 'width: 14%; min-width: 145px;',
+    headerStyle: 'width: 14%; min-width: 145px;',
   },
   {
     name: 'estado',
@@ -75,16 +66,16 @@ export const COLUMNAS_USUARIOS: QTableColumn<User>[] = [
     field: 'estado',
     align: 'left',
     sortable: true,
-    style: 'width: 10%;',
-    headerStyle: 'width: 10%;',
+    style: 'width: 9%; min-width: 96px;',
+    headerStyle: 'width: 9%; min-width: 96px;',
   },
   {
     name: 'acciones',
     label: 'Acciones',
     field: 'id',
     align: 'right',
-    style: 'width: 14%;',
-    headerStyle: 'width: 14%;',
+    style: 'width: 12%; min-width: 128px;',
+    headerStyle: 'width: 12%; min-width: 128px;',
   },
 ];
 
