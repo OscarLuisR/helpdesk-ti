@@ -19,6 +19,9 @@ export interface UsuarioApi {
   codigo: string;
   departamento: string;
   tipo: string;
+  id_oficina?: number;
+  codigo_oficina?: string;
+  oficina?: string;
   email: string | null;
 }
 
@@ -32,6 +35,9 @@ export interface User {
   codigo_departamento: string;
   departamento: string;
   tipo_departamento: string;
+  id_oficina: number;
+  codigo_oficina: string;
+  oficina: string;
   id_rol: number;
   codigo_rol: string;
   rol: string;
@@ -61,6 +67,9 @@ function mapearUsuario(item: UsuarioApi): User {
     codigo_departamento: (item.codigo ?? '').trim().toUpperCase(),
     departamento: (item.departamento ?? '').trim(),
     tipo_departamento: (item.tipo ?? '').trim(),
+    id_oficina: Number(item.id_oficina ?? 0),
+    codigo_oficina: (item.codigo_oficina ?? '').trim().toUpperCase(),
+    oficina: (item.oficina ?? '').trim(),
     id_rol: Number(item.id_rol),
     codigo_rol: (item.codigo_rol ?? '').trim().toUpperCase(),
     rol: (item.rol ?? '').trim(),

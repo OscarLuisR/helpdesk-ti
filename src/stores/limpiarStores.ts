@@ -3,6 +3,7 @@ import { useTicketStore } from '@/stores/ticketStore';
 import { useCatalogStore } from '@/stores/useCatalogStore';
 import { useConfiguracionesStore } from '@/stores/useConfiguracionesStore';
 import { useDepartmentsStore } from '@/stores/useDepartmentsStore';
+import { useOficinasStore } from '@/stores/useOficinasStore';
 import { usePrioridadesStore } from '@/stores/usePrioridadesStore';
 import { useRolesStore } from '@/stores/useRolesStore';
 import { useTipoDepartamentosStore } from '@/stores/useTipoDepartamentosStore';
@@ -17,6 +18,7 @@ export function limpiarTodosLosStoresNoAuth(): void {
   useUsersStore().$reset();
   useConfiguracionesStore().$reset();
   useDepartmentsStore().$reset();
+  useOficinasStore().$reset();
   useCatalogStore().$reset();
   usePrioridadesStore().$reset();
   useRolesStore().$reset();

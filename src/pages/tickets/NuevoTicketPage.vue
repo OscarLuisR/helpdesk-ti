@@ -95,34 +95,96 @@
             @submit.prevent="enviarFormulario"
             @paste="alPegarImagen"
           >
-            <div>
-              <label class="field-label">Departamento Solicitante *</label>
-              <q-select
-                v-model="form.id_departamento_solicitante"
-                :options="opcionesDepartamentosFiltradas"
-                option-value="id"
-                option-label="nombre"
-                emit-value
-                map-options
-                use-input
-                input-debounce="150"
-                outlined
-                dense
-                clearable
-                :loading="departmentsStore.cargando"
-                placeholder="Buscar departamento solicitante..."
-                :rules="[(v) => (v !== null && v > 0) || 'Selecciona el departamento solicitante.']"
-                @filter="filtrarDepartamentos"
-                @update:model-value="alCambiarDepartamentoSolicitante"
-              >
-                <template #no-option>
-                  <q-item>
-                    <q-item-section class="text-grey">
-                      No se encontraron departamentos activos
-                    </q-item-section>
-                  </q-item>
-                </template>
-              </q-select>
+            <div class="row q-col-gutter-md items-start">
+              <div class="col-12 col-sm-6">
+                <label class="field-label">Oficina Postal *</label>
+                <q-select
+                  v-model="form.id_oficina_solicitante"
+                  :options="opcionesOficinasFiltradas"
+                  option-value="id"
+                  :option-label="(o: Oficina) => `${o.nombre} (${o.codigo})`"
+                  emit-value
+                  map-options
+                  use-input
+                  input-debounce="150"
+                  outlined
+                  dense
+                  options-dense
+                  clearable
+                  :loading="cargandoOficinas"
+                  placeholder="Buscar oficina postal..."
+                  :rules="[(v) => (v !== null && v > 0) || 'Selecciona la oficina postal.']"
+                  @filter="filtrarOficinas"
+                  @update:model-value="alCambiarOficinaSolicitante"
+                >
+                  <template #option="scope">
+                    <q-item v-bind="scope.itemProps" dense>
+                      <q-item-section>
+                        <q-item-label class="text-weight-medium">{{ scope.opt.nombre }}</q-item-label>
+                        <q-item-label caption>{{ scope.opt.codigo }}</q-item-label>
+                      </q-item-section>
+                    </q-item>
+                  </template>
+                  <template #no-option>
+                    <q-item>
+                      <q-item-section class="text-grey">
+                        No se encontraron oficinas postales activas
+                      </q-item-section>
+                    </q-item>
+                  </template>
+                </q-select>
+              </div>
+
+              <div class="col-12 col-sm-6">
+                <label class="field-label">Departamento Solicitante *</label>
+                <q-select
+                  v-model="form.id_departamento_solicitante"
+                  :options="opcionesDepartamentosFiltradas"
+                  option-value="id"
+                  :option-label="(d: Department) => `${d.nombre} (${d.codigo})`"
+                  emit-value
+                  map-options
+                  use-input
+                  input-debounce="150"
+                  outlined
+                  dense
+                  options-dense
+                  clearable
+                  :disable="!tieneOficinaSolicitante || cargandoDepartamentosOficina"
+                  :loading="cargandoDepartamentosOficina"
+                  :placeholder="
+                    tieneOficinaSolicitante
+                      ? 'Buscar departamento solicitante...'
+                      : 'Selecciona primero una oficina postal'
+                  "
+                  :hint="hintDepartamentoSolicitante"
+                  :rules="[(v) => (v !== null && v > 0) || 'Selecciona el departamento solicitante.']"
+                  @filter="filtrarDepartamentos"
+                  @update:model-value="alCambiarDepartamentoSolicitante"
+                >
+                  <template #option="scope">
+                    <q-item v-bind="scope.itemProps" dense>
+                      <q-item-section>
+                        <q-item-label class="text-weight-medium">{{ scope.opt.nombre }}</q-item-label>
+                        <q-item-label caption>
+                          {{ scope.opt.codigo }} · {{ scope.opt.tipo_departamento }}
+                        </q-item-label>
+                      </q-item-section>
+                    </q-item>
+                  </template>
+                  <template #no-option>
+                    <q-item>
+                      <q-item-section class="text-grey">
+                        {{
+                          departamentosOficina.length === 0
+                            ? 'Esta oficina postal no tiene departamentos activos registrados'
+                            : 'No se encontraron departamentos coincidentes'
+                        }}
+                      </q-item-section>
+                    </q-item>
+                  </template>
+                </q-select>
+              </div>
             </div>
 
             <!-- 🛡️ [FASE 3.1 / 3.2 - SOLICITANTES] Campos bloqueados hasta seleccionar Departamento Solicitante -->
@@ -579,7 +641,11 @@
         <q-card-section v-if="candidatoSolicitante" class="q-pa-md q-gutter-y-sm text-body2">
           <div class="text-dark">
             Existe un solicitante registrado en
-            <strong>{{ candidatoSolicitante.departamento }}</strong> con datos coincidentes:
+            <strong>
+              {{ candidatoSolicitante.departamento
+              }}{{ candidatoSolicitante.oficina ? ` (${candidatoSolicitante.oficina})` : '' }}
+            </strong>
+            con datos coincidentes:
           </div>
           <div class="sla-row q-pa-sm">
             <div class="text-caption muted text-uppercase">Registro actual en BD</div>
@@ -640,6 +706,7 @@ import { formatearTelefonoMask, validarTelefonoUsuario } from '@/composables/use
 import { useCatalogStore, type ServiceCatalog } from '@/stores/useCatalogStore';
 import { useConfiguracionesStore } from '@/stores/useConfiguracionesStore';
 import { useDepartmentsStore, type Department } from '@/stores/useDepartmentsStore';
+import { useOficinasStore, type Oficina } from '@/stores/useOficinasStore';
 import { usePrioridadesStore } from '@/stores/usePrioridadesStore';
 import { useTicketStore } from '@/stores/ticketStore';
 import {
@@ -666,6 +733,7 @@ interface AdvertenciaAdjuntos {
 }
 
 const $q = useQuasar();
+const oficinasStore = useOficinasStore();
 const departmentsStore = useDepartmentsStore();
 const catalogStore = useCatalogStore();
 const configuracionesStore = useConfiguracionesStore();
@@ -676,6 +744,7 @@ const formRef = ref<QForm | null>(null);
 const inputImagenesRef = ref<HTMLInputElement | null>(null);
 const form = reactive({
   id_solicitante: null as number | null,
+  id_oficina_solicitante: null as number | null,
   id_departamento_solicitante: null as number | null,
   solicitante_nombre: '',
   solicitante_telefono: '',
@@ -698,8 +767,22 @@ const confirmarSolicitanteAbierto = ref(false);
 const errorFormulario = ref<string | null>(null);
 const advertenciaAdjuntos = ref<AdvertenciaAdjuntos | null>(null);
 const ultimoFolioCreado = ref<string | null>(null);
+const oficinasActivas = ref<Oficina[]>([]);
+const cargandoOficinas = ref(false);
+const departamentosOficina = ref<Department[]>([]);
+const cargandoDepartamentosOficina = ref(false);
+const filtroOficinaTexto = ref('');
 const filtroDepartamentoTexto = ref('');
 const filtroCatalogoTexto = ref('');
+let solicitudDeptosSeq = 0;
+
+function normalizarTexto(valor: string): string {
+  return valor
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
 
 const imagenesAdjuntas = ref<ImagenAdjuntaLocal[]>([]);
 const arrastrandoImagen = ref(false);
@@ -707,10 +790,6 @@ const validandoImagenes = ref(false);
 const enviando = ref(false);
 const textoProgresoSubida = ref<string | null>(null);
 
-// 🛡️ [FASE 3 - UI COMBOS] Departamentos ordenados A-Z por nombre y catálogo por departamento + incidencia
-const departamentosActivos = computed(() =>
-  ordenarPorTexto(departmentsStore.departamentosActivos, (d) => d.nombre),
-);
 const catalogoActivo = computed(() =>
   ordenarCatalogoPorDepartamentoEIncidencia(catalogStore.serviciosActivos),
 );
@@ -724,11 +803,19 @@ const maxImagenesPermitidas = computed(() =>
   ),
 );
 
+const opcionesOficinasFiltradas = computed<Oficina[]>(() => {
+  const q = normalizarTexto(filtroOficinaTexto.value);
+  if (!q) return oficinasActivas.value;
+  return oficinasActivas.value.filter(
+    (o) => normalizarTexto(o.nombre).includes(q) || normalizarTexto(o.codigo).includes(q),
+  );
+});
+
 const opcionesDepartamentosFiltradas = computed<Department[]>(() => {
-  const q = filtroDepartamentoTexto.value.trim().toLowerCase();
-  if (!q) return departamentosActivos.value;
-  return departamentosActivos.value.filter((d) =>
-    [d.nombre, d.codigo, d.tipo_departamento].some((v) => v.toLowerCase().includes(q)),
+  const q = normalizarTexto(filtroDepartamentoTexto.value);
+  if (!q) return departamentosOficina.value;
+  return departamentosOficina.value.filter((d) =>
+    [d.nombre, d.codigo, d.tipo_departamento].some((v) => normalizarTexto(v).includes(q)),
   );
 });
 
@@ -740,9 +827,25 @@ const opcionesCatalogoFiltradas = computed<ServiceCatalog[]>(() => {
   );
 });
 
-const tieneDepartamentoSolicitante = computed(() =>
-  Boolean(form.id_departamento_solicitante && form.id_departamento_solicitante > 0),
+const tieneOficinaSolicitante = computed(() =>
+  Boolean(form.id_oficina_solicitante && form.id_oficina_solicitante > 0),
 );
+
+const tieneDepartamentoSolicitante = computed(
+  () =>
+    tieneOficinaSolicitante.value &&
+    Boolean(form.id_departamento_solicitante && form.id_departamento_solicitante > 0),
+);
+
+const hintDepartamentoSolicitante = computed<string | undefined>(() => {
+  if (!tieneOficinaSolicitante.value) {
+    return 'Selecciona primero una oficina postal.';
+  }
+  if (!cargandoDepartamentosOficina.value && departamentosOficina.value.length === 0) {
+    return 'Esta oficina postal no tiene departamentos activos registrados.';
+  }
+  return undefined;
+});
 
 const incidenciaSeleccionada = computed<ServiceCatalog | null>(() => {
   if (!form.id_catalogo) return null;
@@ -786,10 +889,48 @@ const prioridadCalculada = computed(() => {
   );
 });
 
+function filtrarOficinas(val: string, update: (fn: () => void) => void): void {
+  update(() => {
+    filtroOficinaTexto.value = val;
+  });
+}
+
 function filtrarDepartamentos(val: string, update: (fn: () => void) => void): void {
   update(() => {
     filtroDepartamentoTexto.value = val;
   });
+}
+
+async function cargarDepartamentosDeOficina(idOficina: number | null): Promise<Department[]> {
+  const token = ++solicitudDeptosSeq;
+  departamentosOficina.value = [];
+  filtroDepartamentoTexto.value = '';
+
+  if (!idOficina || idOficina <= 0) {
+    cargandoDepartamentosOficina.value = false;
+    return [];
+  }
+
+  cargandoDepartamentosOficina.value = true;
+  try {
+    const lista = await departmentsStore.obtenerDepartamentosPorOficina(idOficina, true);
+    if (token !== solicitudDeptosSeq) return [];
+    const ordenados = ordenarPorTexto(lista, (d) => d.nombre);
+    departamentosOficina.value = ordenados;
+    return ordenados;
+  } catch (err: unknown) {
+    if (token === solicitudDeptosSeq) {
+      errorFormulario.value =
+        err instanceof Error
+          ? err.message
+          : 'No fue posible cargar los departamentos de la oficina seleccionada.';
+    }
+    return [];
+  } finally {
+    if (token === solicitudDeptosSeq) {
+      cargandoDepartamentosOficina.value = false;
+    }
+  }
 }
 
 function filtrarCatalogo(val: string, update: (fn: () => void) => void): void {
@@ -922,7 +1063,11 @@ function alPegarImagen(ev: ClipboardEvent): void {
   }
 }
 
-function alSeleccionarSolicitante(solicitante: SolicitanteItem): void {
+async function alSeleccionarSolicitante(solicitante: SolicitanteItem): Promise<void> {
+  if (solicitante.id_oficina && solicitante.id_oficina !== form.id_oficina_solicitante) {
+    form.id_oficina_solicitante = solicitante.id_oficina;
+    await cargarDepartamentosDeOficina(solicitante.id_oficina);
+  }
   solicitanteOriginal.value = { ...solicitante };
   form.id_solicitante = solicitante.id;
   form.id_departamento_solicitante = solicitante.id_departamento;
@@ -930,10 +1075,16 @@ function alSeleccionarSolicitante(solicitante: SolicitanteItem): void {
   form.solicitante_telefono = formatearTelefonoMask(solicitante.telefono);
 }
 
+async function alCambiarOficinaSolicitante(): Promise<void> {
+  form.id_departamento_solicitante = null;
+  limpiarCamposDependientesDepartamento();
+  await cargarDepartamentosDeOficina(form.id_oficina_solicitante);
+}
+
 function alCambiarDepartamentoSolicitante(): void {
-  // Si se limpia el departamento solicitante, se reinician y bloquean todos los demás campos
+  // Si se limpia el departamento solicitante, se reinician y bloquean los campos dependientes sin perder la oficina
   if (!tieneDepartamentoSolicitante.value) {
-    limpiarCamposTexto();
+    limpiarCamposDependientesDepartamento();
     return;
   }
 
@@ -959,12 +1110,11 @@ function alAlternarCierreDirectoN1(activo: boolean): void {
   }
 }
 
-function limpiarCamposTexto(): void {
+function limpiarCamposDependientesDepartamento(): void {
   solicitanteOriginal.value = null;
   candidatoSolicitante.value = null;
   confirmarSolicitanteAbierto.value = false;
   form.id_solicitante = null;
-  form.id_departamento_solicitante = null;
   form.solicitante_nombre = '';
   form.solicitante_telefono = '';
   form.id_catalogo = null;
@@ -977,6 +1127,17 @@ function limpiarCamposTexto(): void {
   errorFormulario.value = null;
   liberarPreviewsImagenes();
   void nextTick(() => formRef.value?.resetValidation());
+}
+
+function limpiarCamposTexto(): void {
+  solicitudDeptosSeq += 1;
+  cargandoDepartamentosOficina.value = false;
+  form.id_oficina_solicitante = null;
+  form.id_departamento_solicitante = null;
+  departamentosOficina.value = [];
+  filtroOficinaTexto.value = '';
+  filtroDepartamentoTexto.value = '';
+  limpiarCamposDependientesDepartamento();
 }
 
 function limpiarFormulario(): void {
@@ -1022,13 +1183,14 @@ async function enviarFormulario(): Promise<void> {
   advertenciaAdjuntos.value = null;
   const telefonoArmado = formatearTelefonoMask(form.solicitante_telefono);
   if (
+    !form.id_oficina_solicitante ||
     !form.id_departamento_solicitante ||
     form.solicitante_nombre.trim().length < 3 ||
     validarTelefonoUsuario(telefonoArmado) !== true ||
     !form.id_catalogo
   ) {
     errorFormulario.value =
-      'Completa el departamento solicitante, nombre y teléfono de contacto, e incidencia del catálogo.';
+      'Completa la oficina postal, departamento solicitante, nombre y teléfono de contacto, e incidencia del catálogo.';
     return;
   }
 
@@ -1105,7 +1267,7 @@ async function ejecutarRegistroTicket(opciones: {
   modo: 'vincular' | 'actualizar' | 'nuevo';
   idSolicitante?: number;
 }): Promise<void> {
-  if (!form.id_departamento_solicitante || !form.id_catalogo) return;
+  if (!form.id_oficina_solicitante || !form.id_departamento_solicitante || !form.id_catalogo) return;
 
   const telefonoArmado = formatearTelefonoMask(form.solicitante_telefono);
   enviando.value = true;
@@ -1128,6 +1290,7 @@ async function ejecutarRegistroTicket(opciones: {
     const payloadTicket =
       opciones.modo === 'nuevo' || !opciones.idSolicitante
         ? {
+            id_oficina_solicitante: form.id_oficina_solicitante,
             id_departamento_solicitante: form.id_departamento_solicitante,
             solicitante_nombre: form.solicitante_nombre.trim(),
             solicitante_telefono: telefonoArmado,
@@ -1138,6 +1301,8 @@ async function ejecutarRegistroTicket(opciones: {
         : {
             id_solicitante: opciones.idSolicitante,
             actualizar_solicitante: opciones.modo === 'actualizar',
+            id_oficina_solicitante: form.id_oficina_solicitante,
+            id_departamento_solicitante: form.id_departamento_solicitante,
             ...(opciones.modo === 'actualizar'
               ? { solicitante_nombre: form.solicitante_nombre.trim() }
               : {}),
@@ -1222,18 +1387,22 @@ onBeforeUnmount(() => {
 });
 
 onMounted(async () => {
+  cargandoOficinas.value = true;
   try {
-    await Promise.all([
-      departmentsStore.cargarDepartamentos(),
+    const [listaOficinas] = await Promise.all([
+      oficinasStore.obtenerOficinasActivas(),
       catalogStore.cargarCatalogo(),
       prioridadesStore.cargarPrioridades(),
       configuracionesStore.cargarOperativas(),
     ]);
+    oficinasActivas.value = ordenarPorTexto(listaOficinas, (o) => o.nombre);
   } catch (err: unknown) {
     errorFormulario.value =
       err instanceof Error
         ? err.message
         : 'No fue posible cargar los catálogos iniciales para el formulario.';
+  } finally {
+    cargandoOficinas.value = false;
   }
 });
 </script>

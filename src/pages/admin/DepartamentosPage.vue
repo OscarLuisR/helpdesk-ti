@@ -31,21 +31,51 @@
     <q-card flat bordered class="modern-card tabla-wrapper">
       <div class="toolbar-section q-pa-md">
         <div class="row items-center q-col-gutter-sm">
-          <div class="col-12 col-sm-6 col-md-5">
+          <div class="col-12 col-sm-6 col-lg-4">
             <q-input
               v-model="busqueda"
               debounce="300"
               dense
               outlined
               clearable
-              placeholder="Buscar por código, nombre o responsable..."
+              placeholder="Buscar por código, nombre, oficina o responsable..."
             >
               <template #prepend>
                 <q-icon name="search" size="18px" class="filter-icon" />
               </template>
             </q-input>
           </div>
-          <div class="col-12 col-sm-6 col-md-4">
+          <div class="col-12 col-sm-6 col-lg-3">
+            <q-select
+              v-model="filtroOficina"
+              :options="opcionesFiltroOficina"
+              option-value="valor"
+              option-label="etiqueta"
+              emit-value
+              map-options
+              use-input
+              hide-selected
+              fill-input
+              input-debounce="150"
+              dense
+              outlined
+              options-dense
+              :disable="oficinaFiltroBloqueadaPorTipo"
+              @filter="filtrarOpcionesOficina"
+            >
+              <q-tooltip v-if="oficinaFiltroBloqueadaPorTipo">
+                Los departamentos de Gerencia TI y Sub-Gerencia TI pertenecen exclusivamente a la Oficina Principal{{ codigoOficinaPrincipal ? ` (${codigoOficinaPrincipal})` : '' }}.
+              </q-tooltip>
+              <template #no-option>
+                <q-item>
+                  <q-item-section class="text-caption muted">
+                    Sin oficinas coincidentes
+                  </q-item-section>
+                </q-item>
+              </template>
+            </q-select>
+          </div>
+          <div class="col-12 col-sm-6 col-lg-3">
             <q-select
               v-model="filtroTipo"
               :options="opcionesFiltroTipo"
@@ -56,9 +86,14 @@
               dense
               outlined
               options-dense
-            />
+              :disable="tipoFiltroBloqueadoPorOficina"
+            >
+              <q-tooltip v-if="tipoFiltroBloqueadoPorOficina">
+                Las oficinas distintas a la Oficina Principal{{ codigoOficinaPrincipal ? ` (${codigoOficinaPrincipal})` : '' }} solo admiten departamentos de tipo Área Usuaria.
+              </q-tooltip>
+            </q-select>
           </div>
-          <div class="col-12 col-sm-12 col-md-3">
+          <div class="col-12 col-sm-6 col-lg-2">
             <q-select
               v-model="filtroEstado"
               :options="OPCIONES_FILTRO_ESTADO"
@@ -123,6 +158,10 @@
                 </div>
 
                 <div class="dept-name q-mb-xs">{{ props.row.nombre }}</div>
+                <div class="row items-center no-wrap q-gutter-x-xs dept-oficina q-mb-xs">
+                  <q-icon name="local_post_office" size="13px" class="shrink-0 filter-icon" />
+                  <span class="text-caption">{{ props.row.oficina }} ({{ props.row.codigo_oficina }})</span>
+                </div>
                 <div v-if="props.row.ubicacion" class="text-caption muted q-mb-sm">
                   {{ props.row.ubicacion }}
                 </div>
@@ -202,6 +241,10 @@
           <q-td :props="props" class="celda-wrap">
             <div class="column">
               <span class="dept-name">{{ props.row.nombre }}</span>
+              <span class="row items-center no-wrap q-gutter-x-xs dept-oficina q-mt-xs">
+                <q-icon name="local_post_office" size="13px" class="shrink-0 filter-icon" />
+                <span class="text-caption">{{ props.row.oficina }} ({{ props.row.codigo_oficina }})</span>
+              </span>
               <span v-if="props.row.ubicacion" class="text-caption muted q-mt-xs">
                 {{ props.row.ubicacion }}
               </span>
@@ -334,6 +377,8 @@
       :error="errorFormulario"
       :departamento-editar="departamentoEditando"
       :tipos-departamento="tiposDepartamento"
+      :oficinas="oficinas"
+      :codigo-oficina-principal="codigoOficinaPrincipal"
       @guardar="guardarDepartamento"
     />
     <ConfirmarAccionDialog
@@ -362,13 +407,20 @@ const $q = useQuasar();
 const {
   cargando,
   tiposDepartamento,
+  oficinas,
+  codigoOficinaPrincipal,
   opcionesFiltroTipo,
+  opcionesFiltroOficina,
+  filtrarOpcionesOficina,
   tipoFiltroActivo,
   obtenerDescripcionTipo,
   filtrarPorTipo,
   busqueda,
   filtroTipo,
+  filtroOficina,
   filtroEstado,
+  tipoFiltroBloqueadoPorOficina,
+  oficinaFiltroBloqueadaPorTipo,
   paginacion,
   filasPorPagina,
   paginaActual,
@@ -437,6 +489,12 @@ const {
   font-weight: 600;
   color: var(--text-primary);
   line-height: 1.35;
+}
+
+.dept-oficina {
+  color: var(--text-secondary);
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 .dept-resp {

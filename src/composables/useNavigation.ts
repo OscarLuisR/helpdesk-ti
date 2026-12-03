@@ -26,11 +26,17 @@ export interface MenuItem {
  */
 export const OPCIONES_ADMIN_COMPARTIDAS: readonly MenuItem[] = [
   {
+    id: 'admin-oficinas',
+    titulo: 'Oficinas Postales',
+    icono: 'local_post_office',
+    ruta: '/admin/oficinas',
+    seccion: 'Administración',
+  },
+  {
     id: 'admin-tipo-departamentos',
     titulo: 'Tipo Departamentos',
     icono: 'account_tree',
     ruta: '/admin/tipo-departamentos',
-    seccion: 'Administración',
   },
   {
     id: 'admin-departamentos',

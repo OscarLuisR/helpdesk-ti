@@ -94,7 +94,7 @@
                 v-model="idDepartamento"
                 :options="opcionesDepartamento"
                 option-value="id"
-                option-label="nombre"
+                :option-label="(d: Department) => (d.oficina ? `${d.nombre} — ${d.oficina}` : d.nombre)"
                 emit-value
                 map-options
                 label="Departamento"

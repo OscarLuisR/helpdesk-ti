@@ -5,6 +5,12 @@ import { extraerMensajeErrorApi } from '@/stores/useRolesStore';
 
 // 🛡️ [FASE 3 - CONFIGURACIONES GENERALES] Store Pinia para parámetros globales dinámicos del sistema
 
+const CLAVES_CONFIG_SOLO_LECTURA: ReadonlySet<string> = new Set(['CODIGO_OFICINA_PRINCIPAL']);
+
+export function esConfiguracionSoloLectura(clave: string | null | undefined): boolean {
+  return CLAVES_CONFIG_SOLO_LECTURA.has((clave ?? '').trim().toUpperCase());
+}
+
 export interface ConfiguracionGeneralItem {
   id: number;
   clave: string;
@@ -24,6 +30,7 @@ interface ConfiguracionesOperativasApi {
   max_imagenes_nuevo_ticket: number;
   tamano_max_adjunto_mb: number;
   meta_max_reapertura_pct: number;
+  codigo_oficina_principal?: string;
   clave_temporal_defecto?: string;
 }
 
@@ -50,6 +57,7 @@ export const useConfiguracionesStore = defineStore('configuraciones', {
     maxImagenesNuevoTicket: 3,
     tamanoMaxAdjuntoMb: 5,
     metaMaxReaperturaPct: 5,
+    codigoOficinaPrincipal: '',
     // 🛡️ [SEC-AUD-01] Nunca hardcodear '123456' en el store; el backend solo entrega esta clave al ADMINISTRADOR
     claveTemporalDefecto: null as string | null,
     cargando: false,
@@ -83,6 +91,11 @@ export const useConfiguracionesStore = defineStore('configuraciones', {
         porClave.get('META_MAX_REAPERTURA_PCT'),
         this.metaMaxReaperturaPct,
       );
+
+      const codigoOfi = porClave.get('CODIGO_OFICINA_PRINCIPAL');
+      if (codigoOfi) {
+        this.codigoOficinaPrincipal = codigoOfi.toUpperCase();
+      }
 
       const claveTemp = porClave.get('CLAVE_TEMPORAL_DEFECTO');
       this.claveTemporalDefecto = claveTemp && claveTemp.length >= 6 ? claveTemp : null;
@@ -129,6 +142,9 @@ export const useConfiguracionesStore = defineStore('configuraciones', {
           ops.meta_max_reapertura_pct,
           this.metaMaxReaperturaPct,
         );
+        if (ops.codigo_oficina_principal && ops.codigo_oficina_principal.trim().length > 0) {
+          this.codigoOficinaPrincipal = ops.codigo_oficina_principal.trim().toUpperCase();
+        }
         this.claveTemporalDefecto =
           ops.clave_temporal_defecto && ops.clave_temporal_defecto.trim().length >= 6
             ? ops.clave_temporal_defecto.trim()

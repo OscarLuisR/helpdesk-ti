@@ -47,6 +47,9 @@ export interface Ticket {
   solicitante_telefono: string;
   id_departamento_solicitante: number;
   departamento_solicitante: string;
+  id_oficina_solicitante?: number;
+  codigo_oficina_solicitante?: string;
+  oficina_solicitante?: string;
   id_catalogo: number;
   catalogo_incidencia: string;
   id_prioridad: number;
@@ -80,6 +83,9 @@ export interface SolicitanteItem {
   telefono: string;
   id_departamento: number;
   departamento: string;
+  id_oficina?: number;
+  codigo_oficina?: string;
+  oficina?: string;
   is_activo: boolean;
   fecha_creacion: string;
 }
@@ -88,7 +94,8 @@ export interface CreateTicketPayload {
   id_solicitante?: number;
   // 🛡️ [FASE 3.2 - SOLICITANTES] Confirmación explícita para actualizar datos del solicitante en su mismo departamento
   actualizar_solicitante?: boolean;
-  id_departamento_solicitante?: number;
+  id_oficina_solicitante: number;
+  id_departamento_solicitante: number;
   solicitante_nombre?: string;
   solicitante_telefono?: string;
   id_catalogo: number;

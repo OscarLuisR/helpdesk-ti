@@ -8,6 +8,32 @@ export type EstadoDepartamento = 'Activo' | 'Inactivo';
 // 🛡️ [FASE 2 - REGLA OPERATIVA TI] Tipos de departamento pertenecientes al área de TI (1 = Gerencia TI, 2 = Sub-Gerencia TI)
 export const TIPOS_DEPARTAMENTO_TI_PERMITIDOS: ReadonlySet<number> = new Set([1, 2]);
 
+function normalizarClaveEstructura(valor: string | null | undefined): string {
+  return (valor ?? '')
+    .trim()
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+export function esOficinaCentral(
+  oficina: { codigo: string } | null | undefined,
+  codigoOficinaPrincipal: string | null | undefined,
+): boolean {
+  const codigoPrincipal = normalizarClaveEstructura(codigoOficinaPrincipal);
+  if (!codigoPrincipal) return false;
+  return normalizarClaveEstructura(oficina?.codigo) === codigoPrincipal;
+}
+
+export function esTipoDepartamentoTINombre(nombreTipo: string | null | undefined): boolean {
+  const clave = normalizarClaveEstructura(nombreTipo);
+  return clave === 'GERENCIA TI' || clave === 'SUB-GERENCIA TI' || clave === 'SUBGERENCIA TI';
+}
+
+export function esTipoAreaUsuariaNombre(nombreTipo: string | null | undefined): boolean {
+  return normalizarClaveEstructura(nombreTipo) === 'AREA USUARIA';
+}
+
 export function esDepartamentoTI(departamento: Pick<Department, 'id_tipo_departamento'>): boolean {
   return TIPOS_DEPARTAMENTO_TI_PERMITIDOS.has(departamento.id_tipo_departamento);
 }
@@ -21,6 +47,9 @@ export interface DepartamentoApi {
   ubicacion: string;
   id_tipo_departamento: number;
   tipo_departamento?: string;
+  id_oficina: number;
+  codigo_oficina?: string;
+  oficina?: string;
   is_activo: boolean;
 }
 
@@ -33,6 +62,9 @@ export interface Department {
   ubicacion: string;
   id_tipo_departamento: number;
   tipo_departamento: string;
+  id_oficina: number;
+  codigo_oficina: string;
+  oficina: string;
   is_activo: boolean;
   estado: EstadoDepartamento;
 }
@@ -44,6 +76,7 @@ export interface DepartmentFormPayload {
   telefono: string;
   ubicacion: string;
   id_tipo_departamento: number;
+  id_oficina: number;
   estado?: EstadoDepartamento;
 }
 
@@ -57,6 +90,9 @@ function mapearDepartamento(item: DepartamentoApi): Department {
     ubicacion: (item.ubicacion ?? '').trim(),
     id_tipo_departamento: Number(item.id_tipo_departamento),
     tipo_departamento: (item.tipo_departamento ?? 'SIN TIPO').trim(),
+    id_oficina: Number(item.id_oficina),
+    codigo_oficina: (item.codigo_oficina ?? '').trim().toUpperCase(),
+    oficina: (item.oficina ?? 'SIN OFICINA').trim(),
     is_activo: Boolean(item.is_activo),
     estado: item.is_activo ? 'Activo' : 'Inactivo',
   };
@@ -92,6 +128,30 @@ export const useDepartmentsStore = defineStore('departments', {
       }
     },
 
+    async obtenerDepartamentosPorOficina(
+      idOficina: number,
+      soloActivos = true,
+    ): Promise<Department[]> {
+      try {
+        const { data } = await api.get<RespuestaApi<DepartamentoApi[]>>('/departamentos', {
+          params: {
+            id_oficina: idOficina,
+            ...(soloActivos ? { solo_activos: true } : {}),
+          },
+        });
+        const lista = Array.isArray(data.data) ? data.data : [];
+        return lista.map(mapearDepartamento);
+      } catch (err: unknown) {
+        throw new Error(
+          extraerMensajeErrorApi(
+            err,
+            'No fue posible cargar los departamentos de la oficina seleccionada.',
+          ),
+          { cause: err },
+        );
+      }
+    },
+
     async agregarDepartamento(payload: DepartmentFormPayload): Promise<void> {
       try {
         const body: Record<string, unknown> = {
@@ -100,6 +160,7 @@ export const useDepartmentsStore = defineStore('departments', {
           telefono: payload.telefono.trim(),
           ubicacion: payload.ubicacion.trim(),
           id_tipo_departamento: Number(payload.id_tipo_departamento),
+          id_oficina: Number(payload.id_oficina),
         };
 
         if (payload.responsable && payload.responsable.trim().length > 0) {
@@ -127,6 +188,7 @@ export const useDepartmentsStore = defineStore('departments', {
           telefono: payload.telefono.trim(),
           ubicacion: payload.ubicacion.trim(),
           id_tipo_departamento: Number(payload.id_tipo_departamento),
+          id_oficina: Number(payload.id_oficina),
         };
 
         if (payload.estado !== undefined) {

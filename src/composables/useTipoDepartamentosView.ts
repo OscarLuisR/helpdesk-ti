@@ -1,7 +1,12 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
-import { useDepartmentsStore, type Department } from '@/stores/useDepartmentsStore';
+import { useConfiguracionesStore } from '@/stores/useConfiguracionesStore';
+import {
+  esTipoDepartamentoTINombre,
+  useDepartmentsStore,
+  type Department,
+} from '@/stores/useDepartmentsStore';
 import {
   useTipoDepartamentosStore,
   type TipoDepartamentoFormPayload,
@@ -15,6 +20,7 @@ export function useTipoDepartamentosView() {
   const router = useRouter();
   const store = useTipoDepartamentosStore();
   const departmentsStore = useDepartmentsStore();
+  const configuracionesStore = useConfiguracionesStore();
 
   const busqueda = ref('');
   const filasPorPagina = ref<number>(6);
@@ -85,6 +91,7 @@ export function useTipoDepartamentosView() {
       await Promise.all([
         store.cargarTiposDepartamento(),
         departmentsStore.cargarDepartamentos(),
+        configuracionesStore.cargarOperativas(),
       ]);
     } catch (err: unknown) {
       $q.notify({
@@ -113,7 +120,11 @@ export function useTipoDepartamentosView() {
   }
 
   function irADepartamentos(idTipo: number, codigoDepto?: string): void {
+    const tipo = store.tiposDepartamento.find((t) => t.id === idTipo);
     const query: Record<string, string> = { tipo: String(idTipo) };
+    if (esTipoDepartamentoTINombre(tipo?.nombre) && configuracionesStore.codigoOficinaPrincipal) {
+      query.oficina = configuracionesStore.codigoOficinaPrincipal;
+    }
     if (codigoDepto) {
       query.q = codigoDepto;
     }

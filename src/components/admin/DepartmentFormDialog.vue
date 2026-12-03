@@ -61,6 +61,35 @@
 
             <div class="col-12 col-md-6">
               <q-select
+                v-model="idOficina"
+                :options="opcionesOficinasFiltradas"
+                option-value="id"
+                :option-label="(o: Oficina) => `${o.codigo} — ${o.nombre}`"
+                emit-value
+                map-options
+                use-input
+                input-debounce="150"
+                label="Oficina postal"
+                placeholder="Buscar por código o nombre..."
+                outlined
+                dense
+                options-dense
+                lazy-rules
+                :rules="[(v: number | null) => (typeof v === 'number' && v > 0) || 'Selecciona la oficina postal']"
+                @filter="filtrarOficinas"
+              >
+                <template #no-option>
+                  <q-item>
+                    <q-item-section class="text-caption muted">
+                      No se encontraron oficinas activas
+                    </q-item-section>
+                  </q-item>
+                </template>
+              </q-select>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <q-select
                 v-model="idTipoDepartamento"
                 :options="opcionesTiposDepartamento"
                 option-value="id"
@@ -71,21 +100,10 @@
                 outlined
                 dense
                 options-dense
+                :disable="deshabilitarTipoDepartamento"
+                :hint="hintTipoDepartamento"
                 lazy-rules
                 :rules="[(v: number | null) => (typeof v === 'number' && v > 0) || 'Selecciona el tipo de departamento']"
-              />
-            </div>
-
-            <div class="col-12 col-md-6">
-              <q-input
-                v-model="telefono"
-                label="Teléfono"
-                placeholder="0412-1234567"
-                mask="####-#######"
-                outlined
-                dense
-                lazy-rules
-                :rules="[validarTelefono]"
               />
             </div>
 
@@ -110,6 +128,19 @@
 
             <div class="col-12 col-md-6">
               <q-input
+                v-model="telefono"
+                label="Teléfono"
+                placeholder="0412-1234567"
+                mask="####-#######"
+                outlined
+                dense
+                lazy-rules
+                :rules="[validarTelefono]"
+              />
+            </div>
+
+            <div class="col-12 col-md-6">
+              <q-input
                 v-model="responsable"
                 label="Responsable (Opcional)"
                 placeholder="Ej. Patricia Vega"
@@ -119,7 +150,7 @@
               />
             </div>
 
-            <div class="col-12" :class="departamentoEditar ? 'col-md-6' : 'col-md-6'">
+            <div class="col-12">
               <q-input
                 v-model="ubicacion"
                 label="Ubicación física / Sede"
@@ -162,7 +193,13 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useQuasar, type QForm } from 'quasar';
 import TipoDepartamentoBadge from '@/components/common/TipoDepartamentoBadge.vue';
-import type { Department, DepartmentFormPayload } from '@/stores/useDepartmentsStore';
+import {
+  esOficinaCentral,
+  esTipoAreaUsuariaNombre,
+  type Department,
+  type DepartmentFormPayload,
+} from '@/stores/useDepartmentsStore';
+import type { Oficina } from '@/stores/useOficinasStore';
 import type { TipoDepartamentoItem } from '@/stores/useTipoDepartamentosStore';
 import { ordenarPorTexto } from '@/utils/ordenarOpciones';
 
@@ -175,6 +212,8 @@ const props = defineProps<{
   error: string | null;
   departamentoEditar: Department | null;
   tiposDepartamento: TipoDepartamentoItem[];
+  oficinas: Oficina[];
+  codigoOficinaPrincipal: string;
 }>();
 
 const emit = defineEmits<{
@@ -188,30 +227,134 @@ const responsable = ref('');
 const telefono = ref('');
 const ubicacion = ref('');
 const idTipoDepartamento = ref<number | null>(null);
+const idOficina = ref<number | null>(null);
+const filtroOficinaTexto = ref('');
 const formRef = ref<QForm | null>(null);
 const activoToggle = ref(true);
+const hidratandoFormulario = ref(false);
+
+function normalizarTexto(valor: string): string {
+  return valor
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
 
 // 🛡️ [FASE 3 - UI COMBOS] Tipos de departamento ordenados alfabéticamente por nombre
 const opcionesTiposDepartamento = computed<TipoDepartamentoItem[]>(() =>
   ordenarPorTexto(props.tiposDepartamento, (t) => t.nombre),
 );
 
+const tipoAreaUsuaria = computed<TipoDepartamentoItem | null>(
+  () => props.tiposDepartamento.find((t) => esTipoAreaUsuariaNombre(t.nombre)) ?? null,
+);
+
+const oficinaSeleccionada = computed<Oficina | null>(() => {
+  if (!idOficina.value) return null;
+  return props.oficinas.find((o) => o.id === idOficina.value) ?? null;
+});
+
+const tipoBloqueadoPorOficina = computed<boolean>(() =>
+  Boolean(
+    oficinaSeleccionada.value &&
+      props.codigoOficinaPrincipal &&
+      !esOficinaCentral(oficinaSeleccionada.value, props.codigoOficinaPrincipal),
+  ),
+);
+
+const deshabilitarTipoDepartamento = computed<boolean>(
+  () => !idOficina.value || tipoBloqueadoPorOficina.value,
+);
+
+const hintTipoDepartamento = computed<string | undefined>(() => {
+  if (!idOficina.value) {
+    return 'Selecciona primero una oficina postal.';
+  }
+  if (tipoBloqueadoPorOficina.value) {
+    const sufijo = props.codigoOficinaPrincipal ? ` (${props.codigoOficinaPrincipal})` : '';
+    return `Las oficinas distintas a la Oficina Principal${sufijo} solo admiten Área Usuaria.`;
+  }
+  return undefined;
+});
+
+const opcionesOficinasBase = computed<Oficina[]>(() =>
+  ordenarPorTexto(
+    props.oficinas.filter((o) => o.is_activo || o.id === props.departamentoEditar?.id_oficina),
+    (o) => o.nombre,
+  ),
+);
+
+const opcionesOficinasFiltradas = computed<Oficina[]>(() => {
+  const q = normalizarTexto(filtroOficinaTexto.value);
+  if (!q) return opcionesOficinasBase.value;
+  return opcionesOficinasBase.value.filter(
+    (o) => normalizarTexto(o.codigo).includes(q) || normalizarTexto(o.nombre).includes(q),
+  );
+});
+
+function filtrarOficinas(val: string, update: (fn: () => void) => void): void {
+  update(() => {
+    filtroOficinaTexto.value = val;
+  });
+}
+
 const tipoSeleccionado = computed<TipoDepartamentoItem | null>(() => {
   if (!idTipoDepartamento.value) return null;
   return props.tiposDepartamento.find((t) => t.id === idTipoDepartamento.value) ?? null;
+});
+
+watch(idOficina, (nuevaId, anteriorId) => {
+  if (hidratandoFormulario.value) return;
+
+  if (!nuevaId) {
+    idTipoDepartamento.value = null;
+    return;
+  }
+
+  const oficina = props.oficinas.find((o) => o.id === nuevaId) ?? null;
+  if (
+    oficina &&
+    props.codigoOficinaPrincipal &&
+    !esOficinaCentral(oficina, props.codigoOficinaPrincipal)
+  ) {
+    idTipoDepartamento.value = tipoAreaUsuaria.value?.id ?? null;
+    return;
+  }
+
+  // Si se cambia desde una oficina no central hacia la oficina principal en creación, habilita y exige selección explícita
+  if (!props.departamentoEditar && anteriorId && anteriorId !== nuevaId) {
+    const oficinaAnterior = props.oficinas.find((o) => o.id === anteriorId) ?? null;
+    if (
+      oficinaAnterior &&
+      props.codigoOficinaPrincipal &&
+      !esOficinaCentral(oficinaAnterior, props.codigoOficinaPrincipal)
+    ) {
+      idTipoDepartamento.value = null;
+    }
+  }
 });
 
 watch(
   () => props.abierto,
   (abierto) => {
     if (!abierto) return;
+    hidratandoFormulario.value = true;
     if (props.departamentoEditar) {
       codigo.value = props.departamentoEditar.codigo;
       nombre.value = props.departamentoEditar.nombre;
       responsable.value = props.departamentoEditar.responsable ?? '';
       telefono.value = props.departamentoEditar.telefono;
       ubicacion.value = props.departamentoEditar.ubicacion ?? '';
-      idTipoDepartamento.value = props.departamentoEditar.id_tipo_departamento;
+      idOficina.value = props.departamentoEditar.id_oficina;
+      const ofiActual = props.oficinas.find((o) => o.id === props.departamentoEditar?.id_oficina);
+      idTipoDepartamento.value =
+        ofiActual &&
+        props.codigoOficinaPrincipal &&
+        !esOficinaCentral(ofiActual, props.codigoOficinaPrincipal) &&
+        tipoAreaUsuaria.value
+          ? tipoAreaUsuaria.value.id
+          : props.departamentoEditar.id_tipo_departamento;
       activoToggle.value = props.departamentoEditar.is_activo;
     } else {
       codigo.value = '';
@@ -219,11 +362,16 @@ watch(
       responsable.value = '';
       telefono.value = '';
       ubicacion.value = '';
-      // 🛡️ Sin preselección al crear: obliga a elegir explícitamente el tipo de departamento
+      // 🛡️ Sin preselección al crear: obliga a elegir explícitamente oficina y tipo de departamento
       idTipoDepartamento.value = null;
+      idOficina.value = null;
       activoToggle.value = true;
     }
-    void nextTick(() => formRef.value?.resetValidation());
+    filtroOficinaTexto.value = '';
+    void nextTick(() => {
+      hidratandoFormulario.value = false;
+      formRef.value?.resetValidation();
+    });
   },
 );
 
@@ -241,7 +389,7 @@ function validarTelefono(v: string): true | string {
 }
 
 function alGuardar(): void {
-  if (!idTipoDepartamento.value) return;
+  if (!idTipoDepartamento.value || !idOficina.value) return;
 
   const responsableLimpio = limpiar(responsable.value);
   const payload: DepartmentFormPayload = {
@@ -251,6 +399,7 @@ function alGuardar(): void {
     telefono: limpiar(telefono.value),
     ubicacion: limpiar(ubicacion.value),
     id_tipo_departamento: idTipoDepartamento.value,
+    id_oficina: idOficina.value,
   };
 
   if (props.departamentoEditar) {

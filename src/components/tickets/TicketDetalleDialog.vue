@@ -54,7 +54,9 @@
               <div class="text-caption muted text-uppercase text-weight-medium">Solicitante</div>
               <div class="text-weight-bold text-dark q-mt-xs">{{ ticket.solicitante }}</div>
               <div class="text-caption muted">
-                {{ ticket.departamento_solicitante }} · {{ ticket.solicitante_telefono }}
+                {{ ticket.departamento_solicitante
+                }}{{ ticket.oficina_solicitante ? ` (${ticket.oficina_solicitante})` : '' }} ·
+                {{ ticket.solicitante_telefono }}
               </div>
             </div>
           </div>

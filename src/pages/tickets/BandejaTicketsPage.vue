@@ -95,7 +95,8 @@
                 </div>
                 <div class="text-caption muted q-mb-xs">
                   <span class="text-ink text-weight-medium">{{ props.row.solicitante }}</span>
-                  · {{ props.row.departamento_solicitante }}
+                  · {{ props.row.departamento_solicitante
+                  }}{{ props.row.oficina_solicitante ? ` (${props.row.oficina_solicitante})` : '' }}
                 </div>
                 <div class="row items-center justify-between q-gutter-x-sm text-caption muted q-mb-sm">
                   <span>
@@ -150,7 +151,10 @@
               </q-avatar>
               <div class="column min-w-0 col">
                 <span class="text-weight-bold text-ink texto-celda">{{ props.row.solicitante }}</span>
-                <span class="text-caption muted texto-subcelda">{{ props.row.departamento_solicitante }}</span>
+                <span class="text-caption muted texto-subcelda">
+                  {{ props.row.departamento_solicitante
+                  }}{{ props.row.oficina_solicitante ? ` · ${props.row.oficina_solicitante}` : '' }}
+                </span>
               </div>
             </div>
           </q-td>

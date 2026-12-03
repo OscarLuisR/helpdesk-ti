@@ -79,7 +79,7 @@
                   </span>
                 </div>
                 <q-btn
-                  v-if="esAdmin"
+                  v-if="esAdmin && !esConfiguracionSoloLectura(props.row.clave)"
                   outline
                   unelevated
                   dense
@@ -92,6 +92,13 @@
                 >
                   <q-tooltip>Editar valor</q-tooltip>
                 </q-btn>
+                <span
+                  v-else-if="esConfiguracionSoloLectura(props.row.clave)"
+                  class="soft-badge soft-badge--neutral shrink-0"
+                >
+                  <q-icon name="lock_outline" size="12px" />
+                  Solo lectura
+                </span>
               </div>
             </q-card>
           </div>
@@ -130,7 +137,7 @@
         <template #body-cell-acciones="props">
           <q-td :props="props" class="text-right">
             <q-btn
-              v-if="esAdmin"
+              v-if="esAdmin && !esConfiguracionSoloLectura(props.row.clave)"
               outline
               unelevated
               dense
@@ -143,6 +150,14 @@
             >
               <q-tooltip>Editar valor</q-tooltip>
             </q-btn>
+            <q-icon
+              v-else-if="esConfiguracionSoloLectura(props.row.clave)"
+              name="lock_outline"
+              size="18px"
+              class="muted"
+            >
+              <q-tooltip>Parámetro institucional de solo lectura</q-tooltip>
+            </q-icon>
           </q-td>
         </template>
       </q-table>
@@ -252,6 +267,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useQuasar, type QForm, type QTableColumn, type QTableProps } from 'quasar';
 import { useAuthStore } from '@/stores/authStore';
 import {
+  esConfiguracionSoloLectura,
   useConfiguracionesStore,
   type ConfiguracionGeneralItem,
 } from '@/stores/useConfiguracionesStore';
@@ -363,6 +379,9 @@ watch(totalPaginas, (max) => {
 });
 
 function rangoTexto(item: ConfiguracionGeneralItem): string {
+  if (esConfiguracionSoloLectura(item.clave)) {
+    return 'Parámetro institucional de solo lectura';
+  }
   if (item.tipo_dato === 'TEXT') {
     if (item.valor_minimo !== null && item.valor_maximo !== null) {
       return `Longitud permitida: ${item.valor_minimo} a ${item.valor_maximo} caracteres (sin espacios)`;

@@ -3,15 +3,20 @@ import { useRoute, useRouter } from 'vue-router';
 import { useQuasar, type QTableColumn, type QTableProps } from 'quasar';
 import { opcionesCambioEstado, useConfirmacion } from '@/composables/useConfirmacion';
 import {
+  esOficinaCentral,
+  esTipoAreaUsuariaNombre,
+  esTipoDepartamentoTINombre,
   useDepartmentsStore,
   type Department,
   type DepartmentFormPayload,
   type EstadoDepartamento,
 } from '@/stores/useDepartmentsStore';
+import { useConfiguracionesStore } from '@/stores/useConfiguracionesStore';
 import {
   useTipoDepartamentosStore,
   type TipoDepartamentoItem,
 } from '@/stores/useTipoDepartamentosStore';
+import { useOficinasStore, type Oficina } from '@/stores/useOficinasStore';
 import { ordenarPorTexto } from '@/utils/ordenarOpciones';
 
 // 🛡️ [FASE 3 - UI DEPARTAMENTOS] Anchos fijos (100%) para evitar scroll horizontal en escritorio y laptop 960px
@@ -22,17 +27,17 @@ export const COLUMNAS_DEPARTAMENTOS: QTableColumn<Department>[] = [
     field: 'codigo',
     align: 'left',
     sortable: true,
-    style: 'width: 9%;',
-    headerStyle: 'width: 9%;',
+    style: 'width: 11%;',
+    headerStyle: 'width: 11%;',
   },
   {
     name: 'nombre',
-    label: 'Nombre',
+    label: 'Departamento / Oficina',
     field: 'nombre',
     align: 'left',
     sortable: true,
-    style: 'width: 24%;',
-    headerStyle: 'width: 24%;',
+    style: 'width: 27%;',
+    headerStyle: 'width: 27%;',
   },
   {
     name: 'responsable',
@@ -40,8 +45,8 @@ export const COLUMNAS_DEPARTAMENTOS: QTableColumn<Department>[] = [
     field: (row) => row.responsable ?? 'Sin asignar',
     align: 'left',
     sortable: true,
-    style: 'width: 18%;',
-    headerStyle: 'width: 18%;',
+    style: 'width: 16%;',
+    headerStyle: 'width: 16%;',
   },
   {
     name: 'telefono',
@@ -57,8 +62,8 @@ export const COLUMNAS_DEPARTAMENTOS: QTableColumn<Department>[] = [
     field: 'tipo_departamento',
     align: 'left',
     sortable: true,
-    style: 'width: 15%;',
-    headerStyle: 'width: 15%;',
+    style: 'width: 14%;',
+    headerStyle: 'width: 14%;',
   },
   {
     name: 'estado',
@@ -66,16 +71,16 @@ export const COLUMNAS_DEPARTAMENTOS: QTableColumn<Department>[] = [
     field: 'estado',
     align: 'left',
     sortable: true,
-    style: 'width: 10%;',
-    headerStyle: 'width: 10%;',
+    style: 'width: 9%;',
+    headerStyle: 'width: 9%;',
   },
   {
     name: 'acciones',
     label: 'Acciones',
     field: 'id',
     align: 'right',
-    style: 'width: 11%;',
-    headerStyle: 'width: 11%;',
+    style: 'width: 10%;',
+    headerStyle: 'width: 10%;',
   },
 ];
 
@@ -88,12 +93,27 @@ export interface OpcionFiltroTipo {
   etiqueta: string;
 }
 
+export interface OpcionFiltroOficina {
+  valor: number | 'TODAS';
+  etiqueta: string;
+}
+
+function normalizarTextoFiltro(valor: string): string {
+  return valor
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 export function useDepartmentsView() {
   const $q = useQuasar();
   const route = useRoute();
   const router = useRouter();
   const store = useDepartmentsStore();
   const tipoDepartamentosStore = useTipoDepartamentosStore();
+  const oficinasStore = useOficinasStore();
+  const configuracionesStore = useConfiguracionesStore();
   const {
     confirmacionAbierta,
     confirmacionOpciones,
@@ -103,7 +123,77 @@ export function useDepartmentsView() {
 
   const busqueda = ref('');
   const filtroTipo = ref<number | 'TODOS'>('TODOS');
+  const filtroOficina = ref<number | 'TODAS'>('TODAS');
+  const textoFiltroOficina = ref('');
   const filtroEstado = ref<string>('Todos');
+  const codigoOficinaQueryPendiente = ref<string | null>(null);
+  const tipoForzadoPorOficina = ref(false);
+  const oficinaForzadaPorTipo = ref(false);
+
+  const codigoOficinaPrincipal = computed(() => configuracionesStore.codigoOficinaPrincipal);
+
+  const oficinaCentral = computed<Oficina | null>(
+    () =>
+      oficinasStore.oficinas.find((o) => esOficinaCentral(o, codigoOficinaPrincipal.value)) ?? null,
+  );
+
+  const tipoAreaUsuaria = computed<TipoDepartamentoItem | null>(
+    () => tipoDepartamentosStore.tiposDepartamento.find((t) => esTipoAreaUsuariaNombre(t.nombre)) ?? null,
+  );
+
+  const oficinaFiltroSeleccionada = computed<Oficina | null>(() => {
+    if (filtroOficina.value === 'TODAS') return null;
+    return oficinasStore.oficinas.find((o) => o.id === filtroOficina.value) ?? null;
+  });
+
+  // Regla sede principal: oficinas distintas a la oficina principal configurada solo admiten Área Usuaria
+  const tipoFiltroBloqueadoPorOficina = computed<boolean>(() =>
+    Boolean(
+      oficinaFiltroSeleccionada.value &&
+        codigoOficinaPrincipal.value &&
+        !esOficinaCentral(oficinaFiltroSeleccionada.value, codigoOficinaPrincipal.value),
+    ),
+  );
+
+  // Regla CP005 inversa: Gerencia TI y Sub-Gerencia TI pertenecen exclusivamente a CP005
+  const oficinaFiltroBloqueadaPorTipo = computed<boolean>(() => {
+    if (filtroTipo.value === 'TODOS') return false;
+    const tipo = tipoDepartamentosStore.tiposDepartamento.find((t) => t.id === filtroTipo.value);
+    return esTipoDepartamentoTINombre(tipo?.nombre);
+  });
+
+  function sincronizarReglasFiltros(): void {
+    // 1. Resolver ?oficina=CP005 pendiente cuando el catálogo de oficinas ya cargó
+    if (codigoOficinaQueryPendiente.value && oficinasStore.oficinas.length > 0) {
+      const codigoBuscado = codigoOficinaQueryPendiente.value.trim().toUpperCase();
+      const ofiEncontrada = oficinasStore.oficinas.find(
+        (o) => o.codigo.trim().toUpperCase() === codigoBuscado,
+      );
+      if (ofiEncontrada) {
+        filtroOficina.value = ofiEncontrada.id;
+      }
+      codigoOficinaQueryPendiente.value = null;
+    }
+
+    // 2. Si el tipo activo es Gerencia TI o Sub-Gerencia TI -> forzar CP005
+    if (oficinaFiltroBloqueadaPorTipo.value) {
+      if (oficinaCentral.value && filtroOficina.value !== oficinaCentral.value.id) {
+        filtroOficina.value = oficinaCentral.value.id;
+      }
+      oficinaForzadaPorTipo.value = true;
+      tipoForzadoPorOficina.value = false;
+      return;
+    }
+
+    // 3. Si la oficina activa es distinta a CP005 -> forzar Área Usuaria
+    if (tipoFiltroBloqueadoPorOficina.value) {
+      if (tipoAreaUsuaria.value && filtroTipo.value !== tipoAreaUsuaria.value.id) {
+        filtroTipo.value = tipoAreaUsuaria.value.id;
+      }
+      tipoForzadoPorOficina.value = true;
+      oficinaForzadaPorTipo.value = false;
+    }
+  }
 
   function aplicarQueryFiltros(): void {
     const rawTipo = Array.isArray(route.query.tipo) ? route.query.tipo[0] : route.query.tipo;
@@ -114,18 +204,75 @@ export function useDepartmentsView() {
       }
     }
 
+    const rawOficina = Array.isArray(route.query.oficina)
+      ? route.query.oficina[0]
+      : route.query.oficina;
+    if (typeof rawOficina === 'string' && rawOficina.trim().length > 0) {
+      const idOfi = Number(rawOficina);
+      if (Number.isInteger(idOfi) && idOfi > 0) {
+        filtroOficina.value = idOfi;
+        codigoOficinaQueryPendiente.value = null;
+      } else {
+        codigoOficinaQueryPendiente.value = rawOficina.trim().toUpperCase();
+      }
+    } else if (rawTipo !== undefined && rawTipo !== null && rawTipo !== '') {
+      // Si viene desde Tipo Departamentos sin oficina explícita (ej. Área Usuaria), mostrar todas las oficinas
+      filtroOficina.value = 'TODAS';
+      codigoOficinaQueryPendiente.value = null;
+      oficinaForzadaPorTipo.value = false;
+    }
+
     const rawQ = Array.isArray(route.query.q) ? route.query.q[0] : route.query.q;
     if (typeof rawQ === 'string' && rawQ.trim().length > 0) {
       busqueda.value = rawQ.trim();
     }
+
+    sincronizarReglasFiltros();
   }
 
   aplicarQueryFiltros();
 
   watch(
-    () => [route.query.tipo, route.query.q],
+    () => [route.query.tipo, route.query.oficina, route.query.q],
     () => {
       aplicarQueryFiltros();
+    },
+  );
+
+  watch(filtroOficina, () => {
+    if (tipoFiltroBloqueadoPorOficina.value) {
+      if (tipoAreaUsuaria.value) {
+        filtroTipo.value = tipoAreaUsuaria.value.id;
+      }
+      tipoForzadoPorOficina.value = true;
+      oficinaForzadaPorTipo.value = false;
+    } else if (tipoForzadoPorOficina.value) {
+      filtroTipo.value = 'TODOS';
+      tipoForzadoPorOficina.value = false;
+    }
+  });
+
+  watch(filtroTipo, () => {
+    if (oficinaFiltroBloqueadaPorTipo.value) {
+      if (oficinaCentral.value) {
+        filtroOficina.value = oficinaCentral.value.id;
+      }
+      oficinaForzadaPorTipo.value = true;
+      tipoForzadoPorOficina.value = false;
+    } else if (oficinaForzadaPorTipo.value) {
+      filtroOficina.value = 'TODAS';
+      oficinaForzadaPorTipo.value = false;
+    }
+  });
+
+  watch(
+    () => [
+      oficinasStore.oficinas.length,
+      tipoDepartamentosStore.tiposDepartamento.length,
+      codigoOficinaPrincipal.value,
+    ],
+    () => {
+      sincronizarReglasFiltros();
     },
   );
 
@@ -159,6 +306,7 @@ export function useDepartmentsView() {
   const tiposDepartamento = computed<TipoDepartamentoItem[]>(
     () => tipoDepartamentosStore.tiposDepartamento,
   );
+  const oficinas = computed<Oficina[]>(() => oficinasStore.oficinas);
 
   // 🛡️ [FASE 3 - UI COMBOS] Tipos ordenados A-Z preservando "Todos los tipos" arriba
   const opcionesFiltroTipo = computed<OpcionFiltroTipo[]>(() => [
@@ -172,6 +320,32 @@ export function useDepartmentsView() {
     ),
   ]);
 
+  // Oficinas ordenadas A-Z preservando "Todas las oficinas" arriba con filtrado por texto
+  const opcionesFiltroOficinaBase = computed<OpcionFiltroOficina[]>(() => [
+    { valor: 'TODAS', etiqueta: 'Todas las oficinas' },
+    ...ordenarPorTexto(
+      oficinasStore.oficinas.map((o) => ({
+        valor: o.id,
+        etiqueta: `${o.codigo} — ${o.nombre}`,
+      })),
+      (op) => op.etiqueta,
+    ),
+  ]);
+
+  const opcionesFiltroOficina = computed<OpcionFiltroOficina[]>(() => {
+    const q = normalizarTextoFiltro(textoFiltroOficina.value);
+    if (!q) return opcionesFiltroOficinaBase.value;
+    return opcionesFiltroOficinaBase.value.filter(
+      (op) => op.valor === 'TODAS' || normalizarTextoFiltro(op.etiqueta).includes(q),
+    );
+  });
+
+  function filtrarOpcionesOficina(val: string, update: (fn: () => void) => void): void {
+    update(() => {
+      textoFiltroOficina.value = val;
+    });
+  }
+
   const tipoFiltroActivo = computed<TipoDepartamentoItem | null>(() => {
     if (filtroTipo.value === 'TODOS') return null;
     return tipoDepartamentosStore.tiposDepartamento.find((t) => t.id === filtroTipo.value) ?? null;
@@ -183,9 +357,15 @@ export function useDepartmentsView() {
 
   function filtrarPorTipo(idTipo: number | 'TODOS'): void {
     filtroTipo.value = idTipo;
-    if (idTipo === 'TODOS' && (route.query.tipo || route.query.q)) {
-      busqueda.value = '';
-      void router.replace({ path: '/admin/departamentos' });
+    if (idTipo === 'TODOS') {
+      if (oficinaForzadaPorTipo.value || route.query.oficina) {
+        filtroOficina.value = 'TODAS';
+        oficinaForzadaPorTipo.value = false;
+      }
+      if (route.query.tipo || route.query.oficina || route.query.q) {
+        busqueda.value = '';
+        void router.replace({ path: '/admin/departamentos' });
+      }
     }
   }
 
@@ -194,13 +374,16 @@ export function useDepartmentsView() {
   }
 
   const departamentosFiltrados = computed(() => {
-    const q = (busqueda.value ?? '').trim().toLowerCase();
+    const q = normalizarTextoFiltro(busqueda.value ?? '');
     return store.departments.filter((d) => {
       const matchEstado =
         filtroEstado.value === 'Todos' || d.estado === (filtroEstado.value as EstadoDepartamento);
 
       const matchTipo =
         filtroTipo.value === 'TODOS' || d.id_tipo_departamento === filtroTipo.value;
+
+      const matchOficina =
+        filtroOficina.value === 'TODAS' || d.id_oficina === filtroOficina.value;
 
       const matchBusqueda =
         !q ||
@@ -211,9 +394,11 @@ export function useDepartmentsView() {
           d.telefono,
           d.ubicacion,
           d.tipo_departamento,
-        ].some((txt) => txt.toLowerCase().includes(q));
+          d.codigo_oficina,
+          d.oficina,
+        ].some((txt) => normalizarTextoFiltro(txt).includes(q));
 
-      return matchEstado && matchTipo && matchBusqueda;
+      return matchEstado && matchTipo && matchOficina && matchBusqueda;
     });
   });
 
@@ -229,7 +414,7 @@ export function useDepartmentsView() {
     return `Mostrando ${inicio}–${fin} de ${total} departamentos`;
   });
 
-  watch([busqueda, filtroTipo, filtroEstado], () => {
+  watch([busqueda, filtroTipo, filtroOficina, filtroEstado], () => {
     paginaActual.value = 1;
   });
 
@@ -244,7 +429,10 @@ export function useDepartmentsView() {
       await Promise.all([
         store.cargarDepartamentos(),
         tipoDepartamentosStore.cargarTiposDepartamento(),
+        oficinasStore.cargarOficinas(),
+        configuracionesStore.cargarOperativas(),
       ]);
+      sincronizarReglasFiltros();
     } catch (err) {
       $q.notify({
         type: 'negative',
@@ -315,14 +503,21 @@ export function useDepartmentsView() {
   return {
     cargando,
     tiposDepartamento,
+    oficinas,
+    codigoOficinaPrincipal,
     opcionesFiltroTipo,
+    opcionesFiltroOficina,
+    filtrarOpcionesOficina,
     tipoFiltroActivo,
     obtenerDescripcionTipo,
     filtrarPorTipo,
     irATipoDepartamentos,
     busqueda,
     filtroTipo,
+    filtroOficina,
     filtroEstado,
+    tipoFiltroBloqueadoPorOficina,
+    oficinaFiltroBloqueadaPorTipo,
     paginacion,
     filasPorPagina,
     paginaActual,

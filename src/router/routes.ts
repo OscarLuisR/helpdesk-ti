@@ -121,6 +121,11 @@ const routes: RouteRecordRaw[] = [
         meta: { requiresAuth: true, roles: ROLES_SOLO_ADMIN },
       },
       {
+        path: '/admin/oficinas',
+        component: () => import('@/pages/admin/OficinasPage.vue'),
+        meta: { requiresAuth: true, roles: ROLES_ADMINISTRATIVOS },
+      },
+      {
         path: '/admin/tipo-departamentos',
         component: () => import('@/pages/admin/TipoDepartamentosPage.vue'),
         meta: { requiresAuth: true, roles: ROLES_ADMINISTRATIVOS },

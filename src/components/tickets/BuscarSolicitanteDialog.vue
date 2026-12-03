@@ -83,7 +83,8 @@
                   <div class="col">
                     <div class="text-weight-bold text-dark">{{ props.row.nombre_completo }}</div>
                     <div class="text-caption muted">
-                      {{ props.row.telefono }} · {{ props.row.departamento }}
+                      {{ props.row.telefono }} · {{ props.row.departamento
+                      }}{{ props.row.oficina ? ` (${props.row.oficina})` : '' }}
                     </div>
                   </div>
                   <div class="col-auto">
@@ -115,7 +116,10 @@
                 {{ props.row.telefono }}
               </q-td>
               <q-td key="departamento" :props="props" class="muted">
-                {{ props.row.departamento }}
+                <div>{{ props.row.departamento }}</div>
+                <div v-if="props.row.oficina" class="text-caption">
+                  {{ props.row.oficina }}
+                </div>
               </q-td>
               <q-td key="accion" :props="props" class="text-right">
                 <q-btn
