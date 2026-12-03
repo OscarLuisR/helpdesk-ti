@@ -7,14 +7,21 @@ import type {
   CreateTicketPayload,
   CreateTicketResult,
   EstadoTicket,
+  FinalizarTicketApoyoPayload,
+  FinalizarTicketApoyoResult,
   MetricasFiltrosQuery,
   MetricasTicketsResponse,
+  PatchTicketAlcancePayload,
+  PatchTicketAlcanceResult,
   PatchTicketEstadoPayload,
   PatchTicketEstadoResult,
+  PostTicketApoyoPayload,
+  PostTicketApoyoResult,
   SolicitanteItem,
   TecnicoDisponible,
   Ticket,
   TicketAdjuntoItem,
+  TicketApoyoDetalle,
   TicketBitacoraItem,
   TicketComentarioItem,
   TicketFiltrosQuery,
@@ -169,6 +176,89 @@ export const useTicketStore = defineStore('ticket', {
       } catch (err: unknown) {
         throw new Error(
           extraerMensajeErrorApi(err, 'No fue posible transferir el ticket de área TI.'),
+          { cause: err },
+        );
+      } finally {
+        this.guardando = false;
+      }
+    },
+
+    // 🛡️ [TICKET COMPARTIDO] Consulta, incorporación y finalización de técnicos de apoyo
+    async cargarApoyosTicket(idTicket: number): Promise<TicketApoyoDetalle[]> {
+      try {
+        const { data: respuesta } = await api.get<RespuestaApi<TicketApoyoDetalle[]>>(
+          `/tickets/${idTicket}/apoyos`,
+        );
+        return Array.isArray(respuesta.data) ? respuesta.data : [];
+      } catch (err: unknown) {
+        throw new Error(
+          extraerMensajeErrorApi(err, 'No fue posible consultar los técnicos de apoyo del ticket.'),
+          { cause: err },
+        );
+      }
+    },
+
+    async agregarApoyoTicket(
+      idTicket: number,
+      payload: PostTicketApoyoPayload,
+    ): Promise<PostTicketApoyoResult> {
+      this.guardando = true;
+      try {
+        const { data: respuesta } = await api.post<RespuestaApi<PostTicketApoyoResult>>(
+          `/tickets/${idTicket}/apoyos`,
+          payload,
+        );
+        await this.cargarTickets(this.ultimosFiltros);
+        return respuesta.data;
+      } catch (err: unknown) {
+        throw new Error(
+          extraerMensajeErrorApi(err, 'No fue posible incorporar el técnico de apoyo.'),
+          { cause: err },
+        );
+      } finally {
+        this.guardando = false;
+      }
+    },
+
+    async finalizarApoyoTicket(
+      idTicket: number,
+      idTecnico: number,
+      payload: FinalizarTicketApoyoPayload = {},
+    ): Promise<FinalizarTicketApoyoResult> {
+      this.guardando = true;
+      try {
+        const { data: respuesta } = await api.patch<RespuestaApi<FinalizarTicketApoyoResult>>(
+          `/tickets/${idTicket}/apoyos/${idTecnico}/finalizar`,
+          payload,
+        );
+        await this.cargarTickets(this.ultimosFiltros);
+        return respuesta.data;
+      } catch (err: unknown) {
+        throw new Error(
+          extraerMensajeErrorApi(err, 'No fue posible finalizar la participación de apoyo.'),
+          { cause: err },
+        );
+      } finally {
+        this.guardando = false;
+      }
+    },
+
+    // 🛡️ [CAMBIO DE ALCANCE EN SITIO] Reclasificación controlada de catálogo dentro de la misma sub-gerencia
+    async reclasificarAlcanceTicket(
+      idTicket: number,
+      payload: PatchTicketAlcancePayload,
+    ): Promise<PatchTicketAlcanceResult> {
+      this.guardando = true;
+      try {
+        const { data: respuesta } = await api.patch<RespuestaApi<PatchTicketAlcanceResult>>(
+          `/tickets/${idTicket}/alcance`,
+          payload,
+        );
+        await this.cargarTickets(this.ultimosFiltros);
+        return respuesta.data;
+      } catch (err: unknown) {
+        throw new Error(
+          extraerMensajeErrorApi(err, 'No fue posible reclasificar el alcance del ticket.'),
           { cause: err },
         );
       } finally {

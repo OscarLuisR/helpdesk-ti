@@ -142,6 +142,9 @@
             </strong>
             <span class="corte-card__sub tabular-nums">
               Efectivo: {{ formatearMinutos(resumenMetricas.promedio_efectivo_minutos) }}
+              <template v-if="rol === 'TECNICO' && minutosApoyoTecnicoSesion > 0">
+                · Apoyo: {{ formatearMinutos(minutosApoyoTecnicoSesion) }}
+              </template>
             </span>
           </div>
           <div class="corte-icon corte-icon--success">
@@ -344,6 +347,12 @@
                     <span class="chip__dot" />
                     {{ t.estado }}
                   </span>
+                  <span
+                    v-if="!esPrincipalEnTicketTecnico(t)"
+                    class="chip info"
+                  >
+                    Apoyo
+                  </span>
                   <PrioridadBadge :prioridad="t.prioridad" compacto />
                 </div>
                 <div class="action-row__title q-mt-xs ellipsis">
@@ -358,20 +367,24 @@
                 type="button"
                 class="cta-btn"
                 :class="
-                  t.estado === 'En Progreso'
-                    ? 'cta-btn--green'
-                    : t.estado === 'En Espera'
-                      ? 'cta-btn--amber'
-                      : 'cta-btn--teal'
+                  !esPrincipalEnTicketTecnico(t)
+                    ? 'cta-btn--teal'
+                    : t.estado === 'En Progreso'
+                      ? 'cta-btn--green'
+                      : t.estado === 'En Espera'
+                        ? 'cta-btn--amber'
+                        : 'cta-btn--teal'
                 "
                 @click="abrirDetalleTicket(t)"
               >
                 {{
-                  t.estado === 'En Progreso'
-                    ? 'Resolver / Pausar'
-                    : t.estado === 'En Espera'
-                      ? 'Reanudar'
-                      : 'Iniciar Atención'
+                  !esPrincipalEnTicketTecnico(t)
+                    ? 'Ver detalle'
+                    : t.estado === 'En Progreso'
+                      ? 'Resolver / Pausar'
+                      : t.estado === 'En Espera'
+                        ? 'Reanudar'
+                        : 'Iniciar Atención'
                 }}
               </button>
             </div>
@@ -456,8 +469,18 @@
               {{
                 t.ticketActual
                   ? `Atendiendo ${t.ticketActual.folio} (${t.ticketActual.departamento_solicitante})`
-                  : 'Sin ticket En Progreso en este instante'
+                  : t.ticketApoyoActual
+                    ? `Apoyando en ${t.ticketApoyoActual.folio} (${t.ticketApoyoActual.departamento_solicitante})`
+                    : 'Sin ticket En Progreso en este instante'
               }}
+            </div>
+            <div
+              v-if="t.minutosEfectivosTotales > 0 || t.participacionesApoyo > 0"
+              class="text-caption muted tabular-nums q-mb-xs"
+            >
+              H-H: <strong class="text-ink">{{ formatearMinutos(t.minutosEfectivosTotales) }}</strong>
+              (Princ: {{ formatearMinutos(t.minutosEfectivosPrincipal) }} · Apoyo:
+              {{ formatearMinutos(t.minutosEfectivosApoyo) }})
             </div>
             <div class="row q-gutter-xs text-caption tabular-nums">
               <span class="cell-pill" :class="t.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'">Asig: {{ t.asignados }}</span>
@@ -497,8 +520,18 @@
                     {{
                       t.ticketActual
                         ? `Atendiendo ${t.ticketActual.folio} (${t.ticketActual.departamento_solicitante})`
-                        : 'Sin ticket En Progreso en este instante'
+                        : t.ticketApoyoActual
+                          ? `Apoyando en ${t.ticketApoyoActual.folio} (${t.ticketApoyoActual.departamento_solicitante})`
+                          : 'Sin ticket En Progreso en este instante'
                     }}
+                  </div>
+                  <div
+                    v-if="t.minutosEfectivosTotales > 0 || t.participacionesApoyo > 0"
+                    class="text-caption muted tabular-nums"
+                  >
+                    H-H: <strong class="text-ink">{{ formatearMinutos(t.minutosEfectivosTotales) }}</strong>
+                    (Princ: {{ formatearMinutos(t.minutosEfectivosPrincipal) }} · Apoyo:
+                    {{ formatearMinutos(t.minutosEfectivosApoyo) }})
                   </div>
                 </td>
                 <td class="text-center">
@@ -1027,6 +1060,15 @@
                 {{ t.ticketActual.departamento_solicitante }}
                 <span v-if="t.horaInicioTexto"> (desde {{ t.horaInicioTexto }})</span>
               </div>
+              <div
+                v-else-if="t.ticketApoyoActual"
+                class="tech-row__desc cursor-pointer"
+                @click="abrirDetalleTicket(t.ticketApoyoActual)"
+              >
+                Apoyando en {{ t.ticketApoyoActual.folio }} ·
+                {{ t.ticketApoyoActual.catalogo_incidencia }} —
+                {{ t.ticketApoyoActual.departamento_solicitante }}
+              </div>
               <div v-else class="tech-row__desc">
                 {{
                   t.enCola > 0
@@ -1037,9 +1079,20 @@
             </div>
 
             <div class="tech-row__right">
-              <span class="tech-row__stats">
+              <span class="tech-row__stats tabular-nums">
                 Cola: <strong>{{ t.enCola }}</strong> · Cerrados:
                 <strong>{{ t.cerrados }}</strong>
+                <template v-if="t.participacionesApoyo > 0">
+                  · Apoyos: <strong>{{ t.participacionesApoyo }}</strong>
+                </template>
+                <template v-if="t.minutosEfectivosTotales > 0">
+                  · H-H: <strong>{{ formatearMinutos(t.minutosEfectivosTotales) }}</strong>
+                </template>
+                <q-tooltip v-if="t.minutosEfectivosTotales > 0 || t.participacionesApoyo > 0">
+                  Horas-hombre período — Principal:
+                  {{ formatearMinutos(t.minutosEfectivosPrincipal) }} · Apoyo:
+                  {{ formatearMinutos(t.minutosEfectivosApoyo) }}
+                </q-tooltip>
               </span>
               <span
                 class="tech-badge"
@@ -1221,6 +1274,7 @@ import type {
   EstadoTicket,
   MetricaTicketReal,
   MetricasResumenOperativo,
+  MetricasTecnicoResumen,
   Ticket,
 } from '@/models/types';
 import { useAuthStore } from '@/stores/authStore';
@@ -1315,6 +1369,7 @@ interface ItemPlantillaTecnico {
   nombre_completo: string;
   departamento: string;
   ticketActual: Ticket | null;
+  ticketApoyoActual: Ticket | null;
   horaInicioTexto: string | null;
   asignados: number;
   enProgreso: number;
@@ -1325,6 +1380,11 @@ interface ItemPlantillaTecnico {
   enCola: number;
   activosTotal: number;
   cerrados: number;
+  participacionesApoyo: number;
+  apoyosActivos: number;
+  minutosEfectivosPrincipal: number;
+  minutosEfectivosApoyo: number;
+  minutosEfectivosTotales: number;
   estadoOperativo: 'EN_PROGRESO' | 'EN_COLA' | 'DISPONIBLE';
 }
 
@@ -1532,9 +1592,13 @@ const tickets = computed<Ticket[]>(() => {
   const todos = ticketStore.tickets;
   if (rol.value === 'TECNICO') {
     const idSesion = Number(authStore.usuario?.id ?? 0);
-    const propios = todos.filter((t) => Number(t.id_tecnico) === idSesion);
+    const propiosOApoyo = todos.filter(
+      (t) =>
+        Number(t.id_tecnico) === idSesion ||
+        (t.apoyos_activos ?? []).some((a) => Number(a.id_tecnico) === idSesion),
+    );
     // Si está usando el simulador con cuenta Admin (que no es técnico), muestra los asignados a técnicos
-    return propios.length > 0 ? propios : todos.filter((t) => t.id_tecnico !== null);
+    return propiosOApoyo.length > 0 ? propiosOApoyo : todos.filter((t) => t.id_tecnico !== null);
   }
   if (rol.value === 'GERENTE_AREA' && authStore.usuario?.id_departamento !== undefined) {
     const delArea = todos.filter(
@@ -1543,6 +1607,17 @@ const tickets = computed<Ticket[]>(() => {
     return delArea.length > 0 ? delArea : todos;
   }
   return todos;
+});
+
+function esPrincipalEnTicketTecnico(ticket: Ticket): boolean {
+  const idSesion = Number(authStore.usuario?.id ?? 0);
+  return Number(ticket.id_tecnico) === idSesion;
+}
+
+const minutosApoyoTecnicoSesion = computed<number>(() => {
+  const idSesion = Number(authStore.usuario?.id ?? 0);
+  const item = resumenMetricas.value.por_tecnico.find((p) => Number(p.id_tecnico) === idSesion);
+  return Number(item?.minutos_efectivos_apoyo ?? 0);
 });
 
 function contarPorEstado(estado: EstadoTicket): number {
@@ -1871,10 +1946,23 @@ const resumenPlantilla = computed<ItemPlantillaTecnico[]>(() => {
     }
   }
 
+  const mapaMetricasPorTecnico = new Map<number, MetricasTecnicoResumen>(
+    resumenMetricas.value.por_tecnico.map((m) => [Number(m.id_tecnico), m]),
+  );
+
   return Array.from(mapaTecnicos.values())
     .map((tec) => {
       const delTecnico = tickets.value.filter((t) => t.id_tecnico === tec.id);
+      const apoyandoActivosLista = tickets.value.filter(
+        (t) =>
+          ESTADOS_ACTIVOS_TECNICO.includes(t.estado) &&
+          (t.apoyos_activos ?? []).some((a) => Number(a.id_tecnico) === Number(tec.id)),
+      );
       const ticketActual = delTecnico.find((t) => t.estado === 'En Progreso') ?? null;
+      const ticketApoyoActual =
+        apoyandoActivosLista.find((t) => t.estado === 'En Progreso') ??
+        apoyandoActivosLista[0] ??
+        null;
       const horaInicioTexto = ticketActual?.fecha_inicio_atencion
         ? formatearHora12(ticketActual.fecha_inicio_atencion)
         : null;
@@ -1892,17 +1980,35 @@ const resumenPlantilla = computed<ItemPlantillaTecnico[]>(() => {
       const enCola = asignados + enEspera + reabiertos;
       const cerrados = porVerificar + cerradosSolo;
 
-      const estadoOperativo: ItemPlantillaTecnico['estadoOperativo'] = ticketActual
-        ? 'EN_PROGRESO'
-        : activosTotal > 0
-          ? 'EN_COLA'
-          : 'DISPONIBLE';
+      const metricasTec = mapaMetricasPorTecnico.get(Number(tec.id));
+      const apoyosActivos = Math.max(
+        apoyandoActivosLista.length,
+        Number(metricasTec?.apoyos_activos ?? 0),
+      );
+      const participacionesApoyo = Math.max(
+        apoyosActivos,
+        Number(metricasTec?.participaciones_apoyo ?? 0),
+      );
+      const minutosEfectivosPrincipal = Number(metricasTec?.minutos_efectivos_principal ?? 0);
+      const minutosEfectivosApoyo = Number(metricasTec?.minutos_efectivos_apoyo ?? 0);
+      const minutosEfectivosTotales = Number(
+        metricasTec?.minutos_efectivos_totales ??
+          minutosEfectivosPrincipal + minutosEfectivosApoyo,
+      );
+
+      const estadoOperativo: ItemPlantillaTecnico['estadoOperativo'] =
+        ticketActual || ticketApoyoActual?.estado === 'En Progreso'
+          ? 'EN_PROGRESO'
+          : activosTotal > 0 || apoyosActivos > 0
+            ? 'EN_COLA'
+            : 'DISPONIBLE';
 
       return {
         id: tec.id,
         nombre_completo: tec.nombre_completo,
         departamento: tec.departamento,
         ticketActual,
+        ticketApoyoActual,
         horaInicioTexto,
         asignados,
         enProgreso,
@@ -1913,12 +2019,18 @@ const resumenPlantilla = computed<ItemPlantillaTecnico[]>(() => {
         enCola,
         activosTotal,
         cerrados,
+        participacionesApoyo,
+        apoyosActivos,
+        minutosEfectivosPrincipal,
+        minutosEfectivosApoyo,
+        minutosEfectivosTotales,
         estadoOperativo,
       };
     })
     .sort(
       (a, b) =>
-        b.activosTotal - a.activosTotal || a.nombre_completo.localeCompare(b.nombre_completo),
+        b.activosTotal + b.apoyosActivos - (a.activosTotal + a.apoyosActivos) ||
+        a.nombre_completo.localeCompare(b.nombre_completo),
     );
 });
 

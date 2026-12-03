@@ -99,10 +99,34 @@
                   }}{{ props.row.oficina_solicitante ? ` (${props.row.oficina_solicitante})` : '' }}
                 </div>
                 <div class="row items-center justify-between q-gutter-x-sm text-caption muted q-mb-sm">
-                  <span>
-                    Técnico:
-                    <span :class="props.row.tecnico ? 'text-ink' : 'muted'">
-                      {{ props.row.tecnico ?? 'Sin asignar' }}
+                  <span class="row items-center q-gutter-x-xs">
+                    <template v-if="esVistaTecnico">
+                      <span
+                        class="chip chip-tabla-compacto"
+                        :class="esPrincipalEnTicket(props.row) ? 'ok' : 'info'"
+                      >
+                        {{ esPrincipalEnTicket(props.row) ? 'Principal' : 'Apoyo' }}
+                      </span>
+                      <span v-if="!esPrincipalEnTicket(props.row) && props.row.tecnico" class="muted">
+                        ({{ props.row.tecnico }})
+                      </span>
+                    </template>
+                    <template v-else>
+                      <span>
+                        Técnico:
+                        <span :class="props.row.tecnico ? 'text-ink' : 'muted'">
+                          {{ props.row.tecnico ?? 'Sin asignar' }}
+                        </span>
+                      </span>
+                    </template>
+                    <span
+                      v-if="(props.row.cantidad_apoyos_activos ?? 0) > 0"
+                      class="chip estado-asignado chip-tabla-compacto tabular-nums"
+                    >
+                      +{{ props.row.cantidad_apoyos_activos }}
+                      <q-tooltip>
+                        Apoyo: {{ nombresApoyosActivos(props.row) }}
+                      </q-tooltip>
                     </span>
                   </span>
                   <span class="tabular-nums">
@@ -189,9 +213,42 @@
 
         <template #body-cell-tecnico="props">
           <q-td :props="props" class="celda-wrap">
-            <span class="texto-celda" :class="props.row.tecnico ? 'text-ink' : 'muted'">
-              {{ props.row.tecnico ?? 'Sin asignar' }}
-            </span>
+            <div v-if="esVistaTecnico" class="column items-start q-gutter-y-xs">
+              <div class="row items-center q-gutter-x-xs">
+                <span
+                  class="chip chip-tabla-compacto"
+                  :class="esPrincipalEnTicket(props.row) ? 'ok' : 'info'"
+                >
+                  {{ esPrincipalEnTicket(props.row) ? 'Principal' : 'Apoyo' }}
+                </span>
+                <span
+                  v-if="(props.row.cantidad_apoyos_activos ?? 0) > 0"
+                  class="chip estado-asignado chip-tabla-compacto tabular-nums"
+                >
+                  +{{ props.row.cantidad_apoyos_activos }}
+                  <q-tooltip>
+                    Apoyo: {{ nombresApoyosActivos(props.row) }}
+                  </q-tooltip>
+                </span>
+              </div>
+              <span v-if="!esPrincipalEnTicket(props.row) && props.row.tecnico" class="text-caption muted texto-subcelda">
+                Principal: {{ props.row.tecnico }}
+              </span>
+            </div>
+            <div v-else class="row items-center q-gutter-x-xs">
+              <span class="texto-celda" :class="props.row.tecnico ? 'text-ink' : 'muted'">
+                {{ props.row.tecnico ?? 'Sin asignar' }}
+              </span>
+              <span
+                v-if="(props.row.cantidad_apoyos_activos ?? 0) > 0"
+                class="chip estado-asignado chip-tabla-compacto tabular-nums"
+              >
+                +{{ props.row.cantidad_apoyos_activos }}
+                <q-tooltip>
+                  Apoyo: {{ nombresApoyosActivos(props.row) }}
+                </q-tooltip>
+              </span>
+            </div>
           </q-td>
         </template>
 
@@ -341,6 +398,17 @@ const folioQueryProcesado = ref<string | null>(null);
 const puedeCrearTicket = computed(
   () => authStore.role === 'ADMINISTRADOR' || authStore.role === 'MESA_TECNICA',
 );
+
+const esVistaTecnico = computed(() => authStore.role === 'TECNICO');
+const idUsuarioActual = computed(() => Number(authStore.usuario?.id ?? 0));
+
+function esPrincipalEnTicket(ticket: Ticket): boolean {
+  return Number(ticket.id_tecnico) === idUsuarioActual.value;
+}
+
+function nombresApoyosActivos(ticket: Ticket): string {
+  return (ticket.apoyos_activos ?? []).map((a) => a.tecnico).join(', ');
+}
 
 const tituloBandeja = computed(() => {
   switch (authStore.role) {

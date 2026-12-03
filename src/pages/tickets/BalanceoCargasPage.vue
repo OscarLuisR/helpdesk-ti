@@ -143,8 +143,22 @@
                     Meta asig.: {{ item.ticket.tiempo_max_asignacion_minutos }}m · Lleva
                     {{ item.minutosTranscurridos }}m
                   </span>
-                  <span v-if="item.ticket.tecnico" class="muted">
-                    Actual: <strong class="text-ink">{{ item.ticket.tecnico }}</strong>
+                  <span v-if="item.ticket.tecnico" class="muted row items-center q-gutter-x-xs">
+                    <span>
+                      Actual: <strong class="text-ink">{{ item.ticket.tecnico }}</strong>
+                    </span>
+                    <span
+                      v-if="(item.ticket.cantidad_apoyos_activos ?? 0) > 0"
+                      class="chip estado-asignado chip-apoyo-mini tabular-nums"
+                    >
+                      +{{ item.ticket.cantidad_apoyos_activos }}
+                      <q-tooltip>
+                        Apoyo:
+                        {{
+                          (item.ticket.apoyos_activos ?? []).map((a) => a.tecnico).join(', ')
+                        }}
+                      </q-tooltip>
+                    </span>
                   </span>
                 </div>
               </div>
@@ -227,6 +241,7 @@
                 :class="{
                   'tech-card--ideal': tec.cargaActiva === 0,
                   'tech-card--actual': ticketSeleccionado?.id_tecnico === tec.id,
+                  'tech-card--apoyo': esApoyoEnTicketSeleccionado(tec.id),
                 }"
               >
                 <div>
@@ -271,6 +286,9 @@
                     <span v-if="tec.reabiertos > 0" class="chip estado-reabierto tabular-nums">
                       Reab: {{ tec.reabiertos }}
                     </span>
+                    <span v-if="tec.apoyosActivos > 0" class="chip estado-asignado tabular-nums">
+                      Apoyo: {{ tec.apoyosActivos }}
+                    </span>
                   </div>
 
                   <div v-if="tec.ticketActual" class="text-caption muted texto-wrap">
@@ -280,7 +298,54 @@
                 </div>
 
                 <div class="q-mt-md">
+                  <div
+                    v-if="
+                      ticketSeleccionado?.id_tecnico &&
+                      Number(ticketSeleccionado.id_tecnico) !== Number(tec.id)
+                    "
+                    class="row no-wrap q-gutter-xs"
+                  >
+                    <q-btn
+                      unelevated
+                      no-caps
+                      class="col"
+                      :color="tec.cargaActiva === 0 ? 'positive' : 'primary'"
+                      icon="person_add"
+                      :label="etiquetaBotonTecnico(tec.id)"
+                      :disable="
+                        asignandoTecnicoId !== null || agregandoApoyoTecnicoId !== null
+                      "
+                      :loading="asignandoTecnicoId === tec.id"
+                      @click="asignarATecnico(tec.id, tec.nombre_completo)"
+                    />
+                    <q-btn
+                      outline
+                      unelevated
+                      no-caps
+                      color="secondary"
+                      class="shrink-0"
+                      :icon="esApoyoEnTicketSeleccionado(tec.id) ? 'check' : 'group_add'"
+                      :label="esApoyoEnTicketSeleccionado(tec.id) ? 'Apoyo actual' : 'Apoyo'"
+                      :disable="
+                        esApoyoEnTicketSeleccionado(tec.id) ||
+                        asignandoTecnicoId !== null ||
+                        agregandoApoyoTecnicoId !== null
+                      "
+                      :loading="agregandoApoyoTecnicoId === tec.id"
+                      @click="agregarApoyoATecnico(tec.id, tec.nombre_completo)"
+                    >
+                      <q-tooltip>
+                        {{
+                          esApoyoEnTicketSeleccionado(tec.id)
+                            ? 'Ya participa como apoyo activo en este ticket'
+                            : 'Incorporar como Técnico de Apoyo en este ticket'
+                        }}
+                      </q-tooltip>
+                    </q-btn>
+                  </div>
+
                   <q-btn
+                    v-else
                     unelevated
                     no-caps
                     class="full-width"
@@ -290,6 +355,7 @@
                     :disable="
                       !ticketSeleccionado ||
                       asignandoTecnicoId !== null ||
+                      agregandoApoyoTecnicoId !== null ||
                       (ticketSeleccionado.estado === 'Asignado' &&
                         ticketSeleccionado.id_tecnico === tec.id)
                     "
@@ -342,6 +408,7 @@ const busquedaTicket = ref('');
 const ticketSeleccionadoId = ref<number | null>(null);
 const notaAsignacion = ref('');
 const asignandoTecnicoId = ref<number | null>(null);
+const agregandoApoyoTecnicoId = ref<number | null>(null);
 const paginaActual = ref(1);
 const filasPorPagina = ref(5);
 
@@ -438,7 +505,10 @@ const tarjetasTecnicos = computed(() =>
       const enProgreso = delTec.filter((t) => t.estado === 'En Progreso').length;
       const enEspera = delTec.filter((t) => t.estado === 'En Espera').length;
       const reabiertos = delTec.filter((t) => t.estado === 'Reabierto').length;
-      const cargaActiva = asignados + enProgreso + enEspera + reabiertos;
+      const apoyosActivos = ticketStore.tickets.filter((t) =>
+        (t.apoyos_activos ?? []).some((a) => Number(a.id_tecnico) === Number(tec.id)),
+      ).length;
+      const cargaActiva = asignados + enProgreso + enEspera + reabiertos + apoyosActivos;
       const ticketActual = delTec.find((t) => t.estado === 'En Progreso') ?? null;
 
       return {
@@ -447,6 +517,7 @@ const tarjetasTecnicos = computed(() =>
         enProgreso,
         enEspera,
         reabiertos,
+        apoyosActivos,
         cargaActiva,
         ticketActual,
       };
@@ -455,6 +526,13 @@ const tarjetasTecnicos = computed(() =>
       (a, b) => a.cargaActiva - b.cargaActiva || a.nombre_completo.localeCompare(b.nombre_completo),
     ),
 );
+
+function esApoyoEnTicketSeleccionado(idTec: number): boolean {
+  if (!ticketSeleccionado.value) return false;
+  return (ticketSeleccionado.value.apoyos_activos ?? []).some(
+    (a) => Number(a.id_tecnico) === Number(idTec),
+  );
+}
 
 function etiquetaBotonTecnico(idTec: number): string {
   if (!ticketSeleccionado.value) return 'Selecciona un ticket';
@@ -510,12 +588,38 @@ async function asignarATecnico(idTecnico: number, nombreTecnico: string): Promis
       message: `Ticket ${res.folio} asignado a ${nombreTecnico}.`,
       position: 'top-right',
     });
-    ticketSeleccionadoId.value = ticketsSinAsignar.value[0]?.ticket.id ?? null;
+    if (modoCola.value === 'pendientes') {
+      ticketSeleccionadoId.value = ticketsSinAsignar.value[0]?.ticket.id ?? null;
+    }
   } catch (err: unknown) {
     errorCarga.value =
       err instanceof Error ? err.message : 'No fue posible completar la asignación.';
   } finally {
     asignandoTecnicoId.value = null;
+  }
+}
+
+async function agregarApoyoATecnico(idTecnico: number, nombreTecnico: string): Promise<void> {
+  if (!ticketSeleccionado.value) return;
+  agregandoApoyoTecnicoId.value = idTecnico;
+  errorCarga.value = null;
+
+  try {
+    const res = await ticketStore.agregarApoyoTicket(ticketSeleccionado.value.id, {
+      id_tecnico: idTecnico,
+      ...(notaAsignacion.value.trim() ? { nota: notaAsignacion.value.trim() } : {}),
+    });
+    notaAsignacion.value = '';
+    $q.notify({
+      type: 'positive',
+      message: `${nombreTecnico} incorporado como Apoyo en ${res.folio}.`,
+      position: 'top-right',
+    });
+  } catch (err: unknown) {
+    errorCarga.value =
+      err instanceof Error ? err.message : 'No fue posible incorporar el técnico de apoyo.';
+  } finally {
+    agregandoApoyoTecnicoId.value = null;
   }
 }
 
@@ -603,6 +707,16 @@ onMounted(() => {
     border-style: dashed;
     opacity: 0.88;
   }
+
+  &--apoyo {
+    border-color: var(--info);
+    background: var(--info-soft);
+  }
+}
+
+.chip-apoyo-mini {
+  padding: 1px 6px;
+  font-size: 0.68rem;
 }
 
 .empty-box {

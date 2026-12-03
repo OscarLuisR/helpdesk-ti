@@ -74,7 +74,93 @@ export interface Ticket {
   conformidad_usuario: boolean | null;
   // 🛡️ [FASE 3.3 - TICKETS] Tipo de cierre registrado (Confirmado vs Administrativo)
   tipo_cierre: TipoCierre | null;
+  // 🛡️ [TICKET COMPARTIDO / ALCANCE] Apoyos activos y marca de reclasificación
+  apoyos_activos?: TicketApoyoResumen[];
+  cantidad_apoyos_activos?: number;
+  tuvo_cambio_alcance?: boolean;
 }
+
+export interface TicketApoyoResumen {
+  id_tecnico: number;
+  tecnico: string;
+  nick_tecnico: string;
+  fecha_inicio_apoyo: string;
+}
+
+export interface TicketApoyoDetalle {
+  id: number;
+  id_ticket: number;
+  id_tecnico: number;
+  tecnico: string;
+  nick_tecnico: string;
+  id_usuario_asigna: number;
+  usuario_asigna: string;
+  id_usuario_finaliza: number | null;
+  usuario_finaliza: string | null;
+  fecha_inicio_apoyo: string;
+  fecha_fin_apoyo: string | null;
+  nota_incorporacion: string | null;
+  nota_finalizacion: string | null;
+  activo: boolean;
+  minutos_efectivos: number;
+  minutos_pausa: number;
+}
+
+export interface PostTicketApoyoPayload {
+  id_tecnico: number;
+  nota?: string;
+}
+
+export interface PostTicketApoyoResult {
+  id: number;
+  id_ticket: number;
+  folio: string;
+  id_tecnico: number;
+  tecnico: string;
+  fecha_inicio_apoyo: string;
+}
+
+export interface FinalizarTicketApoyoPayload {
+  nota?: string;
+}
+
+export interface FinalizarTicketApoyoResult {
+  id: number;
+  id_ticket: number;
+  folio: string;
+  id_tecnico: number;
+  tecnico: string;
+  fecha_inicio_apoyo: string;
+  fecha_fin_apoyo: string;
+}
+
+export interface PatchTicketAlcancePayload {
+  id_catalogo_nuevo: number;
+  motivo: string;
+  cantidad_equipos_afectados?: number | null;
+}
+
+export interface PatchTicketAlcanceResult {
+  id: number;
+  folio: string;
+  id_catalogo_anterior: number;
+  catalogo_anterior: string;
+  id_catalogo_nuevo: number;
+  catalogo_nuevo: string;
+  id_prioridad_anterior: number;
+  prioridad_anterior: string;
+  id_prioridad_nuevo: number;
+  prioridad_nuevo: string;
+  cantidad_equipos_afectados: number | null;
+  fecha_registro: string;
+}
+
+export type TipoEventoBitacora =
+  | 'CAMBIO_ESTADO'
+  | 'TRANSFERENCIA'
+  | 'APOYO_AGREGADO'
+  | 'APOYO_FINALIZADO'
+  | 'CAMBIO_ALCANCE';
 
 // 🛡️ [FASE 3.1 - SOLICITANTES] Catálogo normalizado de solicitantes de tickets
 export interface SolicitanteItem {
@@ -172,6 +258,16 @@ export interface TicketBitacoraItem {
   departamento_nuevo: string | null;
   tipo_cierre: TipoCierre | null;
   es_suplencia: boolean;
+  tipo_evento?: TipoEventoBitacora;
+  id_catalogo_anterior?: number | null;
+  catalogo_anterior?: string | null;
+  id_catalogo_nuevo?: number | null;
+  catalogo_nuevo?: string | null;
+  id_prioridad_anterior?: number | null;
+  prioridad_anterior?: string | null;
+  id_prioridad_nuevo?: number | null;
+  prioridad_nuevo?: string | null;
+  cantidad_equipos_afectados?: number | null;
 }
 
 export interface TecnicoDisponible {
@@ -319,6 +415,12 @@ export interface MetricasTecnicoResumen {
   pct_reapertura: number;
   promedio_efectivo_minutos: number;
   total_pausa_minutos: number;
+  participaciones_apoyo?: number;
+  apoyos_activos?: number;
+  minutos_efectivos_principal?: number;
+  minutos_efectivos_apoyo?: number;
+  minutos_efectivos_totales?: number;
+  minutos_pausa_apoyo?: number;
 }
 
 export interface MetricasTopCatalogo {
