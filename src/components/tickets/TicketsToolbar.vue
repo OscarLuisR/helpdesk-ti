@@ -253,12 +253,28 @@ const cantidadFiltrosActivos = computed(
 @media (max-width: 1023px) {
   .toolbar-controles {
     flex-wrap: wrap;
+    row-gap: 12px;
   }
 
   .busqueda-input {
     width: auto;
     flex: 1 1 200px;
     min-width: 0;
+  }
+
+  .select-toolbar--depto,
+  .select-toolbar--tecnico {
+    flex: 1 1 180px;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 599px) {
+  .busqueda-input,
+  .select-toolbar--depto,
+  .select-toolbar--tecnico {
+    flex: 1 1 100%;
   }
 }
 </style>

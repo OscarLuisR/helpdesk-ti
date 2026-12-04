@@ -541,8 +541,8 @@ const columns: QTableColumn<Ticket>[] = [
     field: 'folio',
     align: 'left',
     sortable: true,
-    style: 'width: 10%;',
-    headerStyle: 'width: 10%;',
+    style: 'width: 120px;',
+    headerStyle: 'width: 120px;',
   },
   {
     name: 'solicitante',
@@ -550,8 +550,8 @@ const columns: QTableColumn<Ticket>[] = [
     field: 'solicitante',
     align: 'left',
     sortable: true,
-    style: 'width: 14%;',
-    headerStyle: 'width: 14%;',
+    style: 'width: 22%;',
+    headerStyle: 'width: 22%;',
   },
   {
     name: 'catalogo',
@@ -559,8 +559,8 @@ const columns: QTableColumn<Ticket>[] = [
     field: 'catalogo_incidencia',
     align: 'left',
     sortable: true,
-    style: 'width: 24%;',
-    headerStyle: 'width: 24%;',
+    style: 'width: auto;',
+    headerStyle: 'width: auto;',
   },
   {
     name: 'prioridad',
@@ -568,8 +568,8 @@ const columns: QTableColumn<Ticket>[] = [
     field: 'prioridad',
     align: 'left',
     sortable: true,
-    style: 'width: 9%;',
-    headerStyle: 'width: 9%;',
+    style: 'width: 98px;',
+    headerStyle: 'width: 98px;',
   },
   {
     name: 'estado',
@@ -577,8 +577,8 @@ const columns: QTableColumn<Ticket>[] = [
     field: 'estado',
     align: 'left',
     sortable: true,
-    style: 'width: 18%;',
-    headerStyle: 'width: 18%;',
+    style: 'width: 172px;',
+    headerStyle: 'width: 172px;',
   },
   {
     name: 'tecnico',
@@ -586,8 +586,8 @@ const columns: QTableColumn<Ticket>[] = [
     field: 'tecnico',
     align: 'left',
     sortable: true,
-    style: 'width: 10%;',
-    headerStyle: 'width: 10%;',
+    style: 'width: 124px;',
+    headerStyle: 'width: 124px;',
   },
   {
     name: 'fecha_creacion',
@@ -595,16 +595,16 @@ const columns: QTableColumn<Ticket>[] = [
     field: 'fecha_creacion',
     align: 'left',
     sortable: true,
-    style: 'width: 8%;',
-    headerStyle: 'width: 8%;',
+    style: 'width: 92px;',
+    headerStyle: 'width: 92px;',
   },
   {
     name: 'acciones',
     label: 'Acciones',
     field: 'id',
     align: 'center',
-    style: 'width: 7%;',
-    headerStyle: 'width: 7%;',
+    style: 'width: 76px;',
+    headerStyle: 'width: 76px;',
   },
 ];
 </script>
@@ -623,12 +623,13 @@ const columns: QTableColumn<Ticket>[] = [
 // 🛡️ [FASE 3 - UI BANDEJA] Tabla fija sin scroll horizontal; encabezados en una sola línea
 .tabla-bandeja {
   :deep(.q-table__middle) {
-    overflow-x: hidden;
+    overflow-x: auto;
   }
 
   :deep(table.q-table) {
     table-layout: fixed;
     width: 100%;
+    min-width: 1040px;
   }
 
   :deep(thead tr th) {
