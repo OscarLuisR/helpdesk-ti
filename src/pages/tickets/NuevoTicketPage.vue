@@ -55,7 +55,12 @@
                 ({{ advertenciaAdjuntos.exitosas }} de {{ advertenciaAdjuntos.totalIntentadas }}
                 imágenes subidas),
               </template>
-              pero no se {{ advertenciaAdjuntos.fallidas.length === 1 ? 'pudo subir la imagen' : 'pudieron subir las imágenes' }}:
+              pero no se
+              {{
+                advertenciaAdjuntos.fallidas.length === 1
+                  ? 'pudo subir la imagen'
+                  : 'pudieron subir las imágenes'
+              }}:
             </div>
             <ul class="q-my-xs q-pl-md text-caption text-dark">
               <li v-for="errImg in advertenciaAdjuntos.fallidas" :key="errImg.nombre">
@@ -63,7 +68,13 @@
               </li>
             </ul>
             <div class="text-caption text-dark">
-              Puedes cargar {{ advertenciaAdjuntos.fallidas.length === 1 ? 'la imagen pendiente' : 'las imágenes pendientes' }} desde el módulo de <strong>Adjuntos</strong> del ticket.
+              Puedes cargar
+              {{
+                advertenciaAdjuntos.fallidas.length === 1
+                  ? 'la imagen pendiente'
+                  : 'las imágenes pendientes'
+              }}
+              desde el módulo de <strong>Adjuntos</strong> del ticket.
             </div>
             <template #action>
               <q-btn
@@ -102,7 +113,7 @@
                   v-model="form.id_oficina_solicitante"
                   :options="opcionesOficinasFiltradas"
                   option-value="id"
-                  :option-label="(o: Oficina) => `${o.nombre} (${o.codigo})`"
+                  :option-label="(o: Oficina) => `${o.codigo} — ${o.nombre}`"
                   emit-value
                   map-options
                   use-input
@@ -117,14 +128,6 @@
                   @filter="filtrarOficinas"
                   @update:model-value="alCambiarOficinaSolicitante"
                 >
-                  <template #option="scope">
-                    <q-item v-bind="scope.itemProps" dense>
-                      <q-item-section>
-                        <q-item-label class="text-weight-medium">{{ scope.opt.nombre }}</q-item-label>
-                        <q-item-label caption>{{ scope.opt.codigo }}</q-item-label>
-                      </q-item-section>
-                    </q-item>
-                  </template>
                   <template #no-option>
                     <q-item>
                       <q-item-section class="text-grey">
@@ -141,7 +144,7 @@
                   v-model="form.id_departamento_solicitante"
                   :options="opcionesDepartamentosFiltradas"
                   option-value="id"
-                  :option-label="(d: Department) => `${d.nombre} (${d.codigo})`"
+                  option-label="nombre"
                   emit-value
                   map-options
                   use-input
@@ -158,20 +161,12 @@
                       : 'Selecciona primero una oficina postal'
                   "
                   :hint="hintDepartamentoSolicitante"
-                  :rules="[(v) => (v !== null && v > 0) || 'Selecciona el departamento solicitante.']"
+                  :rules="[
+                    (v) => (v !== null && v > 0) || 'Selecciona el departamento solicitante.',
+                  ]"
                   @filter="filtrarDepartamentos"
                   @update:model-value="alCambiarDepartamentoSolicitante"
                 >
-                  <template #option="scope">
-                    <q-item v-bind="scope.itemProps" dense>
-                      <q-item-section>
-                        <q-item-label class="text-weight-medium">{{ scope.opt.nombre }}</q-item-label>
-                        <q-item-label caption>
-                          {{ scope.opt.codigo }} · {{ scope.opt.tipo_departamento }}
-                        </q-item-label>
-                      </q-item-section>
-                    </q-item>
-                  </template>
                   <template #no-option>
                     <q-item>
                       <q-item-section class="text-grey">
@@ -290,7 +285,10 @@
             </div>
 
             <!-- 🛡️ [FASE 3.3 - TICKETS] Switch de Cierre Directo Nivel 1 (habilitado solo para incidencias de Mesa Técnica TI-MT) -->
-            <div class="n1-panel q-pa-md" :class="{ 'n1-panel--deshabilitado': !puedeCierreDirectoN1 }">
+            <div
+              class="n1-panel q-pa-md"
+              :class="{ 'n1-panel--deshabilitado': !puedeCierreDirectoN1 }"
+            >
               <div class="row items-center justify-between q-gutter-y-xs">
                 <div>
                   <q-toggle
@@ -304,28 +302,39 @@
                   <div class="text-caption muted q-pl-sm">
                     <template v-if="puedeCierreDirectoN1">
                       <template v-if="form.cierre_directo_n1 && !form.conformidad_usuario">
-                        Sin conformidad del solicitante, el ticket se registrará en estado <strong>Abierto</strong> guardando las notas y observación en la bitácora.
+                        Sin conformidad del solicitante, el ticket se registrará en estado
+                        <strong>Abierto</strong> guardando las notas y observación en la bitácora.
                       </template>
                       <template v-else>
-                        Activa esta opción si el caso se resolvió en la misma llamada inicial. El ticket se creará directamente en estado <strong>Cerrado</strong> solo si el solicitante confirma conformidad.
+                        Activa esta opción si el caso se resolvió en la misma llamada inicial. El
+                        ticket se creará directamente en estado <strong>Cerrado</strong> solo si el
+                        solicitante confirma conformidad.
                       </template>
                     </template>
                     <template v-else-if="!tieneDepartamentoSolicitante">
-                      Selecciona primero un <strong>Departamento Solicitante</strong> y una incidencia de <strong>Mesa Técnica (TI-MT)</strong>.
+                      Selecciona primero un <strong>Departamento Solicitante</strong> y una
+                      incidencia de <strong>Mesa Técnica (TI-MT)</strong>.
                     </template>
                     <template v-else>
-                      Disponible únicamente para incidencias del catálogo pertenecientes a <strong>Mesa Técnica (TI-MT)</strong>.
+                      Disponible únicamente para incidencias del catálogo pertenecientes a
+                      <strong>Mesa Técnica (TI-MT)</strong>.
                     </template>
                   </div>
                 </div>
                 <span v-if="cerraraDirectoEnApertura" class="chip ok">Cierre Atómico N1</span>
-                <span v-else-if="form.cierre_directo_n1" class="chip warn">Sin conformidad · Nace Abierto</span>
+                <span v-else-if="form.cierre_directo_n1" class="chip warn"
+                  >Sin conformidad · Nace Abierto</span
+                >
               </div>
 
               <div v-if="form.cierre_directo_n1" class="q-mt-md q-gutter-y-sm">
                 <div>
                   <label class="field-label">
-                    {{ cerraraDirectoEnApertura ? 'Causa Raíz *' : 'Diagnóstico preliminar (opcional)' }}
+                    {{
+                      cerraraDirectoEnApertura
+                        ? 'Causa Raíz *'
+                        : 'Diagnóstico preliminar (opcional)'
+                    }}
                   </label>
                   <q-input
                     v-model="form.causa_raiz"
@@ -346,7 +355,11 @@
                 </div>
                 <div>
                   <label class="field-label">
-                    {{ cerraraDirectoEnApertura ? 'Solución Aplicada *' : 'Acción intentada (opcional)' }}
+                    {{
+                      cerraraDirectoEnApertura
+                        ? 'Solución Aplicada *'
+                        : 'Acción intentada (opcional)'
+                    }}
                   </label>
                   <q-input
                     v-model="form.solucion_aplicada"
@@ -388,7 +401,9 @@
             <div v-if="!cerraraDirectoEnApertura">
               <div class="row items-center justify-between q-mb-xs">
                 <label class="field-label q-mb-none">
-                  Imágenes de Evidencia (Opcional · {{ imagenesAdjuntas.length }}/{{ maxImagenesPermitidas }})
+                  Imágenes de Evidencia (Opcional · {{ imagenesAdjuntas.length }}/{{
+                    maxImagenesPermitidas
+                  }})
                 </label>
                 <span class="text-caption muted">
                   PNG, JPG o WEBP · máx. {{ configuracionesStore.tamanoMaxAdjuntoMb }} MB c/u
@@ -447,11 +462,7 @@
                 </div>
 
                 <div v-if="imagenesAdjuntas.length" class="row q-col-gutter-sm q-mt-sm">
-                  <div
-                    v-for="item in imagenesAdjuntas"
-                    :key="item.idLocal"
-                    class="col-12 col-sm-4"
-                  >
+                  <div v-for="item in imagenesAdjuntas" :key="item.idLocal" class="col-12 col-sm-4">
                     <div class="preview-card-item">
                       <img :src="item.previewUrl" :alt="item.file.name" class="preview-thumb" />
                       <div class="preview-meta q-pa-xs">
@@ -519,7 +530,9 @@
                 no-caps
                 :color="cerraraDirectoEnApertura ? 'positive' : 'primary'"
                 :icon="cerraraDirectoEnApertura ? 'verified' : 'confirmation_number'"
-                :label="cerraraDirectoEnApertura ? 'Registrar y Cerrar en Nivel 1' : 'Registrar Ticket'"
+                :label="
+                  cerraraDirectoEnApertura ? 'Registrar y Cerrar en Nivel 1' : 'Registrar Ticket'
+                "
                 :loading="enviando || ticketStore.guardando"
                 :disable="!tieneDepartamentoSolicitante || validandoImagenes"
               />
@@ -709,10 +722,7 @@ import { useDepartmentsStore, type Department } from '@/stores/useDepartmentsSto
 import { useOficinasStore, type Oficina } from '@/stores/useOficinasStore';
 import { usePrioridadesStore } from '@/stores/usePrioridadesStore';
 import { useTicketStore } from '@/stores/ticketStore';
-import {
-  formatearTamanoArchivo,
-  validarArchivoImagenSeguro,
-} from '@/utils/adjuntos';
+import { formatearTamanoArchivo, validarArchivoImagenSeguro } from '@/utils/adjuntos';
 import {
   ordenarCatalogoPorDepartamentoEIncidencia,
   ordenarPorTexto,
@@ -866,9 +876,7 @@ const puedeCierreDirectoN1 = computed(
   () => tieneDepartamentoSolicitante.value && esIncidenciaMesaTecnica.value,
 );
 
-const cerraraDirectoEnApertura = computed(
-  () => form.cierre_directo_n1 && form.conformidad_usuario,
-);
+const cerraraDirectoEnApertura = computed(() => form.cierre_directo_n1 && form.conformidad_usuario);
 
 watch(esIncidenciaMesaTecnica, (esMt) => {
   if (!esMt && form.cierre_directo_n1) {
@@ -883,9 +891,8 @@ watch(esIncidenciaMesaTecnica, (esMt) => {
 const prioridadCalculada = computed(() => {
   if (!incidenciaSeleccionada.value) return null;
   return (
-    prioridadesStore.prioridades.find(
-      (p) => p.id === incidenciaSeleccionada.value?.id_prioridad,
-    ) ?? null
+    prioridadesStore.prioridades.find((p) => p.id === incidenciaSeleccionada.value?.id_prioridad) ??
+    null
   );
 });
 
@@ -1103,7 +1110,8 @@ function alAlternarCierreDirectoN1(activo: boolean): void {
     liberarPreviewsImagenes();
     $q.notify({
       type: 'info',
-      message: 'Las imágenes en espera se descartaron porque un ticket cerrado en Nivel 1 queda en estado terminal.',
+      message:
+        'Las imágenes en espera se descartaron porque un ticket cerrado en Nivel 1 queda en estado terminal.',
       position: 'top-right',
       timeout: 3500,
     });
@@ -1151,8 +1159,7 @@ function buscarCoincidenciaCercana(
   telefonoIngresado: string,
 ): { exacto: SolicitanteItem | null; cercano: SolicitanteItem | null } {
   const nombreNorm = nombreIngresado.trim().toLowerCase();
-  const exacto =
-    lista.find((s) => s.nombre_completo.trim().toLowerCase() === nombreNorm) ?? null;
+  const exacto = lista.find((s) => s.nombre_completo.trim().toLowerCase() === nombreNorm) ?? null;
   if (exacto) {
     return { exacto, cercano: null };
   }
@@ -1267,7 +1274,8 @@ async function ejecutarRegistroTicket(opciones: {
   modo: 'vincular' | 'actualizar' | 'nuevo';
   idSolicitante?: number;
 }): Promise<void> {
-  if (!form.id_oficina_solicitante || !form.id_departamento_solicitante || !form.id_catalogo) return;
+  if (!form.id_oficina_solicitante || !form.id_departamento_solicitante || !form.id_catalogo)
+    return;
 
   const telefonoArmado = formatearTelefonoMask(form.solicitante_telefono);
   enviando.value = true;
@@ -1395,7 +1403,7 @@ onMounted(async () => {
       prioridadesStore.cargarPrioridades(),
       configuracionesStore.cargarOperativas(),
     ]);
-    oficinasActivas.value = ordenarPorTexto(listaOficinas, (o) => o.nombre);
+    oficinasActivas.value = ordenarPorTexto(listaOficinas, (o) => `${o.codigo} — ${o.nombre}`);
   } catch (err: unknown) {
     errorFormulario.value =
       err instanceof Error
