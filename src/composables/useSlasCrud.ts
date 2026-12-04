@@ -7,7 +7,7 @@ import {
   type PrioridadItem,
 } from '@/stores/usePrioridadesStore';
 
-// 🛡️ [FASE 3 - UI SLAs] Anchos fijos proporcionales (100%) sin scroll horizontal + botones Opción A
+// 🛡️ [FASE 3 - UI SLAs] Anchos proporcionales optimizados (100%) con mayor espacio para Criterio
 export const COLUMNAS_SLAS: QTableColumn<PrioridadItem>[] = [
   {
     name: 'prioridad',
@@ -15,16 +15,16 @@ export const COLUMNAS_SLAS: QTableColumn<PrioridadItem>[] = [
     field: 'nombre',
     align: 'left',
     sortable: true,
-    headerStyle: 'width: 11%',
-    style: 'width: 11%',
+    headerStyle: 'width: 9.5%',
+    style: 'width: 9.5%',
   },
   {
     name: 'criterio',
     label: 'Criterio (Impacto × Urgencia)',
     field: (row) => row.descripcion_criterio ?? '',
     align: 'left',
-    headerStyle: 'width: 23%',
-    style: 'width: 23%',
+    headerStyle: 'width: 27.5%',
+    style: 'width: 27.5%',
   },
   {
     name: 'metaAsignacion',
@@ -32,8 +32,8 @@ export const COLUMNAS_SLAS: QTableColumn<PrioridadItem>[] = [
     field: 'tiempo_max_asignacion_minutos',
     align: 'left',
     sortable: true,
-    headerStyle: 'width: 14%',
-    style: 'width: 14%',
+    headerStyle: 'width: 13.5%',
+    style: 'width: 13.5%',
   },
   {
     name: 'metaResolucion',
@@ -41,8 +41,8 @@ export const COLUMNAS_SLAS: QTableColumn<PrioridadItem>[] = [
     field: 'tiempo_meta_resolucion_horas',
     align: 'left',
     sortable: true,
-    headerStyle: 'width: 14%',
-    style: 'width: 14%',
+    headerStyle: 'width: 13.5%',
+    style: 'width: 13.5%',
   },
   {
     name: 'suplencia',
@@ -59,16 +59,16 @@ export const COLUMNAS_SLAS: QTableColumn<PrioridadItem>[] = [
     field: 'estado',
     align: 'left',
     sortable: true,
-    headerStyle: 'width: 9%',
-    style: 'width: 9%',
+    headerStyle: 'width: 8.5%',
+    style: 'width: 8.5%',
   },
   {
     name: 'acciones',
     label: 'Acciones',
     field: 'id',
     align: 'right',
-    headerStyle: 'width: 10%',
-    style: 'width: 10%',
+    headerStyle: 'width: 8.5%',
+    style: 'width: 8.5%',
   },
 ];
 
