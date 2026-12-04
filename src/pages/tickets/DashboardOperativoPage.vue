@@ -78,121 +78,42 @@
       <div class="corte-divider" aria-hidden="true" />
 
       <div class="corte-cards-grid">
-        <div class="corte-card">
-          <div class="corte-card__info min-w-0">
-            <span class="corte-card__kicker">Alcance del Corte</span>
-            <strong class="corte-card__val text-primary tabular-nums ellipsis">
-              {{ alcanceCorto }} · {{ resumenMetricas.total_evaluables }}
-            </strong>
-            <span class="corte-card__sub tabular-nums">
-              Evaluables · {{ rangoMesCorto }}
-            </span>
-          </div>
-          <div class="corte-icon corte-icon--info">
-            <svg
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
-            </svg>
-          </div>
-        </div>
+        <KpiSlaCard
+          titulo="Alcance del Corte"
+          :valor="`${alcanceCorto} · ${resumenMetricas.total_evaluables}`"
+          :subtitulo="`Evaluables · ${rangoMesCorto}`"
+          estado="neutral"
+          valor-compacto
+          :serie="serieVolumenDiaria"
+        />
 
-        <div class="corte-card">
-          <div class="corte-card__info min-w-0">
-            <span class="corte-card__kicker">SLA Asignación</span>
-            <strong class="corte-card__val text-primary tabular-nums">
-              {{ resumenMetricas.pct_sla_asignacion }}%
-            </strong>
-            <span class="corte-card__sub tabular-nums">
-              Promedio: {{ formatearMinutos(resumenMetricas.promedio_asignacion_minutos) }}
-            </span>
-          </div>
-          <div class="corte-icon corte-icon--primary">
-            <svg
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="13" r="8" />
-              <path d="M12 9v4l2.5 1.5M9 2h6M12 2v3" />
-            </svg>
-          </div>
-        </div>
+        <KpiSlaCard
+          titulo="SLA Asignación"
+          :valor="`${resumenMetricas.pct_sla_asignacion}%`"
+          :subtitulo="`Prom. ${formatearMinutos(resumenMetricas.promedio_asignacion_minutos)}`"
+          pildora="Meta ≥ 90%"
+          :estado="estadoSlaAsignacion"
+          :serie="serieSlaAsignacion"
+        />
 
-        <div class="corte-card">
-          <div class="corte-card__info min-w-0">
-            <span class="corte-card__kicker">SLA Resolución</span>
-            <strong class="corte-card__val text-positive tabular-nums">
-              {{ resumenMetricas.pct_sla_resolucion }}%
-            </strong>
-            <span class="corte-card__sub tabular-nums">
-              Efectivo: {{ formatearMinutos(resumenMetricas.promedio_efectivo_minutos) }}
-              <template v-if="rol === 'TECNICO' && minutosApoyoTecnicoSesion > 0">
-                · Apoyo: {{ formatearMinutos(minutosApoyoTecnicoSesion) }}
-              </template>
-            </span>
-          </div>
-          <div class="corte-icon corte-icon--success">
-            <svg
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.1"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-              <polyline points="22 4 12 14.01 9 11.01" />
-            </svg>
-          </div>
-        </div>
+        <KpiSlaCard
+          titulo="SLA Resolución"
+          :valor="`${resumenMetricas.pct_sla_resolucion}%`"
+          :subtitulo="subtituloSlaResolucion"
+          pildora="Meta ≥ 90%"
+          :estado="estadoSlaResolucion"
+          :serie="serieSlaResolucion"
+        />
 
-        <div class="corte-card">
-          <div class="corte-card__info min-w-0">
-            <span class="corte-card__kicker">Pausa Promedio</span>
-            <strong class="corte-card__val text-warning tabular-nums">
-              {{ formatearMinutos(resumenMetricas.promedio_pausa_minutos) }}
-            </strong>
-            <span class="corte-card__sub tabular-nums">
-              Suplencias: {{ resumenMetricas.gobernanza.total_suplencias }}
-            </span>
-          </div>
-          <div class="corte-icon corte-icon--warning">
-            <svg
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <line x1="10" y1="9" x2="10" y2="15" />
-              <line x1="14" y1="9" x2="14" y2="15" />
-            </svg>
-          </div>
-        </div>
+        <KpiSlaCard
+          titulo="Pausa Promedio"
+          :valor="formatearMinutos(resumenMetricas.promedio_pausa_minutos)"
+          :subtitulo="`Suplencias: ${resumenMetricas.gobernanza.total_suplencias}`"
+          :estado="estadoPausaPromedio"
+          :serie="seriePausaDiaria"
+          sparkline-tipo="step"
+          sparkline-ancho-completo
+        />
       </div>
     </q-card>
 
@@ -1262,6 +1183,10 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { useRouter } from 'vue-router';
+import KpiSlaCard, {
+  evaluarSemaforoPausa,
+  evaluarSemaforoSla,
+} from '@/components/analytics/KpiSlaCard.vue';
 import PrioridadBadge from '@/components/common/PrioridadBadge.vue';
 import SelectorMesCalendario from '@/components/common/SelectorMesCalendario.vue';
 import TicketDetalleDialog from '@/components/tickets/TicketDetalleDialog.vue';
@@ -1311,6 +1236,7 @@ const RESUMEN_METRICAS_VACIO: MetricasResumenOperativo = {
   por_departamento: [],
   por_tecnico: [],
   top_catalogo: [],
+  serie_diaria: [],
 };
 
 interface FilaComparativaPar {
@@ -1619,6 +1545,42 @@ const minutosApoyoTecnicoSesion = computed<number>(() => {
   const item = resumenMetricas.value.por_tecnico.find((p) => Number(p.id_tecnico) === idSesion);
   return Number(item?.minutos_efectivos_apoyo ?? 0);
 });
+
+const subtituloSlaResolucion = computed(() => {
+  const base = `Prom. efectivo: ${formatearMinutos(resumenMetricas.value.promedio_efectivo_minutos)}`;
+  if (rol.value === 'TECNICO' && minutosApoyoTecnicoSesion.value > 0) {
+    return `${base} · Apoyo: ${formatearMinutos(minutosApoyoTecnicoSesion.value)}`;
+  }
+  return base;
+});
+
+const estadoSlaAsignacion = computed(() =>
+  evaluarSemaforoSla(
+    resumenMetricas.value.pct_sla_asignacion,
+    resumenMetricas.value.total_evaluables,
+  ),
+);
+
+const estadoSlaResolucion = computed(() =>
+  evaluarSemaforoSla(
+    resumenMetricas.value.pct_sla_resolucion,
+    resumenMetricas.value.total_evaluables,
+  ),
+);
+
+const estadoPausaPromedio = computed(() =>
+  evaluarSemaforoPausa(
+    resumenMetricas.value.promedio_pausa_minutos,
+    resumenMetricas.value.promedio_efectivo_minutos,
+    resumenMetricas.value.total_evaluables,
+  ),
+);
+
+const serieDiaria = computed(() => resumenMetricas.value.serie_diaria ?? []);
+const serieVolumenDiaria = computed(() => serieDiaria.value.map((d) => d.evaluables));
+const serieSlaAsignacion = computed(() => serieDiaria.value.map((d) => d.pct_sla_asignacion));
+const serieSlaResolucion = computed(() => serieDiaria.value.map((d) => d.pct_sla_resolucion));
+const seriePausaDiaria = computed(() => serieDiaria.value.map((d) => d.promedio_pausa_minutos));
 
 function contarPorEstado(estado: EstadoTicket): number {
   return tickets.value.filter((t) => t.estado === estado).length;
@@ -2273,11 +2235,11 @@ onMounted(() => {
   min-width: 0;
 }
 
-// 🛡️ [FASE 3.6 - DASHBOARD HÍBRIDO A] Tarjeta única: Selector mensual + 4 mini-tarjetas con íconos
+// 🛡️ [FASE 3.6 - DASHBOARD HÍBRIDO A] Tarjeta única: Selector mensual + 4 tarjetas KPI con semáforo y sparklines SVG
 .corte-mensual-shell {
   padding: 12px 14px;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 14px;
   flex-wrap: wrap;
 }
@@ -2285,6 +2247,7 @@ onMounted(() => {
 .corte-selector-zone {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 5px;
   flex-shrink: 0;
 }
@@ -2307,92 +2270,23 @@ onMounted(() => {
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 9px;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 10px;
 }
 
-.corte-card {
-  background: var(--surface-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 9px 11px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-
-  &__info {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-  }
-
-  &__kicker {
-    font-size: 0.64rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__val {
-    font-size: 1.02rem;
-    font-weight: 700;
-    line-height: 1.25;
-    margin-top: 2px;
-    white-space: nowrap;
-  }
-
-  &__sub {
-    font-size: 0.69rem;
-    color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+@media (min-width: 1440px) {
+  .corte-cards-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-.corte-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-
-  &--info {
-    background: var(--info-soft);
-    color: var(--info);
-  }
-
-  &--primary {
-    background: var(--brand-primary-soft);
-    color: var(--brand-ink);
-  }
-
-  &--success {
-    background: var(--success-soft);
-    color: var(--success);
-  }
-
-  &--warning {
-    background: var(--warning-soft);
-    color: var(--warning);
-  }
-}
-
-@media (max-width: 1080px) {
+@media (max-width: 1439px) {
   .corte-divider {
     display: none;
   }
 
   .corte-cards-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(215px, 1fr));
     width: 100%;
     flex-basis: 100%;
   }

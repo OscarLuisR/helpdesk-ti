@@ -431,6 +431,18 @@ export interface MetricasTopCatalogo {
   promedio_efectivo_minutos: number;
 }
 
+export interface MetricasSerieDiariaItem {
+  fecha: string;
+  evaluables: number;
+  pct_sla_asignacion: number | null;
+  pct_sla_resolucion: number | null;
+  promedio_pausa_minutos: number | null;
+  peso_pausa_pct: number | null;
+  pct_conformidad_usuario: number | null;
+  tasa_reapertura_pct: number | null;
+  suplencias: number;
+}
+
 export interface MetricasResumenOperativo {
   total_tickets: number;
   total_evaluables: number;
@@ -459,6 +471,7 @@ export interface MetricasResumenOperativo {
   por_departamento: MetricasDepartamentoResumen[];
   por_tecnico: MetricasTecnicoResumen[];
   top_catalogo: MetricasTopCatalogo[];
+  serie_diaria?: MetricasSerieDiariaItem[];
 }
 
 export interface MetricasTicketsResponse {

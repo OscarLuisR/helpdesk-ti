@@ -144,6 +144,13 @@ export const MENU_POR_ROL: Record<RolUsuario, readonly MenuItem[]> = {
       icono: 'balance',
       ruta: '/gerencia/asignacion',
     },
+    // 🛡️ [RBAC REPORTES-SLA] Acceso departamental a Reportes y SLAs para Gerente de Área
+    {
+      id: 'gerencia-reportes',
+      titulo: 'Reportes y SLAs',
+      icono: 'pie_chart_outline',
+      ruta: '/dashboard/reportes',
+    },
   ],
 
   TECNICO: [

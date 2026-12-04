@@ -72,130 +72,110 @@
       {{ errorCarga }}
     </div>
 
-    <!-- Barra de filtros por período y Sub-Gerencia TI -->
-    <q-card flat bordered class="modern-card q-pa-md q-mb-lg">
-      <div class="row items-center justify-between q-gutter-sm q-mb-sm">
-        <div class="row items-center q-gutter-xs flex-wrap">
-          <q-btn
-            v-for="preset in PRESETS_PERIODO"
-            :key="preset.id"
-            :unelevated="presetActivo === preset.id"
-            :outline="presetActivo !== preset.id"
-            dense
-            no-caps
-            size="sm"
-            color="primary"
-            :label="preset.label"
-            @click="aplicarPreset(preset.id)"
-          />
+    <!-- 🛡️ [UI REPORTES-SLA] Selector mensual unificado (PERÍODO DEL CORTE) + filtro Sub-Gerencia TI (RBAC) + 4 tarjetas KPI compactas -->
+    <q-card flat bordered class="modern-card corte-mensual-shell q-mb-lg">
+      <div class="corte-controls-wrap">
+        <div class="row q-col-gutter-md items-end">
+          <div class="col-12 col-sm-auto">
+            <div class="corte-selector-zone">
+              <span class="corte-selector-label">Período del corte</span>
+              <SelectorMesCalendario
+                :anio-seleccionado="anioSeleccionado"
+                :mes-seleccionado="mesSeleccionado"
+                :anio-actual-sistema="anioActualSistema"
+                :mes-actual-sistema="mesActualSistema"
+                :es-mes-actual="esMesActual"
+                @seleccionar-mes="seleccionarMesAnio"
+                @desplazar-mes="desplazarMes"
+                @ir-mes-actual="irAlMesActual"
+              />
+            </div>
+          </div>
+
+          <!-- 🛡️ [RBAC REPORTES-SLA] Selector de Sub-Gerencia TI visible únicamente para DIRECTOR y ADMINISTRADOR -->
+          <div v-if="esAlcanceGlobal" class="col-12 col-sm-6 col-md-4 col-lg-3">
+            <div class="corte-selector-zone">
+              <span class="corte-selector-label">Sub-Gerencia TI</span>
+              <q-select
+                v-model="idDepartamentoTi"
+                :options="areasTiActivas"
+                :display-value="etiquetaSubGerenciaSeleccionada"
+                option-value="id"
+                option-label="nombre"
+                emit-value
+                map-options
+                outlined
+                dense
+                clearable
+                hide-bottom-space
+                class="corte-select-ti"
+                aria-label="Filtrar por Sub-Gerencia TI"
+                @update:model-value="cargarMetricas"
+              />
+            </div>
+          </div>
+
+          <div class="col-12 col-md-auto corte-resumen-meta">
+            <span class="text-caption muted tabular-nums">
+              Evaluables: <strong class="text-ink">{{ resumen.total_evaluables }}</strong> · Cancelados excluidos:
+              <strong class="text-ink">{{ resumen.total_cancelados }}</strong>
+            </span>
+          </div>
         </div>
-        <span class="text-caption muted tabular-nums">
-          Evaluables: <strong class="text-ink">{{ resumen.total_evaluables }}</strong> · Cancelados excluidos:
-          <strong class="text-ink">{{ resumen.total_cancelados }}</strong>
-        </span>
       </div>
 
-      <div class="row q-col-gutter-md items-center">
-        <div class="col-12 col-sm-6 col-md-3">
-          <q-input
-            v-model="filtros.fecha_desde"
-            type="date"
-            outlined
-            dense
-            label="Desde"
-            @update:model-value="presetActivo = 'custom'"
-          />
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-          <q-input
-            v-model="filtros.fecha_hasta"
-            type="date"
-            outlined
-            dense
-            label="Hasta"
-            @update:model-value="presetActivo = 'custom'"
-          />
-        </div>
-        <div class="col-12 col-sm-6 col-md-4">
-          <q-select
-            v-model="filtros.id_departamento_ti"
-            :options="areasTiActivas"
-            option-value="id"
-            option-label="nombre"
-            emit-value
-            map-options
-            outlined
-            dense
-            clearable
-            label="Filtrar por Sub-Gerencia TI"
-          />
-        </div>
-        <div class="col-12 col-sm-6 col-md-2">
-          <q-btn
-            unelevated
-            no-caps
-            color="primary"
-            icon="filter_alt"
-            label="Aplicar"
-            class="full-width"
-            :loading="cargando"
-            @click="cargarMetricas"
-          />
-        </div>
+      <div class="corte-divider-horizontal" aria-hidden="true" />
+
+      <div class="corte-cards-grid">
+        <KpiSlaCard
+          titulo="Alcance del Corte"
+          :valor="`${alcanceCorto} · ${resumen.total_evaluables}`"
+          :subtitulo="`Evaluables · ${rangoMesCorto}`"
+          estado="neutral"
+          valor-compacto
+          :serie="serieVolumenDiaria"
+        />
+
+        <KpiSlaCard
+          titulo="SLA Asignación"
+          :valor="`${resumen.pct_sla_asignacion}%`"
+          :subtitulo="`Prom. ${formatearMinutos(resumen.promedio_asignacion_minutos)}`"
+          pildora="Meta ≥ 90%"
+          :estado="estadoSlaAsignacion"
+          :serie="serieSlaAsignacion"
+        />
+
+        <KpiSlaCard
+          titulo="SLA Resolución Efectiva"
+          :valor="`${resumen.pct_sla_resolucion}%`"
+          :subtitulo="`Prom. efectivo: ${formatearMinutos(resumen.promedio_efectivo_minutos)}`"
+          pildora="Meta ≥ 90%"
+          :estado="estadoSlaResolucion"
+          :serie="serieSlaResolucion"
+        />
+
+        <KpiSlaCard
+          titulo="Tiempo en Pausa"
+          :valor="formatearMinutos(resumen.promedio_pausa_minutos)"
+          subtitulo="Promedio detenido (En Espera)"
+          :estado="estadoTiempoPausa"
+          :serie="seriePausaDiaria"
+          sparkline-tipo="step"
+          sparkline-ancho-completo
+        />
+
+        <KpiSlaCard
+          titulo="Gobernanza y Calidad"
+          :valor="`${resumen.gobernanza.pct_conformidad_usuario}%`"
+          valor-sufijo="conformidad"
+          :estado="estadoGobernanzaGlobal"
+          :estado-valor="estadoConformidad"
+          :pildora="`Reapertura: ${resumen.gobernanza.tasa_reapertura_pct}% · Supl.: ${resumen.gobernanza.total_suplencias}`"
+          pildora-destacada
+          :serie="serieGobernanzaDiaria"
+        />
       </div>
     </q-card>
-
-    <!-- Tarjetas de Relojes Reales y Cumplimiento SLA -->
-    <div class="row q-col-gutter-md q-mb-lg">
-      <div class="col-12 col-sm-6 col-md-3">
-        <q-card flat bordered class="modern-card q-pa-md full-height">
-          <div class="text-caption muted text-uppercase text-weight-medium">SLA Asignación</div>
-          <div class="text-h4 text-weight-bold text-primary tabular-nums q-mt-xs">
-            {{ resumen.pct_sla_asignacion }}%
-          </div>
-          <div class="text-caption muted q-mt-xs">
-            Prom. asignación: <strong class="text-ink">{{ formatearMinutos(resumen.promedio_asignacion_minutos) }}</strong>
-          </div>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-sm-6 col-md-3">
-        <q-card flat bordered class="modern-card q-pa-md full-height">
-          <div class="text-caption muted text-uppercase text-weight-medium">SLA Resolución Efectiva</div>
-          <div class="text-h4 text-weight-bold text-positive tabular-nums q-mt-xs">
-            {{ resumen.pct_sla_resolucion }}%
-          </div>
-          <div class="text-caption muted q-mt-xs">
-            Prom. efectivo: <strong class="text-ink">{{ formatearMinutos(resumen.promedio_efectivo_minutos) }}</strong>
-          </div>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-sm-6 col-md-3">
-        <q-card flat bordered class="modern-card q-pa-md full-height">
-          <div class="text-caption muted text-uppercase text-weight-medium">Tiempo en Pausa</div>
-          <div class="text-h4 text-weight-bold text-warning tabular-nums q-mt-xs">
-            {{ formatearMinutos(resumen.promedio_pausa_minutos) }}
-          </div>
-          <div class="text-caption muted q-mt-xs">
-            Promedio detenido (En Espera) por ticket
-          </div>
-        </q-card>
-      </div>
-
-      <div class="col-12 col-sm-6 col-md-3">
-        <q-card flat bordered class="modern-card q-pa-md full-height">
-          <div class="text-caption muted text-uppercase text-weight-medium">Gobernanza y Calidad</div>
-          <div class="text-h4 text-weight-bold text-ink tabular-nums q-mt-xs">
-            {{ resumen.gobernanza.pct_conformidad_usuario }}%
-          </div>
-          <div class="text-caption muted q-mt-xs">
-            Conformidad · Reapertura: <strong class="text-ink">{{ resumen.gobernanza.tasa_reapertura_pct }}%</strong> ·
-            Suplencias: <strong class="text-ink">{{ resumen.gobernanza.total_suplencias }}</strong>
-          </div>
-        </q-card>
-      </div>
-    </div>
 
     <!-- Tabla 1: Cumplimiento SLA por Sub-Gerencia TI -->
     <q-card flat bordered class="modern-card overflow-hidden q-mb-lg">
@@ -494,8 +474,22 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useQuasar, type QTableColumn, type QTableProps } from 'quasar';
+import KpiSlaCard, {
+  evaluarSemaforoConformidad,
+  evaluarSemaforoPausa,
+  evaluarSemaforoReapertura,
+  evaluarSemaforoSla,
+  evaluarSemaforoSuplencias,
+  peorEstadoSemaforo,
+} from '@/components/analytics/KpiSlaCard.vue';
+import SelectorMesCalendario from '@/components/common/SelectorMesCalendario.vue';
+import {
+  NOMBRES_MESES,
+  NOMBRES_MESES_CORTOS,
+  calcularRangoMesCalendario,
+} from '@/composables/useTickets';
 import type {
   MetricaTicketReal,
   MetricasDepartamentoResumen,
@@ -503,6 +497,7 @@ import type {
   MetricasTecnicoResumen,
   MetricasTopCatalogo,
 } from '@/models/types';
+import { useAuthStore } from '@/stores/authStore';
 import { useTicketStore } from '@/stores/ticketStore';
 import { useDepartmentsStore } from '@/stores/useDepartmentsStore';
 import {
@@ -512,25 +507,7 @@ import {
 } from '@/utils/exportarReportes';
 import { ordenarPorTexto } from '@/utils/ordenarOpciones';
 
-type PresetId = 'mes' | '30d' | '60d' | '90d' | '365d' | 'custom';
-
 const OPCIONES_FILAS_POR_PAGINA_TECNICOS: number[] = [3, 5, 10, 15, 20];
-
-// 🛡️ [FASE 3.6 - ESCALABILIDAD] Presets acotados (máx. 365 días, alineado con el tope de 366 días del backend)
-const PRESETS_PERIODO: ReadonlyArray<{ id: Exclude<PresetId, 'custom'>; label: string }> = [
-  { id: 'mes', label: 'Mes actual' },
-  { id: '30d', label: 'Últimos 30 días' },
-  { id: '60d', label: 'Últimos 60 días' },
-  { id: '90d', label: 'Últimos 90 días' },
-  { id: '365d', label: 'Último año (365 días)' },
-];
-
-function formatoFechaInput(fecha: Date): string {
-  const y = fecha.getFullYear();
-  const m = String(fecha.getMonth() + 1).padStart(2, '0');
-  const d = String(fecha.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
 
 const RESUMEN_VACIO: MetricasResumenOperativo = {
   total_tickets: 0,
@@ -560,29 +537,139 @@ const RESUMEN_VACIO: MetricasResumenOperativo = {
   por_departamento: [],
   por_tecnico: [],
   top_catalogo: [],
+  serie_diaria: [],
 };
 
 const $q = useQuasar();
+const authStore = useAuthStore();
 const ticketStore = useTicketStore();
 const departmentsStore = useDepartmentsStore();
 
-const hoyInicial = new Date();
-const inicioMesInicial = new Date(hoyInicial.getFullYear(), hoyInicial.getMonth(), 1);
+// 🛡️ [RBAC REPORTES-SLA] Solo DIRECTOR y ADMINISTRADOR cuentan con alcance Global 360° y selector por Sub-Gerencia TI
+const esAlcanceGlobal = computed(
+  () => authStore.role === 'DIRECTOR' || authStore.role === 'ADMINISTRADOR',
+);
+
+const ahoraSistema = new Date();
+const anioActualSistema = ahoraSistema.getFullYear();
+const mesActualSistema = ahoraSistema.getMonth();
+
+// 🛡️ [UI REPORTES-SLA] Corte mensual sincronizado con DashboardOperativoPage
+const anioSeleccionado = ref<number>(anioActualSistema);
+const mesSeleccionado = ref<number>(mesActualSistema);
+const idDepartamentoTi = ref<number | null>(null);
+
+const esMesActual = computed(
+  () =>
+    anioSeleccionado.value === anioActualSistema &&
+    mesSeleccionado.value === mesActualSistema,
+);
+
+const rangoMesActual = computed(() =>
+  calcularRangoMesCalendario(anioSeleccionado.value, mesSeleccionado.value),
+);
+
+const rangoMesCorto = computed(() => {
+  const ultimoDia = new Date(anioSeleccionado.value, mesSeleccionado.value + 1, 0).getDate();
+  const mesCorto = NOMBRES_MESES_CORTOS[mesSeleccionado.value] ?? '';
+  return `01–${String(ultimoDia).padStart(2, '0')} ${mesCorto} ${anioSeleccionado.value}`;
+});
+
+// 🛡️ [RBAC REPORTES-SLA] Etiqueta corta del alcance del corte respetando rol Global 360° vs Departamental
+const alcanceCorto = computed(() => {
+  if (esAlcanceGlobal.value) {
+    if (idDepartamentoTi.value === null) return 'Global TI';
+    return (
+      areasTiActivas.value.find((d) => d.id === idDepartamentoTi.value)?.nombre ?? 'Sub-Gerencia TI'
+    );
+  }
+  const deptoDesdeResumen = resumen.value.por_departamento[0]?.departamento;
+  if (deptoDesdeResumen) return deptoDesdeResumen;
+  const idDeptoSesion = authStore.usuario?.id_departamento;
+  if (idDeptoSesion !== undefined) {
+    return (
+      departmentsStore.departments.find((d) => Number(d.id) === Number(idDeptoSesion))?.nombre ??
+      'Mi Sub-Gerencia'
+    );
+  }
+  return authStore.role === 'MESA_TECNICA' ? 'Mesa Técnica' : 'Mi Sub-Gerencia';
+});
 
 const cargando = ref(false);
 const errorCarga = ref<string | null>(null);
 const resumen = ref<MetricasResumenOperativo>(RESUMEN_VACIO);
 const ticketsMetricas = ref<MetricaTicketReal[]>([]);
-const presetActivo = ref<PresetId>('mes');
 
-const filtros = reactive<{
-  fecha_desde: string;
-  fecha_hasta: string;
-  id_departamento_ti: number | null;
-}>({
-  fecha_desde: formatoFechaInput(inicioMesInicial),
-  fecha_hasta: formatoFechaInput(hoyInicial),
-  id_departamento_ti: null,
+const estadoSlaAsignacion = computed(() =>
+  evaluarSemaforoSla(resumen.value.pct_sla_asignacion, resumen.value.total_evaluables),
+);
+
+const estadoSlaResolucion = computed(() =>
+  evaluarSemaforoSla(resumen.value.pct_sla_resolucion, resumen.value.total_evaluables),
+);
+
+const estadoTiempoPausa = computed(() =>
+  evaluarSemaforoPausa(
+    resumen.value.promedio_pausa_minutos,
+    resumen.value.promedio_efectivo_minutos,
+    resumen.value.total_evaluables,
+  ),
+);
+
+const estadoConformidad = computed(() => {
+  const g = resumen.value.gobernanza;
+  const tieneCierres = g.cierres_confirmados + g.cierres_administrativos > 0;
+  return evaluarSemaforoConformidad(
+    g.pct_conformidad_usuario,
+    resumen.value.total_evaluables,
+    tieneCierres,
+  );
+});
+
+const estadoReapertura = computed(() =>
+  evaluarSemaforoReapertura(
+    resumen.value.gobernanza.tasa_reapertura_pct,
+    resumen.value.total_evaluables,
+  ),
+);
+
+const estadoSuplencias = computed(() =>
+  evaluarSemaforoSuplencias(
+    resumen.value.gobernanza.total_suplencias,
+    resumen.value.total_evaluables,
+  ),
+);
+
+const estadoGobernanzaGlobal = computed(() =>
+  peorEstadoSemaforo(estadoConformidad.value, estadoReapertura.value, estadoSuplencias.value),
+);
+
+const serieDiaria = computed(() => resumen.value.serie_diaria ?? []);
+const serieVolumenDiaria = computed(() => serieDiaria.value.map((d) => d.evaluables));
+const serieSlaAsignacion = computed(() => serieDiaria.value.map((d) => d.pct_sla_asignacion));
+const serieSlaResolucion = computed(() => serieDiaria.value.map((d) => d.pct_sla_resolucion));
+const seriePausaDiaria = computed(() => serieDiaria.value.map((d) => d.promedio_pausa_minutos));
+
+const serieGobernanzaDiaria = computed<Array<number | null>>(() => {
+  if (
+    estadoReapertura.value === estadoGobernanzaGlobal.value &&
+    estadoReapertura.value !== 'ok' &&
+    estadoReapertura.value !== 'neutral'
+  ) {
+    return serieDiaria.value.map((d) => d.tasa_reapertura_pct);
+  }
+  if (
+    estadoSuplencias.value === estadoGobernanzaGlobal.value &&
+    estadoSuplencias.value !== 'ok' &&
+    estadoSuplencias.value !== 'neutral'
+  ) {
+    return serieDiaria.value.map((d) => d.suplencias);
+  }
+  const serieConf = serieDiaria.value.map((d) => d.pct_conformidad_usuario);
+  if (serieConf.some((v) => v !== null && v > 0)) {
+    return serieConf;
+  }
+  return serieDiaria.value.map((d) => d.tasa_reapertura_pct);
 });
 
 // 🛡️ [FASE 3 - UI REPORTES] Paginación de 3 zonas reactiva para tabla Rendimiento por Técnico
@@ -643,23 +730,43 @@ const areasTiActivas = computed(() =>
   ),
 );
 
-function aplicarPreset(preset: Exclude<PresetId, 'custom'>): void {
-  presetActivo.value = preset;
-  const hoy = new Date();
+const etiquetaSubGerenciaSeleccionada = computed(() => {
+  if (idDepartamentoTi.value === null) return 'Todas las Sub-Gerencias TI';
+  return (
+    areasTiActivas.value.find((d) => d.id === idDepartamentoTi.value)?.nombre ??
+    'Todas las Sub-Gerencias TI'
+  );
+});
 
-  if (preset === 'mes') {
-    const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-    filtros.fecha_desde = formatoFechaInput(inicioMes);
-    filtros.fecha_hasta = formatoFechaInput(hoy);
-  } else {
-    const dias =
-      preset === '30d' ? 30 : preset === '60d' ? 60 : preset === '90d' ? 90 : 365;
-    const inicio = new Date(hoy.getTime() - dias * 86400000);
-    filtros.fecha_desde = formatoFechaInput(inicio);
-    filtros.fecha_hasta = formatoFechaInput(hoy);
+function seleccionarMesAnio(anio: number, mesIndex: number): void {
+  if (
+    anio > anioActualSistema ||
+    (anio === anioActualSistema && mesIndex > mesActualSistema)
+  ) {
+    return;
+  }
+  anioSeleccionado.value = anio;
+  mesSeleccionado.value = mesIndex;
+  void cargarMetricas();
+}
+
+function desplazarMes(delta: -1 | 1): void {
+  let nuevoMes = mesSeleccionado.value + delta;
+  let nuevoAnio = anioSeleccionado.value;
+
+  if (nuevoMes < 0) {
+    nuevoMes = 11;
+    nuevoAnio -= 1;
+  } else if (nuevoMes > 11) {
+    nuevoMes = 0;
+    nuevoAnio += 1;
   }
 
-  void cargarMetricas();
+  seleccionarMesAnio(nuevoAnio, nuevoMes);
+}
+
+function irAlMesActual(): void {
+  seleccionarMesAnio(anioActualSistema, mesActualSistema);
 }
 
 function formatearMinutos(minutos: number): string {
@@ -892,29 +999,44 @@ const columnasCatalogo: QTableColumn<MetricasTopCatalogo>[] = [
 ];
 
 const textoPeriodoExportacion = computed(() => {
-  if (filtros.fecha_desde || filtros.fecha_hasta) {
-    return `${filtros.fecha_desde || 'Inicio'} a ${filtros.fecha_hasta || 'Hoy'}`;
-  }
-  return PRESETS_PERIODO.find((p) => p.id === presetActivo.value)?.label ?? 'Período seleccionado';
+  const nombreMes = NOMBRES_MESES[mesSeleccionado.value] ?? '';
+  const rango = rangoMesActual.value;
+  return `${nombreMes} ${anioSeleccionado.value} (${rango.desde} a ${rango.hasta})`;
 });
 
+// 🛡️ [RBAC REPORTES-SLA] Para roles departamentales (GERENTE_AREA / MESA_TECNICA), el encabezado PDF refleja su propio departamento
 const textoAreaExportacion = computed(() => {
-  if (!filtros.id_departamento_ti) return 'Todas las Sub-Gerencias TI';
+  if (!esAlcanceGlobal.value) {
+    const deptoDesdeResumen = resumen.value.por_departamento[0]?.departamento;
+    if (deptoDesdeResumen) return deptoDesdeResumen;
+    const idDeptoSesion = authStore.usuario?.id_departamento;
+    if (idDeptoSesion !== undefined) {
+      return (
+        departmentsStore.departments.find((d) => Number(d.id) === Number(idDeptoSesion))?.nombre ??
+        'Mi Sub-Gerencia TI'
+      );
+    }
+    return 'Mi Sub-Gerencia TI';
+  }
+  if (!idDepartamentoTi.value) return 'Todas las Sub-Gerencias TI';
   return (
-    areasTiActivas.value.find((d) => d.id === filtros.id_departamento_ti)?.nombre ??
+    areasTiActivas.value.find((d) => d.id === idDepartamentoTi.value)?.nombre ??
     'Sub-Gerencia seleccionada'
   );
 });
 
-// 🛡️ [FASE 4.3 - ESCALABILIDAD] Descarga el detalle por ticket bajo demanda solo al exportar CSV
+// 🛡️ [FASE 4.3 - ESCALABILIDAD] [RBAC REPORTES-SLA] Descarga el detalle por ticket bajo demanda solo al exportar CSV
 async function obtenerDetalleParaExportacion(): Promise<MetricaTicketReal[]> {
   if (ticketsMetricas.value.length > 0) return ticketsMetricas.value;
   cargando.value = true;
   try {
-    const resp = await ticketStore.cargarMetricas({
-      ...(filtros.fecha_desde ? { fecha_desde: filtros.fecha_desde } : {}),
-      ...(filtros.fecha_hasta ? { fecha_hasta: filtros.fecha_hasta } : {}),
-      ...(filtros.id_departamento_ti ? { id_departamento_ti: filtros.id_departamento_ti } : {}),
+    const rango = rangoMesActual.value;
+    const resp = await ticketStore.cargarReportesSla({
+      fecha_desde: rango.desde,
+      fecha_hasta: rango.hasta,
+      ...(esAlcanceGlobal.value && idDepartamentoTi.value
+        ? { id_departamento_ti: idDepartamentoTi.value }
+        : {}),
       incluir_detalle: true,
     });
     ticketsMetricas.value = resp.tickets;
@@ -992,10 +1114,14 @@ async function cargarMetricas(): Promise<void> {
   errorCarga.value = null;
   ticketsMetricas.value = [];
   try {
-    const resp = await ticketStore.cargarMetricas({
-      ...(filtros.fecha_desde ? { fecha_desde: filtros.fecha_desde } : {}),
-      ...(filtros.fecha_hasta ? { fecha_hasta: filtros.fecha_hasta } : {}),
-      ...(filtros.id_departamento_ti ? { id_departamento_ti: filtros.id_departamento_ti } : {}),
+    const rango = rangoMesActual.value;
+    // 🛡️ [RBAC REPORTES-SLA] Consumo del endpoint dedicado GET /api/tickets/reportes con candado Anti-IDOR en servidor
+    const resp = await ticketStore.cargarReportesSla({
+      fecha_desde: rango.desde,
+      fecha_hasta: rango.hasta,
+      ...(esAlcanceGlobal.value && idDepartamentoTi.value
+        ? { id_departamento_ti: idDepartamentoTi.value }
+        : {}),
       incluir_detalle: false,
     });
     resumen.value = resp.resumen;
@@ -1016,6 +1142,105 @@ onMounted(async () => {
 .reportes-page {
   max-width: 1400px;
   margin: 0 auto;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+// 🛡️ [UI REPORTES-SLA] Franja superior unificada idéntica a DashboardOperativoPage (Linear Inset Emerald)
+.corte-mensual-shell {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.corte-selector-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.corte-selector-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.corte-select-ti {
+  min-width: 0;
+
+  :deep(.q-field__control) {
+    min-height: 40px;
+    height: 40px;
+  }
+
+  :deep(.q-field__native) {
+    min-height: 38px;
+    padding-top: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  :deep(.q-field__marginal) {
+    height: 40px;
+  }
+}
+
+.corte-resumen-meta {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+
+  @media (min-width: 1024px) {
+    margin-left: auto;
+  }
+}
+
+.corte-divider-horizontal {
+  height: 1px;
+  width: 100%;
+  background: var(--border-subtle);
+}
+
+.corte-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 1440px) {
+  .corte-cards-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1439px) {
+  .corte-cards-grid {
+    grid-template-columns: repeat(3, minmax(215px, 1fr));
+  }
+}
+
+@media (max-width: 959px) {
+  .corte-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  .corte-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .corte-resumen-meta {
+    min-height: auto;
+  }
 }
 
 .section-header {

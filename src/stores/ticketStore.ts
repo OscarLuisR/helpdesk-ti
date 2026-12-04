@@ -445,6 +445,25 @@ export const useTicketStore = defineStore('ticket', {
       }
     },
 
+    // 🛡️ [RBAC REPORTES-SLA] Consulta dedicada de Reportes y SLAs con candado Anti-IDOR en servidor (GET /api/tickets/reportes)
+    async cargarReportesSla(filtros: MetricasFiltrosQuery = {}): Promise<MetricasTicketsResponse> {
+      try {
+        const params = Object.fromEntries(
+          Object.entries(filtros).filter(([, valor]) => valor !== undefined && valor !== ''),
+        );
+        const { data: respuesta } = await api.get<RespuestaApi<MetricasTicketsResponse>>(
+          '/tickets/reportes',
+          { params },
+        );
+        return respuesta.data;
+      } catch (err: unknown) {
+        throw new Error(
+          extraerMensajeErrorApi(err, 'No fue posible cargar los reportes y métricas de SLA.'),
+          { cause: err },
+        );
+      }
+    },
+
     // 🛡️ [FASE 3.5 / 4.3 - VISTAS] Consulta paginada server-side (sin PII) de Base de Soluciones
     async cargarBaseSolucionesPaginadas(
       filtros: BaseSolucionesFiltrosQuery = {},
