@@ -242,7 +242,7 @@
 
         <!-- Panel Derecho: Mi Próxima Acción Técnica -->
         <div class="panel-card q-pa-md">
-          <div class="row items-center justify-between q-mb-sm no-wrap">
+          <div class="panel-subhead">
             <span class="section-heading section-heading--teal">
               MI PRÓXIMA ACCIÓN TÉCNICA (COLA ACTIVA)
             </span>
@@ -255,7 +255,7 @@
             No tienes tickets pendientes en tu cola activa en este momento.
           </div>
 
-          <div v-else class="q-gutter-y-sm">
+          <div v-else class="action-list">
             <div
               v-for="t in misTicketsActivosTecnico.slice(0, 6)"
               :key="t.id"
@@ -515,7 +515,7 @@
       <!-- Pestaña 2 Gerente de Área: Sin asignar + En Espera de su sub-gerencia -->
       <div v-else-if="tabGerenteArea === 'pendientes'" class="grid-two-cols">
         <div class="panel-card q-pa-md">
-          <div class="row items-center justify-between q-mb-sm no-wrap">
+          <div class="panel-subhead">
             <span class="section-heading section-heading--red">
               PENDIENTES DE ASIGNAR EN MI SUB-GERENCIA
             </span>
@@ -528,7 +528,7 @@
             Todos los tickets de tu sub-gerencia ya tienen técnico asignado.
           </div>
 
-          <div v-else class="q-gutter-y-sm">
+          <div v-else class="action-list">
             <div
               v-for="item in ticketsPorAsignar.slice(0, 6)"
               :key="item.ticket.id"
@@ -596,51 +596,147 @@
           <span class="panel-card__title">
             COMPARATIVA DE TIEMPO EFECTIVO ENTRE TÉCNICOS PARES (POR SERVICIO)
           </span>
-          <span class="panel-card__hint">Calculado desde reloj real en progreso</span>
+          <span class="panel-card__hint">
+            Calculado desde reloj real en progreso · Servicios con ≥ 2 técnicos pares
+          </span>
         </div>
 
-        <div v-if="!comparativaPares.length" class="q-pa-md">
+        <div v-if="!comparativaParesGrupos.length" class="q-pa-md">
           <div class="empty-row">
-            Aún no hay suficientes casos con tiempo efectivo registrado para comparar técnicos pares en este período.
+            Aún no hay servicios atendidos por 2 o más técnicos pares con tiempo efectivo registrado en este período.
           </div>
         </div>
 
-        <div v-else-if="$q.screen.lt.md" class="q-pa-sm q-gutter-y-sm">
-          <div v-for="row in comparativaPares" :key="row.clave" class="mobile-matriz-card">
-            <div class="font-semibold text-ink q-mb-xs">{{ row.catalogo_incidencia }}</div>
-            <div class="text-caption muted q-mb-xs">
-              {{ row.tecnico }} · {{ row.departamento }} ({{ row.casos }} {{ row.casos === 1 ? 'caso' : 'casos' }})
+        <div v-else-if="$q.screen.lt.md" class="q-pa-sm pares-mobile-list">
+          <div
+            v-for="grupo in comparativaParesGrupos"
+            :key="grupo.clave"
+            class="pares-mobile-card"
+          >
+            <div class="pares-mobile-card__head">
+              <div class="font-semibold text-ink celda-wrap">{{ grupo.catalogo_incidencia }}</div>
+              <div class="row items-center justify-between q-mt-xs text-caption muted tabular-nums">
+                <span>{{ grupo.totalCasos }} {{ grupo.totalCasos === 1 ? 'caso' : 'casos' }}</span>
+                <span>
+                  Prom. Área:
+                  <strong class="text-teal">{{ formatearMinutos(grupo.promAreaMin) }}</strong>
+                </span>
+              </div>
             </div>
-            <div class="row items-center justify-between text-caption tabular-nums">
-              <span>Téc.: <strong class="text-ink">{{ formatearMinutos(row.promTecnicoMin) }}</strong> · Área: <strong class="text-ink">{{ formatearMinutos(row.promAreaMin) }}</strong></span>
-              <span class="chip" :class="row.claseDesvio">{{ row.etiquetaDesvio }}</span>
+            <div
+              v-for="tec in grupo.tecnicos"
+              :key="tec.clave"
+              class="pares-mobile-card__row"
+            >
+              <div class="row items-center justify-between q-gutter-xs no-wrap">
+                <div class="min-w-0">
+                  <div class="pares-tech-name font-semibold text-ink ellipsis">
+                    <span class="pares-dot" :class="`pares-dot--${tec.claseDesvio}`" />
+                    <span class="ellipsis">{{ tec.tecnico }}</span>
+                  </div>
+                  <div class="text-caption muted tabular-nums q-mt-xs">
+                    {{ tec.casos }} {{ tec.casos === 1 ? 'caso' : 'casos' }} · Prom.
+                    <strong class="text-ink">{{ formatearMinutos(tec.promTecnicoMin) }}</strong>
+                  </div>
+                </div>
+                <span class="chip shrink-0" :class="tec.claseDesvio">{{ tec.etiquetaDesvio }}</span>
+              </div>
+              <div
+                class="pares-bar-track q-mt-sm"
+                :title="`Línea vertical = Prom. Área (${formatearMinutos(grupo.promAreaMin)})`"
+              >
+                <div
+                  class="pares-bar-fill"
+                  :class="`pares-bar-fill--${tec.claseDesvio}`"
+                  :style="{ width: `${tec.pctBarraAncho}%` }"
+                />
+                <div
+                  class="pares-bar-ref"
+                  :style="{ left: `${grupo.pctMarcaPromedio}%` }"
+                />
+              </div>
             </div>
           </div>
         </div>
 
         <div v-else class="table-fixed-wrap">
-          <table class="matriz-table">
+          <table class="matriz-table pares-table">
             <thead>
               <tr>
-                <th style="width: 31%">Servicio del Catálogo</th>
-                <th style="width: 19%">Técnico</th>
-                <th style="width: 9%" class="text-center">Casos</th>
-                <th style="width: 13%" class="text-center">Prom. Téc.</th>
-                <th style="width: 13%" class="text-center">Prom. Área</th>
-                <th style="width: 15%" class="text-right">Desvío</th>
+                <th style="width: 40%">Servicio / Técnico Par</th>
+                <th style="width: 10%" class="text-center">Casos</th>
+                <th style="width: 14%" class="text-center">Prom. Téc.</th>
+                <th style="width: 18%">vs. Prom. Área</th>
+                <th style="width: 18%" class="text-right">Desvío</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in comparativaPares" :key="row.clave" class="matriz-row">
-                <td class="celda-wrap font-medium text-ink">{{ row.catalogo_incidencia }}</td>
-                <td class="celda-wrap text-ink">{{ row.tecnico }}</td>
-                <td class="text-center tabular-nums">{{ row.casos }}</td>
-                <td class="text-center font-semibold text-ink tabular-nums">{{ formatearMinutos(row.promTecnicoMin) }}</td>
-                <td class="text-center muted tabular-nums">{{ formatearMinutos(row.promAreaMin) }}</td>
-                <td class="text-right">
-                  <span class="chip" :class="row.claseDesvio">{{ row.etiquetaDesvio }}</span>
-                </td>
-              </tr>
+              <template v-for="(grupo, gIdx) in comparativaParesGrupos" :key="grupo.clave">
+                <tr
+                  class="pares-group-row"
+                  :class="{ 'pares-group-row--sep': gIdx > 0 }"
+                >
+                  <td colspan="5">
+                    <div class="pares-group-head">
+                      <span class="font-semibold text-ink celda-wrap">
+                        {{ grupo.catalogo_incidencia }}
+                      </span>
+                      <div class="pares-group-meta tabular-nums shrink-0">
+                        <span>
+                          Total:
+                          <strong class="text-ink">{{ grupo.totalCasos }} casos</strong>
+                        </span>
+                        <span>
+                          Prom. Área:
+                          <strong class="text-teal">{{ formatearMinutos(grupo.promAreaMin) }}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                <tr
+                  v-for="(tec, tIdx) in grupo.tecnicos"
+                  :key="tec.clave"
+                  class="pares-tech-row"
+                  :class="{
+                    'pares-tech-row--last':
+                      gIdx === comparativaParesGrupos.length - 1 &&
+                      tIdx === grupo.tecnicos.length - 1,
+                  }"
+                >
+                  <td class="pares-tech-cell celda-wrap">
+                    <span class="pares-tech-name font-medium text-ink">
+                      <span class="pares-dot" :class="`pares-dot--${tec.claseDesvio}`" />
+                      <span>{{ tec.tecnico }}</span>
+                    </span>
+                  </td>
+                  <td class="text-center muted tabular-nums">{{ tec.casos }}</td>
+                  <td class="text-center font-semibold text-ink tabular-nums">
+                    {{ formatearMinutos(tec.promTecnicoMin) }}
+                  </td>
+                  <td>
+                    <div
+                      class="pares-bar-track"
+                      :title="`Marca vertical = Prom. Área (${formatearMinutos(grupo.promAreaMin)})`"
+                    >
+                      <div
+                        class="pares-bar-fill"
+                        :class="`pares-bar-fill--${tec.claseDesvio}`"
+                        :style="{ width: `${tec.pctBarraAncho}%` }"
+                      />
+                      <div
+                        class="pares-bar-ref"
+                        :style="{ left: `${grupo.pctMarcaPromedio}%` }"
+                      />
+                    </div>
+                  </td>
+                  <td class="text-right">
+                    <span class="chip tabular-nums" :class="tec.claseDesvio">
+                      {{ tec.etiquetaDesvio }}
+                    </span>
+                  </td>
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>
@@ -708,7 +804,7 @@
           <span class="panel-card__title">
             DESGLOSE OPERATIVO POR SUB-GERENCIA DE TECNOLOGÍA
           </span>
-          <span class="panel-card__hint">Clic en cualquier fila filtra la bandeja por área</span>
+          <span class="panel-card__hint">Clic en un área o indicador filtra la bandeja</span>
         </div>
 
         <div v-if="$q.screen.lt.md" class="q-pa-sm q-gutter-y-sm">
@@ -716,20 +812,48 @@
             v-for="r in filasMatrizGerencias"
             :key="r.id_departamento"
             class="mobile-matriz-card cursor-pointer"
-            @click="irABandejaConTexto(r.nombre)"
+            @click="irABandejaConAreaYEstado(r.id_departamento)"
           >
             <div class="row items-center justify-between q-gutter-xs q-mb-xs">
               <span class="font-semibold text-ink">{{ r.nombre }}</span>
               <span class="font-semibold text-teal tabular-nums">SLA {{ r.sla }}% · Total {{ r.total }}</span>
             </div>
             <div class="row q-gutter-xs text-caption tabular-nums">
-              <span class="cell-pill" :class="r.abiertos > 0 ? 'cell-pill--abierto' : 'cell-pill--zero'">Abier: {{ r.abiertos }}</span>
-              <span class="cell-pill" :class="r.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'">Asig: {{ r.asignados }}</span>
-              <span class="cell-pill" :class="r.en_progreso > 0 ? 'cell-pill--progreso' : 'cell-pill--zero'">Prog: {{ r.en_progreso }}</span>
-              <span class="cell-pill" :class="r.en_espera > 0 ? 'cell-pill--espera' : 'cell-pill--zero'">Esp: {{ r.en_espera }}</span>
-              <span class="cell-pill" :class="r.por_verificar > 0 ? 'cell-pill--verificar' : 'cell-pill--zero'">Verif: {{ r.por_verificar }}</span>
-              <span class="cell-pill" :class="r.reabiertos > 0 ? 'cell-pill--reabierto' : 'cell-pill--zero'">Reab: {{ r.reabiertos }}</span>
-              <span class="cell-pill" :class="r.cerrados > 0 ? 'cell-pill--cerrado' : 'cell-pill--zero'">Cerr: {{ r.cerrados }}</span>
+              <span
+                class="cell-pill cell-pill--clickable"
+                :class="r.abiertos > 0 ? 'cell-pill--abierto' : 'cell-pill--zero'"
+                @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'Abierto')"
+              >Abier: {{ r.abiertos }}</span>
+              <span
+                class="cell-pill cell-pill--clickable"
+                :class="r.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'"
+                @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'Asignado')"
+              >Asig: {{ r.asignados }}</span>
+              <span
+                class="cell-pill cell-pill--clickable"
+                :class="r.en_progreso > 0 ? 'cell-pill--progreso' : 'cell-pill--zero'"
+                @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'En Progreso')"
+              >Prog: {{ r.en_progreso }}</span>
+              <span
+                class="cell-pill cell-pill--clickable"
+                :class="r.en_espera > 0 ? 'cell-pill--espera' : 'cell-pill--zero'"
+                @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'En Espera')"
+              >Esp: {{ r.en_espera }}</span>
+              <span
+                class="cell-pill cell-pill--clickable"
+                :class="r.por_verificar > 0 ? 'cell-pill--verificar' : 'cell-pill--zero'"
+                @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'Resuelto - Por Verificar')"
+              >Verif: {{ r.por_verificar }}</span>
+              <span
+                class="cell-pill cell-pill--clickable"
+                :class="r.reabiertos > 0 ? 'cell-pill--reabierto' : 'cell-pill--zero'"
+                @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'Reabierto')"
+              >Reab: {{ r.reabiertos }}</span>
+              <span
+                class="cell-pill cell-pill--clickable"
+                :class="r.cerrados > 0 ? 'cell-pill--cerrado' : 'cell-pill--zero'"
+                @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'Cerrado')"
+              >Cerr: {{ r.cerrados }}</span>
             </div>
           </div>
         </div>
@@ -757,77 +881,95 @@
                 v-for="r in filasMatrizGerencias"
                 :key="r.id_departamento"
                 class="matriz-row"
-                @click="irABandejaConTexto(r.nombre)"
+                @click="irABandejaConAreaYEstado(r.id_departamento)"
               >
                 <td class="celda-wrap font-semibold text-ink">{{ r.nombre }}</td>
                 <td class="text-center">
                   <span
-                    class="cell-pill"
+                    class="cell-pill cell-pill--clickable"
                     :class="r.abiertos > 0 ? 'cell-pill--abierto' : 'cell-pill--zero'"
+                    :title="`Ver Abiertos de ${r.nombre}`"
+                    @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'Abierto')"
                   >
                     {{ r.abiertos }}
                   </span>
                 </td>
                 <td class="text-center">
                   <span
-                    class="cell-pill"
+                    class="cell-pill cell-pill--clickable"
                     :class="r.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'"
+                    :title="`Ver Asignados de ${r.nombre}`"
+                    @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'Asignado')"
                   >
                     {{ r.asignados }}
                   </span>
                 </td>
                 <td class="text-center">
                   <span
-                    class="cell-pill"
+                    class="cell-pill cell-pill--clickable"
                     :class="r.en_progreso > 0 ? 'cell-pill--progreso' : 'cell-pill--zero'"
+                    :title="`Ver En Progreso de ${r.nombre}`"
+                    @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'En Progreso')"
                   >
                     {{ r.en_progreso }}
                   </span>
                 </td>
                 <td class="text-center">
                   <span
-                    class="cell-pill"
+                    class="cell-pill cell-pill--clickable"
                     :class="r.en_espera > 0 ? 'cell-pill--espera' : 'cell-pill--zero'"
+                    :title="`Ver En Espera de ${r.nombre}`"
+                    @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'En Espera')"
                   >
                     {{ r.en_espera }}
                   </span>
                 </td>
                 <td class="text-center">
                   <span
-                    class="cell-pill"
+                    class="cell-pill cell-pill--clickable"
                     :class="r.por_verificar > 0 ? 'cell-pill--verificar' : 'cell-pill--zero'"
+                    :title="`Ver Por Verificar de ${r.nombre}`"
+                    @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'Resuelto - Por Verificar')"
                   >
                     {{ r.por_verificar }}
                   </span>
                 </td>
                 <td class="text-center">
                   <span
-                    class="cell-pill"
+                    class="cell-pill cell-pill--clickable"
                     :class="r.reabiertos > 0 ? 'cell-pill--reabierto' : 'cell-pill--zero'"
+                    :title="`Ver Reabiertos de ${r.nombre}`"
+                    @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'Reabierto')"
                   >
                     {{ r.reabiertos }}
                   </span>
                 </td>
                 <td class="text-center">
                   <span
-                    class="cell-pill"
+                    class="cell-pill cell-pill--clickable"
                     :class="r.cerrados > 0 ? 'cell-pill--cerrado' : 'cell-pill--zero'"
+                    :title="`Ver Cerrados de ${r.nombre}`"
+                    @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'Cerrado')"
                   >
                     {{ r.cerrados }}
                   </span>
                 </td>
                 <td class="text-center">
                   <span
-                    class="cell-pill"
+                    class="cell-pill cell-pill--clickable"
                     :class="r.no_resueltos > 0 ? 'cell-pill--no-resuelto' : 'cell-pill--zero'"
+                    :title="`Ver No Resueltos de ${r.nombre}`"
+                    @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'No Resuelto')"
                   >
                     {{ r.no_resueltos }}
                   </span>
                 </td>
                 <td class="text-center">
                   <span
-                    class="cell-pill"
+                    class="cell-pill cell-pill--clickable"
                     :class="r.cancelados > 0 ? 'cell-pill--cancelado' : 'cell-pill--zero'"
+                    :title="`Ver Cancelados de ${r.nombre}`"
+                    @click.stop="irABandejaConAreaYEstado(r.id_departamento, 'Cancelado')"
                   >
                     {{ r.cancelados }}
                   </span>
@@ -843,7 +985,7 @@
       <!-- VISTA 2: Suplencia SLA y Cierre Telefónico -->
       <div v-else-if="tabActiva === 'suplencia'" class="grid-two-cols">
         <div class="panel-card q-pa-md">
-          <div class="row items-center justify-between q-mb-sm no-wrap">
+          <div class="panel-subhead">
             <span class="section-heading section-heading--red">
               SUPLENCIA DE ASIGNACIÓN (SLA VENCIDO)
             </span>
@@ -861,7 +1003,7 @@
             No hay tickets abiertos pendientes de asignación en este momento.
           </div>
 
-          <div v-else class="q-gutter-y-sm">
+          <div v-else class="action-list">
             <div
               v-for="item in ticketsPorAsignar.slice(0, 6)"
               :key="item.ticket.id"
@@ -893,7 +1035,7 @@
         </div>
 
         <div class="panel-card q-pa-md">
-          <div class="row items-center justify-between q-mb-sm no-wrap">
+          <div class="panel-subhead">
             <span class="section-heading section-heading--green">
               LISTOS PARA VERIFICACIÓN Y CIERRE TELEFÓNICO
             </span>
@@ -906,7 +1048,7 @@
             No hay tickets en estado Resuelto - Por Verificar pendientes de llamada.
           </div>
 
-          <div v-else class="q-gutter-y-sm">
+          <div v-else class="action-list">
             <div
               v-for="t in ticketsPorVerificar.slice(0, 6)"
               :key="t.id"
@@ -1117,53 +1259,153 @@
           <span class="panel-card__title">
             COMPARATIVA DE TIEMPO EFECTIVO ENTRE TÉCNICOS PARES (POR SERVICIO Y ÁREA TI)
           </span>
-          <span class="panel-card__hint">Calculado desde reloj real en progreso</span>
+          <span class="panel-card__hint">
+            Calculado desde reloj real en progreso · Servicios con ≥ 2 técnicos pares
+          </span>
         </div>
 
-        <div v-if="!comparativaPares.length" class="q-pa-md">
+        <div v-if="!comparativaParesGrupos.length" class="q-pa-md">
           <div class="empty-row">
-            Aún no hay suficientes casos con tiempo efectivo registrado para comparar técnicos pares en este período.
+            Aún no hay servicios atendidos por 2 o más técnicos pares con tiempo efectivo registrado en este período.
           </div>
         </div>
 
-        <div v-else-if="$q.screen.lt.md" class="q-pa-sm q-gutter-y-sm">
-          <div v-for="row in comparativaPares" :key="row.clave" class="mobile-matriz-card">
-            <div class="font-semibold text-ink q-mb-xs">{{ row.catalogo_incidencia }}</div>
-            <div class="text-caption muted q-mb-xs">
-              {{ row.tecnico }} · {{ row.departamento }} ({{ row.casos }} {{ row.casos === 1 ? 'caso' : 'casos' }})
+        <div v-else-if="$q.screen.lt.md" class="q-pa-sm pares-mobile-list">
+          <div
+            v-for="grupo in comparativaParesGrupos"
+            :key="grupo.clave"
+            class="pares-mobile-card"
+          >
+            <div class="pares-mobile-card__head">
+              <div class="font-semibold text-ink celda-wrap">{{ grupo.catalogo_incidencia }}</div>
+              <div class="row items-center justify-between q-mt-xs text-caption muted tabular-nums">
+                <span>
+                  {{ grupo.departamento }} · {{ grupo.totalCasos }}
+                  {{ grupo.totalCasos === 1 ? 'caso' : 'casos' }}
+                </span>
+                <span>
+                  Prom. Área:
+                  <strong class="text-teal">{{ formatearMinutos(grupo.promAreaMin) }}</strong>
+                </span>
+              </div>
             </div>
-            <div class="row items-center justify-between text-caption tabular-nums">
-              <span>Téc.: <strong class="text-ink">{{ formatearMinutos(row.promTecnicoMin) }}</strong> · Área: <strong class="text-ink">{{ formatearMinutos(row.promAreaMin) }}</strong></span>
-              <span class="chip" :class="row.claseDesvio">{{ row.etiquetaDesvio }}</span>
+            <div
+              v-for="tec in grupo.tecnicos"
+              :key="tec.clave"
+              class="pares-mobile-card__row"
+            >
+              <div class="row items-center justify-between q-gutter-xs no-wrap">
+                <div class="min-w-0">
+                  <div class="pares-tech-name font-semibold text-ink ellipsis">
+                    <span class="pares-dot" :class="`pares-dot--${tec.claseDesvio}`" />
+                    <span class="ellipsis">{{ tec.tecnico }}</span>
+                  </div>
+                  <div class="text-caption muted tabular-nums q-mt-xs">
+                    {{ tec.casos }} {{ tec.casos === 1 ? 'caso' : 'casos' }} · Prom.
+                    <strong class="text-ink">{{ formatearMinutos(tec.promTecnicoMin) }}</strong>
+                  </div>
+                </div>
+                <span class="chip shrink-0" :class="tec.claseDesvio">{{ tec.etiquetaDesvio }}</span>
+              </div>
+              <div
+                class="pares-bar-track q-mt-sm"
+                :title="`Marca vertical = Prom. Área (${formatearMinutos(grupo.promAreaMin)})`"
+              >
+                <div
+                  class="pares-bar-fill"
+                  :class="`pares-bar-fill--${tec.claseDesvio}`"
+                  :style="{ width: `${tec.pctBarraAncho}%` }"
+                />
+                <div
+                  class="pares-bar-ref"
+                  :style="{ left: `${grupo.pctMarcaPromedio}%` }"
+                />
+              </div>
             </div>
           </div>
         </div>
 
         <div v-else class="table-fixed-wrap">
-          <table class="matriz-table">
+          <table class="matriz-table pares-table">
             <thead>
               <tr>
-                <th style="width: 28%">Servicio del Catálogo</th>
-                <th style="width: 18%">Sub-Gerencia TI</th>
-                <th style="width: 16%">Técnico</th>
-                <th style="width: 7%" class="text-center">Casos</th>
-                <th style="width: 10%" class="text-center">Prom. Téc.</th>
-                <th style="width: 10%" class="text-center">Prom. Área</th>
-                <th style="width: 11%" class="text-right">Desvío</th>
+                <th style="width: 40%">Servicio / Técnico Par</th>
+                <th style="width: 10%" class="text-center">Casos</th>
+                <th style="width: 14%" class="text-center">Prom. Téc.</th>
+                <th style="width: 18%">vs. Prom. Área</th>
+                <th style="width: 18%" class="text-right">Desvío</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in comparativaPares" :key="row.clave" class="matriz-row">
-                <td class="celda-wrap font-medium text-ink">{{ row.catalogo_incidencia }}</td>
-                <td class="celda-wrap muted">{{ row.departamento }}</td>
-                <td class="celda-wrap text-ink">{{ row.tecnico }}</td>
-                <td class="text-center tabular-nums">{{ row.casos }}</td>
-                <td class="text-center font-semibold text-ink tabular-nums">{{ formatearMinutos(row.promTecnicoMin) }}</td>
-                <td class="text-center muted tabular-nums">{{ formatearMinutos(row.promAreaMin) }}</td>
-                <td class="text-right">
-                  <span class="chip" :class="row.claseDesvio">{{ row.etiquetaDesvio }}</span>
-                </td>
-              </tr>
+              <template v-for="(grupo, gIdx) in comparativaParesGrupos" :key="grupo.clave">
+                <tr
+                  class="pares-group-row"
+                  :class="{ 'pares-group-row--sep': gIdx > 0 }"
+                >
+                  <td colspan="5">
+                    <div class="pares-group-head">
+                      <div class="pares-group-title min-w-0">
+                        <span class="font-semibold text-ink celda-wrap">
+                          {{ grupo.catalogo_incidencia }}
+                        </span>
+                        <span class="pares-area-tag">{{ grupo.departamento }}</span>
+                      </div>
+                      <div class="pares-group-meta tabular-nums shrink-0">
+                        <span>
+                          Total:
+                          <strong class="text-ink">{{ grupo.totalCasos }} casos</strong>
+                        </span>
+                        <span>
+                          Prom. Área:
+                          <strong class="text-teal">{{ formatearMinutos(grupo.promAreaMin) }}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                <tr
+                  v-for="(tec, tIdx) in grupo.tecnicos"
+                  :key="tec.clave"
+                  class="pares-tech-row"
+                  :class="{
+                    'pares-tech-row--last':
+                      gIdx === comparativaParesGrupos.length - 1 &&
+                      tIdx === grupo.tecnicos.length - 1,
+                  }"
+                >
+                  <td class="pares-tech-cell celda-wrap">
+                    <span class="pares-tech-name font-medium text-ink">
+                      <span class="pares-dot" :class="`pares-dot--${tec.claseDesvio}`" />
+                      <span>{{ tec.tecnico }}</span>
+                    </span>
+                  </td>
+                  <td class="text-center muted tabular-nums">{{ tec.casos }}</td>
+                  <td class="text-center font-semibold text-ink tabular-nums">
+                    {{ formatearMinutos(tec.promTecnicoMin) }}
+                  </td>
+                  <td>
+                    <div
+                      class="pares-bar-track"
+                      :title="`Marca vertical = Prom. Área (${formatearMinutos(grupo.promAreaMin)})`"
+                    >
+                      <div
+                        class="pares-bar-fill"
+                        :class="`pares-bar-fill--${tec.claseDesvio}`"
+                        :style="{ width: `${tec.pctBarraAncho}%` }"
+                      />
+                      <div
+                        class="pares-bar-ref"
+                        :style="{ left: `${grupo.pctMarcaPromedio}%` }"
+                      />
+                    </div>
+                  </td>
+                  <td class="text-right">
+                    <span class="chip tabular-nums" :class="tec.claseDesvio">
+                      {{ tec.etiquetaDesvio }}
+                    </span>
+                  </td>
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>
@@ -1239,16 +1481,26 @@ const RESUMEN_METRICAS_VACIO: MetricasResumenOperativo = {
   serie_diaria: [],
 };
 
-interface FilaComparativaPar {
+interface TecnicoComparativaPar {
   clave: string;
-  catalogo_incidencia: string;
-  departamento: string;
   tecnico: string;
   casos: number;
   promTecnicoMin: number;
-  promAreaMin: number;
+  diffPct: number;
+  pctBarraAncho: number;
   etiquetaDesvio: string;
   claseDesvio: 'ok' | 'info' | 'warn' | 'bad';
+}
+
+interface GrupoComparativaPares {
+  clave: string;
+  catalogo_incidencia: string;
+  departamento: string;
+  totalCasos: number;
+  promAreaMin: number;
+  pctMarcaPromedio: number;
+  maxDesvioPct: number;
+  tecnicos: TecnicoComparativaPar[];
 }
 
 interface TarjetaKpi {
@@ -1858,6 +2110,21 @@ const misTicketsActivosTecnico = computed<Ticket[]>(() =>
   tickets.value.filter((t) => ESTADOS_ACTIVOS_TECNICO.includes(t.estado)),
 );
 
+function pesoPrioridad(prioridad: string): number {
+  const p = prioridad.trim().toLowerCase();
+  if (p.includes('crít') || p.includes('crit')) return 4;
+  if (p.includes('alta')) return 3;
+  if (p.includes('media')) return 2;
+  if (p.includes('baja')) return 1;
+  return 0;
+}
+
+const ORDEN_ESTADO_PLANTILLA: Record<ItemPlantillaTecnico['estadoOperativo'], number> = {
+  EN_PROGRESO: 0,
+  EN_COLA: 1,
+  DISPONIBLE: 2,
+};
+
 const ticketsPorAsignar = computed(() => {
   const ahora = Date.now();
   return tickets.value
@@ -1872,12 +2139,20 @@ const ticketsPorAsignar = computed(() => {
     })
     .sort(
       (a, b) =>
-        Number(b.vencido) - Number(a.vencido) || b.minutosTranscurridos - a.minutosTranscurridos,
+        Number(b.vencido) - Number(a.vencido) ||
+        pesoPrioridad(b.ticket.prioridad) - pesoPrioridad(a.ticket.prioridad) ||
+        b.minutosTranscurridos - a.minutosTranscurridos,
     );
 });
 
 const ticketsPorVerificar = computed(() =>
-  tickets.value.filter((t) => t.estado === 'Resuelto - Por Verificar'),
+  tickets.value
+    .filter((t) => t.estado === 'Resuelto - Por Verificar')
+    .sort((a, b) => {
+      const ta = new Date(a.fecha_resolucion ?? a.fecha_creacion).getTime();
+      const tb = new Date(b.fecha_resolucion ?? b.fecha_creacion).getTime();
+      return ta - tb;
+    }),
 );
 
 const ticketsEnEspera = computed(() =>
@@ -1991,8 +2266,9 @@ const resumenPlantilla = computed<ItemPlantillaTecnico[]>(() => {
     })
     .sort(
       (a, b) =>
+        ORDEN_ESTADO_PLANTILLA[a.estadoOperativo] - ORDEN_ESTADO_PLANTILLA[b.estadoOperativo] ||
         b.activosTotal + b.apoyosActivos - (a.activosTotal + a.apoyosActivos) ||
-        a.nombre_completo.localeCompare(b.nombre_completo),
+        a.nombre_completo.localeCompare(b.nombre_completo, 'es'),
     );
 });
 
@@ -2016,8 +2292,10 @@ const rankingDepartamentosSolicitantes = computed(() => {
     .slice(0, 5);
 });
 
-// 🛡️ [FASE 3.6 - DASHBOARD] Comparativa de tiempo efectivo real entre técnicos pares por servicio del catálogo
-const comparativaPares = computed<FilaComparativaPar[]>(() => {
+// 🛡️ [FASE 3.6 - DASHBOARD] Comparativa de tiempo efectivo real entre técnicos pares agrupada por Servicio y Área TI
+// Incluye únicamente servicios atendidos por >= 2 técnicos distintos, ordenando grupos por mayor brecha de desvío
+// y técnicos contiguos dentro de cada servicio del mayor desvío al más ágil.
+const comparativaParesGrupos = computed<GrupoComparativaPares[]>(() => {
   const evaluables = ticketsMetricas.value.filter(
     (m) =>
       m.estado !== 'Cancelado' &&
@@ -2027,51 +2305,64 @@ const comparativaPares = computed<FilaComparativaPar[]>(() => {
   );
   if (!evaluables.length) return [];
 
-  const areaServicio = new Map<string, { suma: number; count: number }>();
-  const tecServicio = new Map<
+  const gruposMap = new Map<
     string,
     {
       catalogo_incidencia: string;
       departamento: string;
-      tecnico: string;
-      suma: number;
-      count: number;
-      claveArea: string;
+      sumaArea: number;
+      countArea: number;
+      tecnicos: Map<number, { tecnico: string; suma: number; count: number }>;
     }
   >();
 
   for (const m of evaluables) {
-    const claveArea = `${m.id_departamento}__${m.id_catalogo}`;
+    const claveGrupo = `${m.id_departamento}__${m.id_catalogo}`;
     const ef = Number(m.tiempo_efectivo_minutos);
-    const prevArea = areaServicio.get(claveArea) ?? { suma: 0, count: 0 };
-    areaServicio.set(claveArea, { suma: prevArea.suma + ef, count: prevArea.count + 1 });
 
-    const claveTec = `${claveArea}__${m.id_tecnico}`;
-    const prevTec = tecServicio.get(claveTec);
+    let grupo = gruposMap.get(claveGrupo);
+    if (!grupo) {
+      grupo = {
+        catalogo_incidencia: m.catalogo_incidencia,
+        departamento: m.departamento,
+        sumaArea: 0,
+        countArea: 0,
+        tecnicos: new Map(),
+      };
+      gruposMap.set(claveGrupo, grupo);
+    }
+
+    grupo.sumaArea += ef;
+    grupo.countArea += 1;
+
+    const idTec = Number(m.id_tecnico);
+    const prevTec = grupo.tecnicos.get(idTec);
     if (prevTec) {
       prevTec.suma += ef;
       prevTec.count += 1;
     } else {
-      tecServicio.set(claveTec, {
-        catalogo_incidencia: m.catalogo_incidencia,
-        departamento: m.departamento,
+      grupo.tecnicos.set(idTec, {
         tecnico: m.tecnico ?? 'Técnico',
         suma: ef,
         count: 1,
-        claveArea,
       });
     }
   }
 
-  return Array.from(tecServicio.entries())
-    .map(([clave, it]) => {
-      const area = areaServicio.get(it.claveArea);
+  const resultado: GrupoComparativaPares[] = [];
+
+  for (const [claveGrupo, grupo] of gruposMap.entries()) {
+    // Exigir al menos 2 técnicos distintos para que exista una comparativa real entre pares
+    if (grupo.tecnicos.size < 2) continue;
+
+    const promAreaMin = Math.round(grupo.sumaArea / grupo.countArea);
+
+    const tecnicosRaw = Array.from(grupo.tecnicos.entries()).map(([idTec, it]) => {
       const promTecnicoMin = Math.round(it.suma / it.count);
-      const promAreaMin = area && area.count > 0 ? Math.round(area.suma / area.count) : promTecnicoMin;
       const diffPct =
         promAreaMin > 0 ? Math.round(((promTecnicoMin - promAreaMin) / promAreaMin) * 100) : 0;
 
-      let claseDesvio: FilaComparativaPar['claseDesvio'] = 'info';
+      let claseDesvio: TecnicoComparativaPar['claseDesvio'] = 'info';
       let etiquetaDesvio = 'En rango';
       if (diffPct <= -15) {
         claseDesvio = 'ok';
@@ -2085,19 +2376,53 @@ const comparativaPares = computed<FilaComparativaPar[]>(() => {
       }
 
       return {
-        clave,
-        catalogo_incidencia: it.catalogo_incidencia,
-        departamento: it.departamento,
+        clave: `${claveGrupo}__${idTec}`,
         tecnico: it.tecnico,
         casos: it.count,
         promTecnicoMin,
-        promAreaMin,
+        diffPct,
         etiquetaDesvio,
         claseDesvio,
       };
-    })
-    .sort((a, b) => b.promTecnicoMin - b.promAreaMin || b.casos - a.casos)
-    .slice(0, 20);
+    });
+
+    const maxMinGrupo = Math.max(...tecnicosRaw.map((t) => t.promTecnicoMin), promAreaMin, 1);
+
+    const tecnicos: TecnicoComparativaPar[] = tecnicosRaw
+      .map((t) => ({
+        ...t,
+        pctBarraAncho: Math.max(8, Math.round((t.promTecnicoMin / maxMinGrupo) * 100)),
+      }))
+      .sort(
+        (a, b) =>
+          b.diffPct - a.diffPct ||
+          b.promTecnicoMin - a.promTecnicoMin ||
+          b.casos - a.casos ||
+          a.tecnico.localeCompare(b.tecnico, 'es'),
+      );
+
+    const maxDesvioPct = Math.max(...tecnicos.map((t) => t.diffPct));
+    const pctMarcaPromedio = Math.max(4, Math.min(96, Math.round((promAreaMin / maxMinGrupo) * 100)));
+
+    resultado.push({
+      clave: claveGrupo,
+      catalogo_incidencia: grupo.catalogo_incidencia,
+      departamento: grupo.departamento,
+      totalCasos: grupo.countArea,
+      promAreaMin,
+      pctMarcaPromedio,
+      maxDesvioPct,
+      tecnicos,
+    });
+  }
+
+  return resultado.sort(
+    (a, b) =>
+      b.maxDesvioPct - a.maxDesvioPct ||
+      b.totalCasos - a.totalCasos ||
+      a.departamento.localeCompare(b.departamento, 'es') ||
+      a.catalogo_incidencia.localeCompare(b.catalogo_incidencia, 'es'),
+  );
 });
 
 function colorBarraDemanda(idx: number): string {
@@ -2150,6 +2475,17 @@ function irABandejaConEstado(estado?: EstadoTicket): void {
     path: rutaBandejaRol.value,
     query: {
       ...queryMesSeleccionado(),
+      ...(estado ? { estado } : {}),
+    },
+  });
+}
+
+function irABandejaConAreaYEstado(idDepartamento: number, estado?: EstadoTicket): void {
+  void router.push({
+    path: rutaBandejaRol.value,
+    query: {
+      ...queryMesSeleccionado(),
+      departamento: String(idDepartamento),
       ...(estado ? { estado } : {}),
     },
   });
@@ -2500,6 +2836,181 @@ onMounted(() => {
   padding: 10px 12px;
 }
 
+// 🛡️ [UI COMPARATIVA PARES] Tabla agrupada por Servicio con mini-barra de referencia (100% variables de app.scss)
+.pares-table {
+  th:first-child,
+  td:first-child {
+    padding-left: 16px;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 16px;
+  }
+}
+
+.pares-group-row {
+  td {
+    background: var(--surface-subtle);
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  &--sep td {
+    border-top: 1px solid var(--border-strong);
+  }
+}
+
+.pares-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.pares-group-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pares-area-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pares-group-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.pares-tech-row {
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background-color var(--transition-ui);
+
+  &:hover {
+    background: var(--surface-hover);
+  }
+
+  &--last {
+    border-bottom: none;
+  }
+}
+
+.pares-tech-cell {
+  padding-left: 28px !important;
+}
+
+.pares-tech-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.pares-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+
+  &--ok {
+    background: var(--success);
+  }
+
+  &--warn {
+    background: var(--warning);
+  }
+
+  &--bad {
+    background: var(--danger);
+  }
+
+  &--info {
+    background: var(--info);
+  }
+}
+
+.pares-bar-track {
+  position: relative;
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+}
+
+.pares-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  opacity: 0.88;
+
+  &--ok {
+    background: var(--success);
+  }
+
+  &--warn {
+    background: var(--warning);
+  }
+
+  &--bad {
+    background: var(--danger);
+  }
+
+  &--info {
+    background: var(--info);
+  }
+}
+
+.pares-bar-ref {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--text-muted);
+}
+
+.pares-mobile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pares-mobile-card {
+  background: var(--surface-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+
+  &__head {
+    padding: 10px 12px;
+    background: var(--surface-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  &__row {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-subtle);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+}
+
 .matriz-row {
   border-bottom: 1px solid var(--border-subtle);
   cursor: pointer;
@@ -2576,6 +3087,18 @@ onMounted(() => {
     color: var(--text-muted);
     font-weight: 500;
   }
+
+  &--clickable {
+    cursor: pointer;
+    transition:
+      transform var(--transition-ui),
+      filter var(--transition-ui);
+
+    &:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+  }
 }
 
 .grid-two-cols {
@@ -2586,6 +3109,20 @@ onMounted(() => {
   @media (min-width: 768px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.panel-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .section-heading {

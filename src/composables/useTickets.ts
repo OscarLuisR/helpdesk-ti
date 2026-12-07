@@ -2,7 +2,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import type { EstadoTicket, Prioridad, Ticket } from '@/models/types';
 import { useAuthStore } from '@/stores/authStore';
 import { useTicketStore } from '@/stores/ticketStore';
-import { useDepartmentsStore } from '@/stores/useDepartmentsStore';
+import { esDepartamentoTI, useDepartmentsStore } from '@/stores/useDepartmentsStore';
 import { ordenarPorTexto } from '@/utils/ordenarOpciones';
 
 // 🛡️ [FASE 2.3 / 3.6 - TICKETS] Composable de bandeja con selector mensual SQL, Sub-Gerencia TI y Técnico
@@ -182,18 +182,33 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
   );
 
   // 🛡️ [FASE 3 - UI COMBOS] Opciones dinámicas ordenadas A-Z preservando las opciones centinela arriba
-  const opcionesDepartamentosTi = computed<OpcionFiltroSelect<ValorFiltroDepartamento>[]>(() => [
-    { valor: FILTRO_DEPTO_TODAS, etiqueta: 'Todas las Sub-Gerencias TI' },
-    ...ordenarPorTexto(
-      departmentsStore.departments
-        .filter((d) => d.is_activo && normalizarTexto(d.tipo_departamento) === 'SUB-GERENCIA TI')
-        .map((d) => ({
+  const opcionesDepartamentosTi = computed<OpcionFiltroSelect<ValorFiltroDepartamento>[]>(() => {
+    const subGerencias = departmentsStore.departments.filter(
+      (d) => d.is_activo && normalizarTexto(d.tipo_departamento) === 'SUB-GERENCIA TI',
+    );
+    const idsIncluidos = new Set(subGerencias.map((d) => d.id));
+
+    // Si se navegó desde la Matriz por Gerencia TI seleccionando otra área TI activa (ej. Gerencia TI),
+    // se incluye para que el combo muestre su etiqueta real en lugar del ID numérico.
+    const extras =
+      idDepartamentoFiltro.value !== FILTRO_DEPTO_TODAS &&
+      !idsIncluidos.has(idDepartamentoFiltro.value)
+        ? departmentsStore.departments.filter(
+            (d) => d.id === idDepartamentoFiltro.value && esDepartamentoTI(d),
+          )
+        : [];
+
+    return [
+      { valor: FILTRO_DEPTO_TODAS, etiqueta: 'Todas las Sub-Gerencias TI' },
+      ...ordenarPorTexto(
+        [...subGerencias, ...extras].map((d) => ({
           valor: d.id,
           etiqueta: d.nombre,
         })),
-      (op) => op.etiqueta,
-    ),
-  ]);
+        (op) => op.etiqueta,
+      ),
+    ];
+  });
 
   const opcionesTecnicosFiltro = computed<OpcionFiltroSelect<ValorFiltroTecnico>[]>(() => {
     const idDeptoSeleccionado = mostrarFiltroDepartamento.value

@@ -338,6 +338,7 @@ import TicketDetalleDialog from '@/components/tickets/TicketDetalleDialog.vue';
 import TicketsToolbar from '@/components/tickets/TicketsToolbar.vue';
 import {
   ESTADO_CLASS,
+  FILTRO_DEPTO_TODAS,
   avatarSolicitanteStyle,
   inicialesSolicitante,
   useTickets,
@@ -445,16 +446,17 @@ function abrirDetalle(
   dialogoAbierto.value = true;
 }
 
-// 🛡️ [FIX REACTIVIDAD / FASE 3.6] Consume query params de filtro (`estado`, `busqueda`, `anio`, `mes`)
-// separados del deep-link por `folio` para sincronizar el mes elegido en Dashboard sin bucles reactivos.
+// 🛡️ [FIX REACTIVIDAD / FASE 3.6] Consume query params de filtro (`departamento`, `estado`, `busqueda`, `anio`, `mes`)
+// separados del deep-link por `folio` para sincronizar área, estado y mes elegidos en Dashboard sin bucles reactivos.
 watch(
   [
+    () => route.query.departamento,
     () => route.query.estado,
     () => route.query.busqueda,
     () => route.query.anio,
     () => route.query.mes,
   ],
-  ([estadoParam, busquedaParam, anioParam, mesParam]) => {
+  ([deptoParam, estadoParam, busquedaParam, anioParam, mesParam]) => {
     let consumioQuery = false;
 
     if (typeof anioParam === 'string' && typeof mesParam === 'string') {
@@ -473,13 +475,32 @@ watch(
       }
     }
 
-    if (typeof estadoParam === 'string' && estadoParam.trim()) {
+    const tieneDepto = typeof deptoParam === 'string' && deptoParam.trim() !== '';
+    const tieneEstado = typeof estadoParam === 'string' && estadoParam.trim() !== '';
+
+    if (tieneDepto) {
+      const idDepto = Number(deptoParam);
+      if (Number.isInteger(idDepto) && idDepto > 0 && mostrarFiltroDepartamento.value) {
+        idDepartamentoFiltro.value = idDepto;
+        busqueda.value = '';
+      }
+      if (!tieneEstado) {
+        estadosFiltro.value = [];
+      }
+      consumioQuery = true;
+    }
+
+    if (tieneEstado) {
       const est = estadoParam.trim() as EstadoTicket;
       if (estadosDisponibles.includes(est)) {
         estadosFiltro.value = [est];
+        if (!tieneDepto) {
+          idDepartamentoFiltro.value = FILTRO_DEPTO_TODAS;
+          busqueda.value = '';
+        }
       }
       consumioQuery = true;
-    } else if (typeof busquedaParam === 'string' && busquedaParam.trim()) {
+    } else if (!tieneDepto && typeof busquedaParam === 'string' && busquedaParam.trim()) {
       busqueda.value = busquedaParam.trim();
       estadosFiltro.value = [];
       consumioQuery = true;
