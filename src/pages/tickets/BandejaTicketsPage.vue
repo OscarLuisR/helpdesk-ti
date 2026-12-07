@@ -339,6 +339,7 @@ import TicketsToolbar from '@/components/tickets/TicketsToolbar.vue';
 import {
   ESTADO_CLASS,
   FILTRO_DEPTO_TODAS,
+  FILTRO_TECNICO_TODOS,
   avatarSolicitanteStyle,
   inicialesSolicitante,
   useTickets,
@@ -446,17 +447,18 @@ function abrirDetalle(
   dialogoAbierto.value = true;
 }
 
-// 🛡️ [FIX REACTIVIDAD / FASE 3.6] Consume query params de filtro (`departamento`, `estado`, `busqueda`, `anio`, `mes`)
-// separados del deep-link por `folio` para sincronizar área, estado y mes elegidos en Dashboard sin bucles reactivos.
+// 🛡️ [FIX REACTIVIDAD / FASE 3.6] Consume query params de filtro (`departamento`, `tecnico`, `estado`, `busqueda`, `anio`, `mes`)
+// separados del deep-link por `folio` para sincronizar área, técnico, estado y mes elegidos en Dashboard sin bucles reactivos.
 watch(
   [
     () => route.query.departamento,
+    () => route.query.tecnico,
     () => route.query.estado,
     () => route.query.busqueda,
     () => route.query.anio,
     () => route.query.mes,
   ],
-  ([deptoParam, estadoParam, busquedaParam, anioParam, mesParam]) => {
+  ([deptoParam, tecnicoParam, estadoParam, busquedaParam, anioParam, mesParam]) => {
     let consumioQuery = false;
 
     if (typeof anioParam === 'string' && typeof mesParam === 'string') {
@@ -476,13 +478,33 @@ watch(
     }
 
     const tieneDepto = typeof deptoParam === 'string' && deptoParam.trim() !== '';
+    const tieneTecnico = typeof tecnicoParam === 'string' && tecnicoParam.trim() !== '';
     const tieneEstado = typeof estadoParam === 'string' && estadoParam.trim() !== '';
+    const tieneBusqueda = typeof busquedaParam === 'string' && busquedaParam.trim() !== '';
 
     if (tieneDepto) {
       const idDepto = Number(deptoParam);
       if (Number.isInteger(idDepto) && idDepto > 0 && mostrarFiltroDepartamento.value) {
         idDepartamentoFiltro.value = idDepto;
         busqueda.value = '';
+      }
+      if (!tieneTecnico) {
+        idTecnicoFiltro.value = FILTRO_TECNICO_TODOS;
+      }
+      if (!tieneEstado) {
+        estadosFiltro.value = [];
+      }
+      consumioQuery = true;
+    }
+
+    if (tieneTecnico) {
+      const idTec = Number(tecnicoParam);
+      if (Number.isInteger(idTec) && idTec > 0 && mostrarFiltroTecnico.value) {
+        idTecnicoFiltro.value = idTec;
+        busqueda.value = '';
+      }
+      if (!tieneDepto) {
+        idDepartamentoFiltro.value = FILTRO_DEPTO_TODAS;
       }
       if (!tieneEstado) {
         estadosFiltro.value = [];
@@ -496,11 +518,14 @@ watch(
         estadosFiltro.value = [est];
         if (!tieneDepto) {
           idDepartamentoFiltro.value = FILTRO_DEPTO_TODAS;
-          busqueda.value = '';
         }
+        if (!tieneTecnico) {
+          idTecnicoFiltro.value = FILTRO_TECNICO_TODOS;
+        }
+        busqueda.value = !tieneDepto && !tieneTecnico && tieneBusqueda ? busquedaParam.trim() : '';
       }
       consumioQuery = true;
-    } else if (!tieneDepto && typeof busquedaParam === 'string' && busquedaParam.trim()) {
+    } else if (!tieneDepto && !tieneTecnico && tieneBusqueda) {
       busqueda.value = busquedaParam.trim();
       estadosFiltro.value = [];
       consumioQuery = true;

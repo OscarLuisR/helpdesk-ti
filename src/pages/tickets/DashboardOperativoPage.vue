@@ -163,12 +163,36 @@
                 <strong class="text-ink tabular-nums">Total: {{ p.total }}</strong>
               </div>
               <div class="row q-gutter-xs text-caption tabular-nums">
-                <span class="cell-pill" :class="p.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'">Asig: {{ p.asignados }}</span>
-                <span class="cell-pill" :class="p.en_progreso > 0 ? 'cell-pill--progreso' : 'cell-pill--zero'">Prog: {{ p.en_progreso }}</span>
-                <span class="cell-pill" :class="p.en_espera > 0 ? 'cell-pill--espera' : 'cell-pill--zero'">Esp: {{ p.en_espera }}</span>
-                <span class="cell-pill" :class="p.por_verificar > 0 ? 'cell-pill--verificar' : 'cell-pill--zero'">Verif: {{ p.por_verificar }}</span>
-                <span class="cell-pill" :class="p.reabiertos > 0 ? 'cell-pill--reabierto' : 'cell-pill--zero'">Reab: {{ p.reabiertos }}</span>
-                <span class="cell-pill" :class="p.cerrados > 0 ? 'cell-pill--cerrado' : 'cell-pill--zero'">Cerr: {{ p.cerrados }}</span>
+                <span
+                  class="cell-pill cell-pill--clickable"
+                  :class="p.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'"
+                  @click.stop="irABandejaConTexto(p.prioridad, 'Asignado')"
+                >Asig: {{ p.asignados }}</span>
+                <span
+                  class="cell-pill cell-pill--clickable"
+                  :class="p.en_progreso > 0 ? 'cell-pill--progreso' : 'cell-pill--zero'"
+                  @click.stop="irABandejaConTexto(p.prioridad, 'En Progreso')"
+                >Prog: {{ p.en_progreso }}</span>
+                <span
+                  class="cell-pill cell-pill--clickable"
+                  :class="p.en_espera > 0 ? 'cell-pill--espera' : 'cell-pill--zero'"
+                  @click.stop="irABandejaConTexto(p.prioridad, 'En Espera')"
+                >Esp: {{ p.en_espera }}</span>
+                <span
+                  class="cell-pill cell-pill--clickable"
+                  :class="p.por_verificar > 0 ? 'cell-pill--verificar' : 'cell-pill--zero'"
+                  @click.stop="irABandejaConTexto(p.prioridad, 'Resuelto - Por Verificar')"
+                >Verif: {{ p.por_verificar }}</span>
+                <span
+                  class="cell-pill cell-pill--clickable"
+                  :class="p.reabiertos > 0 ? 'cell-pill--reabierto' : 'cell-pill--zero'"
+                  @click.stop="irABandejaConTexto(p.prioridad, 'Reabierto')"
+                >Reab: {{ p.reabiertos }}</span>
+                <span
+                  class="cell-pill cell-pill--clickable"
+                  :class="p.cerrados > 0 ? 'cell-pill--cerrado' : 'cell-pill--zero'"
+                  @click.stop="irABandejaConTexto(p.prioridad, 'Cerrado')"
+                >Cerr: {{ p.cerrados }}</span>
               </div>
             </div>
           </div>
@@ -199,37 +223,72 @@
                     <PrioridadBadge :prioridad="p.prioridad" compacto />
                   </td>
                   <td class="text-center">
-                    <span class="cell-pill" :class="p.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'">
+                    <span
+                      class="cell-pill cell-pill--clickable"
+                      :class="p.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'"
+                      :title="`Ver Asignados con prioridad ${p.prioridad}`"
+                      @click.stop="irABandejaConTexto(p.prioridad, 'Asignado')"
+                    >
                       {{ p.asignados }}
                     </span>
                   </td>
                   <td class="text-center">
-                    <span class="cell-pill" :class="p.en_progreso > 0 ? 'cell-pill--progreso' : 'cell-pill--zero'">
+                    <span
+                      class="cell-pill cell-pill--clickable"
+                      :class="p.en_progreso > 0 ? 'cell-pill--progreso' : 'cell-pill--zero'"
+                      :title="`Ver En Progreso con prioridad ${p.prioridad}`"
+                      @click.stop="irABandejaConTexto(p.prioridad, 'En Progreso')"
+                    >
                       {{ p.en_progreso }}
                     </span>
                   </td>
                   <td class="text-center">
-                    <span class="cell-pill" :class="p.en_espera > 0 ? 'cell-pill--espera' : 'cell-pill--zero'">
+                    <span
+                      class="cell-pill cell-pill--clickable"
+                      :class="p.en_espera > 0 ? 'cell-pill--espera' : 'cell-pill--zero'"
+                      :title="`Ver En Espera con prioridad ${p.prioridad}`"
+                      @click.stop="irABandejaConTexto(p.prioridad, 'En Espera')"
+                    >
                       {{ p.en_espera }}
                     </span>
                   </td>
                   <td class="text-center">
-                    <span class="cell-pill" :class="p.por_verificar > 0 ? 'cell-pill--verificar' : 'cell-pill--zero'">
+                    <span
+                      class="cell-pill cell-pill--clickable"
+                      :class="p.por_verificar > 0 ? 'cell-pill--verificar' : 'cell-pill--zero'"
+                      :title="`Ver Por Verificar con prioridad ${p.prioridad}`"
+                      @click.stop="irABandejaConTexto(p.prioridad, 'Resuelto - Por Verificar')"
+                    >
                       {{ p.por_verificar }}
                     </span>
                   </td>
                   <td class="text-center">
-                    <span class="cell-pill" :class="p.reabiertos > 0 ? 'cell-pill--reabierto' : 'cell-pill--zero'">
+                    <span
+                      class="cell-pill cell-pill--clickable"
+                      :class="p.reabiertos > 0 ? 'cell-pill--reabierto' : 'cell-pill--zero'"
+                      :title="`Ver Reabiertos con prioridad ${p.prioridad}`"
+                      @click.stop="irABandejaConTexto(p.prioridad, 'Reabierto')"
+                    >
                       {{ p.reabiertos }}
                     </span>
                   </td>
                   <td class="text-center">
-                    <span class="cell-pill" :class="p.cerrados > 0 ? 'cell-pill--cerrado' : 'cell-pill--zero'">
+                    <span
+                      class="cell-pill cell-pill--clickable"
+                      :class="p.cerrados > 0 ? 'cell-pill--cerrado' : 'cell-pill--zero'"
+                      :title="`Ver Cerrados con prioridad ${p.prioridad}`"
+                      @click.stop="irABandejaConTexto(p.prioridad, 'Cerrado')"
+                    >
                       {{ p.cerrados }}
                     </span>
                   </td>
                   <td class="text-center">
-                    <span class="cell-pill" :class="p.no_resueltos > 0 ? 'cell-pill--no-resuelto' : 'cell-pill--zero'">
+                    <span
+                      class="cell-pill cell-pill--clickable"
+                      :class="p.no_resueltos > 0 ? 'cell-pill--no-resuelto' : 'cell-pill--zero'"
+                      :title="`Ver No Resueltos con prioridad ${p.prioridad}`"
+                      @click.stop="irABandejaConTexto(p.prioridad, 'No Resuelto')"
+                    >
                       {{ p.no_resueltos }}
                     </span>
                   </td>
@@ -354,7 +413,7 @@
           <span class="panel-card__title">
             DISTRIBUCIÓN DE TICKETS POR TÉCNICO DE MI SUB-GERENCIA
           </span>
-          <span class="panel-card__hint">Clic en un técnico filtra la bandeja de área</span>
+          <span class="panel-card__hint">Clic en un técnico o indicador filtra la bandeja de área</span>
         </div>
 
         <div v-if="$q.screen.lt.md" class="q-pa-sm q-gutter-y-sm">
@@ -362,7 +421,7 @@
             v-for="t in resumenPlantilla"
             :key="t.id"
             class="mobile-matriz-card cursor-pointer"
-            @click="irABandejaConTexto(t.nombre_completo)"
+            @click="irABandejaConTecnicoYEstado(t.id)"
           >
             <div class="row items-start justify-between q-gutter-xs q-mb-xs">
               <div class="font-semibold text-ink">{{ t.nombre_completo }}</div>
@@ -404,12 +463,36 @@
               {{ formatearMinutos(t.minutosEfectivosApoyo) }})
             </div>
             <div class="row q-gutter-xs text-caption tabular-nums">
-              <span class="cell-pill" :class="t.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'">Asig: {{ t.asignados }}</span>
-              <span class="cell-pill" :class="t.enProgreso > 0 ? 'cell-pill--progreso' : 'cell-pill--zero'">Prog: {{ t.enProgreso }}</span>
-              <span class="cell-pill" :class="t.enEspera > 0 ? 'cell-pill--espera' : 'cell-pill--zero'">Esp: {{ t.enEspera }}</span>
-              <span class="cell-pill" :class="t.porVerificar > 0 ? 'cell-pill--verificar' : 'cell-pill--zero'">Verif: {{ t.porVerificar }}</span>
-              <span class="cell-pill" :class="t.reabiertos > 0 ? 'cell-pill--reabierto' : 'cell-pill--zero'">Reab: {{ t.reabiertos }}</span>
-              <span class="cell-pill" :class="t.cerradosSolo > 0 ? 'cell-pill--cerrado' : 'cell-pill--zero'">Cerr: {{ t.cerradosSolo }}</span>
+              <span
+                class="cell-pill cell-pill--clickable"
+                :class="t.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'"
+                @click.stop="irABandejaConTecnicoYEstado(t.id, 'Asignado')"
+              >Asig: {{ t.asignados }}</span>
+              <span
+                class="cell-pill cell-pill--clickable"
+                :class="t.enProgreso > 0 ? 'cell-pill--progreso' : 'cell-pill--zero'"
+                @click.stop="irABandejaConTecnicoYEstado(t.id, 'En Progreso')"
+              >Prog: {{ t.enProgreso }}</span>
+              <span
+                class="cell-pill cell-pill--clickable"
+                :class="t.enEspera > 0 ? 'cell-pill--espera' : 'cell-pill--zero'"
+                @click.stop="irABandejaConTecnicoYEstado(t.id, 'En Espera')"
+              >Esp: {{ t.enEspera }}</span>
+              <span
+                class="cell-pill cell-pill--clickable"
+                :class="t.porVerificar > 0 ? 'cell-pill--verificar' : 'cell-pill--zero'"
+                @click.stop="irABandejaConTecnicoYEstado(t.id, 'Resuelto - Por Verificar')"
+              >Verif: {{ t.porVerificar }}</span>
+              <span
+                class="cell-pill cell-pill--clickable"
+                :class="t.reabiertos > 0 ? 'cell-pill--reabierto' : 'cell-pill--zero'"
+                @click.stop="irABandejaConTecnicoYEstado(t.id, 'Reabierto')"
+              >Reab: {{ t.reabiertos }}</span>
+              <span
+                class="cell-pill cell-pill--clickable"
+                :class="t.cerradosSolo > 0 ? 'cell-pill--cerrado' : 'cell-pill--zero'"
+                @click.stop="irABandejaConTecnicoYEstado(t.id, 'Cerrado')"
+              >Cerr: {{ t.cerradosSolo }}</span>
             </div>
           </div>
         </div>
@@ -433,7 +516,7 @@
                 v-for="t in resumenPlantilla"
                 :key="t.id"
                 class="matriz-row"
-                @click="irABandejaConTexto(t.nombre_completo)"
+                @click="irABandejaConTecnicoYEstado(t.id)"
               >
                 <td class="celda-wrap">
                   <div class="font-semibold text-ink">{{ t.nombre_completo }}</div>
@@ -456,32 +539,62 @@
                   </div>
                 </td>
                 <td class="text-center">
-                  <span class="cell-pill" :class="t.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'">
+                  <span
+                    class="cell-pill cell-pill--clickable"
+                    :class="t.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'"
+                    :title="`Ver Asignados de ${t.nombre_completo}`"
+                    @click.stop="irABandejaConTecnicoYEstado(t.id, 'Asignado')"
+                  >
                     {{ t.asignados }}
                   </span>
                 </td>
                 <td class="text-center">
-                  <span class="cell-pill" :class="t.enProgreso > 0 ? 'cell-pill--progreso' : 'cell-pill--zero'">
+                  <span
+                    class="cell-pill cell-pill--clickable"
+                    :class="t.enProgreso > 0 ? 'cell-pill--progreso' : 'cell-pill--zero'"
+                    :title="`Ver En Progreso de ${t.nombre_completo}`"
+                    @click.stop="irABandejaConTecnicoYEstado(t.id, 'En Progreso')"
+                  >
                     {{ t.enProgreso }}
                   </span>
                 </td>
                 <td class="text-center">
-                  <span class="cell-pill" :class="t.enEspera > 0 ? 'cell-pill--espera' : 'cell-pill--zero'">
+                  <span
+                    class="cell-pill cell-pill--clickable"
+                    :class="t.enEspera > 0 ? 'cell-pill--espera' : 'cell-pill--zero'"
+                    :title="`Ver En Espera de ${t.nombre_completo}`"
+                    @click.stop="irABandejaConTecnicoYEstado(t.id, 'En Espera')"
+                  >
                     {{ t.enEspera }}
                   </span>
                 </td>
                 <td class="text-center">
-                  <span class="cell-pill" :class="t.porVerificar > 0 ? 'cell-pill--verificar' : 'cell-pill--zero'">
+                  <span
+                    class="cell-pill cell-pill--clickable"
+                    :class="t.porVerificar > 0 ? 'cell-pill--verificar' : 'cell-pill--zero'"
+                    :title="`Ver Por Verificar de ${t.nombre_completo}`"
+                    @click.stop="irABandejaConTecnicoYEstado(t.id, 'Resuelto - Por Verificar')"
+                  >
                     {{ t.porVerificar }}
                   </span>
                 </td>
                 <td class="text-center">
-                  <span class="cell-pill" :class="t.reabiertos > 0 ? 'cell-pill--reabierto' : 'cell-pill--zero'">
+                  <span
+                    class="cell-pill cell-pill--clickable"
+                    :class="t.reabiertos > 0 ? 'cell-pill--reabierto' : 'cell-pill--zero'"
+                    :title="`Ver Reabiertos de ${t.nombre_completo}`"
+                    @click.stop="irABandejaConTecnicoYEstado(t.id, 'Reabierto')"
+                  >
                     {{ t.reabiertos }}
                   </span>
                 </td>
                 <td class="text-center">
-                  <span class="cell-pill" :class="t.cerradosSolo > 0 ? 'cell-pill--cerrado' : 'cell-pill--zero'">
+                  <span
+                    class="cell-pill cell-pill--clickable"
+                    :class="t.cerradosSolo > 0 ? 'cell-pill--cerrado' : 'cell-pill--zero'"
+                    :title="`Ver Cerrados de ${t.nombre_completo}`"
+                    @click.stop="irABandejaConTecnicoYEstado(t.id, 'Cerrado')"
+                  >
                     {{ t.cerradosSolo }}
                   </span>
                 </td>
@@ -2491,12 +2604,24 @@ function irABandejaConAreaYEstado(idDepartamento: number, estado?: EstadoTicket)
   });
 }
 
-function irABandejaConTexto(texto: string): void {
+function irABandejaConTecnicoYEstado(idTecnico: number, estado?: EstadoTicket): void {
+  void router.push({
+    path: rutaBandejaRol.value,
+    query: {
+      ...queryMesSeleccionado(),
+      tecnico: String(idTecnico),
+      ...(estado ? { estado } : {}),
+    },
+  });
+}
+
+function irABandejaConTexto(texto: string, estado?: EstadoTicket): void {
   void router.push({
     path: rutaBandejaRol.value,
     query: {
       ...queryMesSeleccionado(),
       busqueda: texto,
+      ...(estado ? { estado } : {}),
     },
   });
 }
