@@ -74,6 +74,30 @@
           "
         />
 
+        <!-- 3b. Combo Prioridad SLA visible en la barra para Técnico -->
+        <q-select
+          v-if="mostrarFiltroPrioridad"
+          :model-value="prioridadFiltro"
+          :options="opcionesPrioridadesFiltro"
+          option-value="valor"
+          option-label="etiqueta"
+          emit-value
+          map-options
+          outlined
+          dense
+          options-dense
+          hide-bottom-space
+          aria-label="Filtrar por prioridad SLA"
+          class="select-toolbar select-toolbar--prioridad shrink-0"
+          @update:model-value="
+            (val) =>
+              emit(
+                'update:prioridadFiltro',
+                (val as ValorFiltroPrioridad) ?? FILTRO_PRIORIDAD_TODAS,
+              )
+          "
+        />
+
         <!-- 4. Control Mensual reutilizable (Diseño 1: ‹ Mes Año › con cuadrícula desplegable) -->
         <SelectorMesCalendario
           :anio-seleccionado="anioSeleccionado"
@@ -148,9 +172,11 @@ import { computed } from 'vue';
 import SelectorMesCalendario from '@/components/common/SelectorMesCalendario.vue';
 import {
   FILTRO_DEPTO_TODAS,
+  FILTRO_PRIORIDAD_TODAS,
   FILTRO_TECNICO_TODOS,
   type OpcionFiltroSelect,
   type ValorFiltroDepartamento,
+  type ValorFiltroPrioridad,
   type ValorFiltroTecnico,
 } from '@/composables/useTickets';
 import type { EstadoTicket } from '@/models/types';
@@ -160,6 +186,7 @@ const props = defineProps<{
   estadosFiltro: EstadoTicket[];
   idDepartamentoFiltro: ValorFiltroDepartamento;
   idTecnicoFiltro: ValorFiltroTecnico;
+  prioridadFiltro: ValorFiltroPrioridad;
   anioSeleccionado: number;
   mesSeleccionado: number;
   anioActualSistema: number;
@@ -167,8 +194,10 @@ const props = defineProps<{
   esMesActual: boolean;
   mostrarFiltroDepartamento: boolean;
   mostrarFiltroTecnico: boolean;
+  mostrarFiltroPrioridad: boolean;
   opcionesDepartamentosTi: readonly OpcionFiltroSelect<ValorFiltroDepartamento>[];
   opcionesTecnicosFiltro: readonly OpcionFiltroSelect<ValorFiltroTecnico>[];
+  opcionesPrioridadesFiltro: readonly OpcionFiltroSelect<ValorFiltroPrioridad>[];
   estadosDisponibles: readonly EstadoTicket[];
   totalResultados: number;
 }>();
@@ -178,6 +207,7 @@ const emit = defineEmits<{
   'update:estadosFiltro': [valor: EstadoTicket[]];
   'update:idDepartamentoFiltro': [valor: ValorFiltroDepartamento];
   'update:idTecnicoFiltro': [valor: ValorFiltroTecnico];
+  'update:prioridadFiltro': [valor: ValorFiltroPrioridad];
   seleccionarMes: [anio: number, mesIndex: number];
   desplazarMes: [delta: -1 | 1];
   irMesActual: [];
@@ -188,7 +218,8 @@ const cantidadFiltrosActivos = computed(
   () =>
     props.estadosFiltro.length +
     (props.idDepartamentoFiltro !== FILTRO_DEPTO_TODAS ? 1 : 0) +
-    (props.idTecnicoFiltro !== FILTRO_TECNICO_TODOS ? 1 : 0),
+    (props.idTecnicoFiltro !== FILTRO_TECNICO_TODOS ? 1 : 0) +
+    (props.prioridadFiltro !== FILTRO_PRIORIDAD_TODAS ? 1 : 0),
 );
 </script>
 
@@ -239,6 +270,10 @@ const cantidadFiltrosActivos = computed(
   &--tecnico {
     width: 195px;
   }
+
+  &--prioridad {
+    width: 190px;
+  }
 }
 
 .shrink-0 {
@@ -263,7 +298,8 @@ const cantidadFiltrosActivos = computed(
   }
 
   .select-toolbar--depto,
-  .select-toolbar--tecnico {
+  .select-toolbar--tecnico,
+  .select-toolbar--prioridad {
     flex: 1 1 180px;
     width: auto;
     min-width: 0;
@@ -273,7 +309,8 @@ const cantidadFiltrosActivos = computed(
 @media (max-width: 599px) {
   .busqueda-input,
   .select-toolbar--depto,
-  .select-toolbar--tecnico {
+  .select-toolbar--tecnico,
+  .select-toolbar--prioridad {
     flex: 1 1 100%;
   }
 }

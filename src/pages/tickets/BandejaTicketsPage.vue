@@ -46,6 +46,7 @@
         v-model:estados-filtro="estadosFiltro"
         v-model:id-departamento-filtro="idDepartamentoFiltro"
         v-model:id-tecnico-filtro="idTecnicoFiltro"
+        v-model:prioridad-filtro="prioridadFiltro"
         :anio-seleccionado="anioSeleccionado"
         :mes-seleccionado="mesSeleccionado"
         :anio-actual-sistema="anioActualSistema"
@@ -53,8 +54,10 @@
         :es-mes-actual="esMesActual"
         :mostrar-filtro-departamento="mostrarFiltroDepartamento"
         :mostrar-filtro-tecnico="mostrarFiltroTecnico"
+        :mostrar-filtro-prioridad="mostrarFiltroPrioridad"
         :opciones-departamentos-ti="opcionesDepartamentosTi"
         :opciones-tecnicos-filtro="opcionesTecnicosFiltro"
+        :opciones-prioridades-filtro="opcionesPrioridadesFiltro"
         :estados-disponibles="estadosDisponibles"
         :total-resultados="totalResultados"
         @seleccionar-mes="seleccionarMesAnio"
@@ -339,7 +342,9 @@ import TicketsToolbar from '@/components/tickets/TicketsToolbar.vue';
 import {
   ESTADO_CLASS,
   FILTRO_DEPTO_TODAS,
+  FILTRO_PRIORIDAD_TODAS,
   FILTRO_TECNICO_TODOS,
+  PRIORIDADES_DISPONIBLES,
   avatarSolicitanteStyle,
   inicialesSolicitante,
   useTickets,
@@ -367,6 +372,7 @@ const {
   estadosFiltro,
   idDepartamentoFiltro,
   idTecnicoFiltro,
+  prioridadFiltro,
   anioSeleccionado,
   mesSeleccionado,
   anioActualSistema,
@@ -379,8 +385,10 @@ const {
   textoMostrando,
   mostrarFiltroDepartamento,
   mostrarFiltroTecnico,
+  mostrarFiltroPrioridad,
   opcionesDepartamentosTi,
   opcionesTecnicosFiltro,
+  opcionesPrioridadesFiltro,
   estadosDisponibles,
   ticketsFiltrados,
   cargando,
@@ -447,18 +455,19 @@ function abrirDetalle(
   dialogoAbierto.value = true;
 }
 
-// 🛡️ [FIX REACTIVIDAD / FASE 3.6] Consume query params de filtro (`departamento`, `tecnico`, `estado`, `busqueda`, `anio`, `mes`)
-// separados del deep-link por `folio` para sincronizar área, técnico, estado y mes elegidos en Dashboard sin bucles reactivos.
+// 🛡️ [FIX REACTIVIDAD / FASE 3.6] Consume query params de filtro (`departamento`, `tecnico`, `prioridad`, `estado`, `busqueda`, `anio`, `mes`)
+// separados del deep-link por `folio` para sincronizar área, técnico, prioridad, estado y mes elegidos en Dashboard sin bucles reactivos.
 watch(
   [
     () => route.query.departamento,
     () => route.query.tecnico,
+    () => route.query.prioridad,
     () => route.query.estado,
     () => route.query.busqueda,
     () => route.query.anio,
     () => route.query.mes,
   ],
-  ([deptoParam, tecnicoParam, estadoParam, busquedaParam, anioParam, mesParam]) => {
+  ([deptoParam, tecnicoParam, prioridadParam, estadoParam, busquedaParam, anioParam, mesParam]) => {
     let consumioQuery = false;
 
     if (typeof anioParam === 'string' && typeof mesParam === 'string') {
@@ -479,6 +488,7 @@ watch(
 
     const tieneDepto = typeof deptoParam === 'string' && deptoParam.trim() !== '';
     const tieneTecnico = typeof tecnicoParam === 'string' && tecnicoParam.trim() !== '';
+    const tienePrioridad = typeof prioridadParam === 'string' && prioridadParam.trim() !== '';
     const tieneEstado = typeof estadoParam === 'string' && estadoParam.trim() !== '';
     const tieneBusqueda = typeof busquedaParam === 'string' && busquedaParam.trim() !== '';
 
@@ -490,6 +500,9 @@ watch(
       }
       if (!tieneTecnico) {
         idTecnicoFiltro.value = FILTRO_TECNICO_TODOS;
+      }
+      if (!tienePrioridad) {
+        prioridadFiltro.value = FILTRO_PRIORIDAD_TODAS;
       }
       if (!tieneEstado) {
         estadosFiltro.value = [];
@@ -505,6 +518,30 @@ watch(
       }
       if (!tieneDepto) {
         idDepartamentoFiltro.value = FILTRO_DEPTO_TODAS;
+      }
+      if (!tienePrioridad) {
+        prioridadFiltro.value = FILTRO_PRIORIDAD_TODAS;
+      }
+      if (!tieneEstado) {
+        estadosFiltro.value = [];
+      }
+      consumioQuery = true;
+    }
+
+    if (tienePrioridad) {
+      const prioNormalizada = prioridadParam.trim().toLowerCase();
+      const prioMatch = PRIORIDADES_DISPONIBLES.find(
+        (p) => p.toLowerCase() === prioNormalizada,
+      );
+      if (prioMatch && mostrarFiltroPrioridad.value) {
+        prioridadFiltro.value = prioMatch;
+        busqueda.value = '';
+      }
+      if (!tieneDepto) {
+        idDepartamentoFiltro.value = FILTRO_DEPTO_TODAS;
+      }
+      if (!tieneTecnico) {
+        idTecnicoFiltro.value = FILTRO_TECNICO_TODOS;
       }
       if (!tieneEstado) {
         estadosFiltro.value = [];
@@ -522,10 +559,16 @@ watch(
         if (!tieneTecnico) {
           idTecnicoFiltro.value = FILTRO_TECNICO_TODOS;
         }
-        busqueda.value = !tieneDepto && !tieneTecnico && tieneBusqueda ? busquedaParam.trim() : '';
+        if (!tienePrioridad) {
+          prioridadFiltro.value = FILTRO_PRIORIDAD_TODAS;
+        }
+        busqueda.value =
+          !tieneDepto && !tieneTecnico && !tienePrioridad && tieneBusqueda
+            ? busquedaParam.trim()
+            : '';
       }
       consumioQuery = true;
-    } else if (!tieneDepto && !tieneTecnico && tieneBusqueda) {
+    } else if (!tieneDepto && !tieneTecnico && !tienePrioridad && tieneBusqueda) {
       busqueda.value = busquedaParam.trim();
       estadosFiltro.value = [];
       consumioQuery = true;

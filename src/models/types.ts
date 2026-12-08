@@ -283,6 +283,7 @@ export interface TicketFiltrosQuery {
   estado?: EstadoTicket;
   // 🛡️ [FASE 4.2 - ESCALABILIDAD] Filtros y paginación real server-side
   estados?: EstadoTicket[];
+  prioridad?: string;
   id_tecnico?: number;
   sin_asignar?: boolean;
   id_departamento_ti?: number;

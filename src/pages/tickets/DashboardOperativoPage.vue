@@ -156,7 +156,7 @@
               v-for="p in filasPrioridadTecnico"
               :key="p.prioridad"
               class="mobile-matriz-card cursor-pointer"
-              @click="irABandejaConTexto(p.prioridad)"
+              @click="irABandejaConPrioridadYEstado(p.prioridad)"
             >
               <div class="row items-center justify-between q-mb-xs">
                 <PrioridadBadge :prioridad="p.prioridad" />
@@ -166,32 +166,32 @@
                 <span
                   class="cell-pill cell-pill--clickable"
                   :class="p.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'"
-                  @click.stop="irABandejaConTexto(p.prioridad, 'Asignado')"
+                  @click.stop="irABandejaConPrioridadYEstado(p.prioridad, 'Asignado')"
                 >Asig: {{ p.asignados }}</span>
                 <span
                   class="cell-pill cell-pill--clickable"
                   :class="p.en_progreso > 0 ? 'cell-pill--progreso' : 'cell-pill--zero'"
-                  @click.stop="irABandejaConTexto(p.prioridad, 'En Progreso')"
+                  @click.stop="irABandejaConPrioridadYEstado(p.prioridad, 'En Progreso')"
                 >Prog: {{ p.en_progreso }}</span>
                 <span
                   class="cell-pill cell-pill--clickable"
                   :class="p.en_espera > 0 ? 'cell-pill--espera' : 'cell-pill--zero'"
-                  @click.stop="irABandejaConTexto(p.prioridad, 'En Espera')"
+                  @click.stop="irABandejaConPrioridadYEstado(p.prioridad, 'En Espera')"
                 >Esp: {{ p.en_espera }}</span>
                 <span
                   class="cell-pill cell-pill--clickable"
                   :class="p.por_verificar > 0 ? 'cell-pill--verificar' : 'cell-pill--zero'"
-                  @click.stop="irABandejaConTexto(p.prioridad, 'Resuelto - Por Verificar')"
+                  @click.stop="irABandejaConPrioridadYEstado(p.prioridad, 'Resuelto - Por Verificar')"
                 >Verif: {{ p.por_verificar }}</span>
                 <span
                   class="cell-pill cell-pill--clickable"
                   :class="p.reabiertos > 0 ? 'cell-pill--reabierto' : 'cell-pill--zero'"
-                  @click.stop="irABandejaConTexto(p.prioridad, 'Reabierto')"
+                  @click.stop="irABandejaConPrioridadYEstado(p.prioridad, 'Reabierto')"
                 >Reab: {{ p.reabiertos }}</span>
                 <span
                   class="cell-pill cell-pill--clickable"
                   :class="p.cerrados > 0 ? 'cell-pill--cerrado' : 'cell-pill--zero'"
-                  @click.stop="irABandejaConTexto(p.prioridad, 'Cerrado')"
+                  @click.stop="irABandejaConPrioridadYEstado(p.prioridad, 'Cerrado')"
                 >Cerr: {{ p.cerrados }}</span>
               </div>
             </div>
@@ -217,7 +217,7 @@
                   v-for="p in filasPrioridadTecnico"
                   :key="p.prioridad"
                   class="matriz-row"
-                  @click="irABandejaConTexto(p.prioridad)"
+                  @click="irABandejaConPrioridadYEstado(p.prioridad)"
                 >
                   <td>
                     <PrioridadBadge :prioridad="p.prioridad" compacto />
@@ -227,7 +227,7 @@
                       class="cell-pill cell-pill--clickable"
                       :class="p.asignados > 0 ? 'cell-pill--asignado' : 'cell-pill--zero'"
                       :title="`Ver Asignados con prioridad ${p.prioridad}`"
-                      @click.stop="irABandejaConTexto(p.prioridad, 'Asignado')"
+                      @click.stop="irABandejaConPrioridadYEstado(p.prioridad, 'Asignado')"
                     >
                       {{ p.asignados }}
                     </span>
@@ -237,7 +237,7 @@
                       class="cell-pill cell-pill--clickable"
                       :class="p.en_progreso > 0 ? 'cell-pill--progreso' : 'cell-pill--zero'"
                       :title="`Ver En Progreso con prioridad ${p.prioridad}`"
-                      @click.stop="irABandejaConTexto(p.prioridad, 'En Progreso')"
+                      @click.stop="irABandejaConPrioridadYEstado(p.prioridad, 'En Progreso')"
                     >
                       {{ p.en_progreso }}
                     </span>
@@ -247,7 +247,7 @@
                       class="cell-pill cell-pill--clickable"
                       :class="p.en_espera > 0 ? 'cell-pill--espera' : 'cell-pill--zero'"
                       :title="`Ver En Espera con prioridad ${p.prioridad}`"
-                      @click.stop="irABandejaConTexto(p.prioridad, 'En Espera')"
+                      @click.stop="irABandejaConPrioridadYEstado(p.prioridad, 'En Espera')"
                     >
                       {{ p.en_espera }}
                     </span>
@@ -257,7 +257,7 @@
                       class="cell-pill cell-pill--clickable"
                       :class="p.por_verificar > 0 ? 'cell-pill--verificar' : 'cell-pill--zero'"
                       :title="`Ver Por Verificar con prioridad ${p.prioridad}`"
-                      @click.stop="irABandejaConTexto(p.prioridad, 'Resuelto - Por Verificar')"
+                      @click.stop="irABandejaConPrioridadYEstado(p.prioridad, 'Resuelto - Por Verificar')"
                     >
                       {{ p.por_verificar }}
                     </span>
@@ -267,7 +267,7 @@
                       class="cell-pill cell-pill--clickable"
                       :class="p.reabiertos > 0 ? 'cell-pill--reabierto' : 'cell-pill--zero'"
                       :title="`Ver Reabiertos con prioridad ${p.prioridad}`"
-                      @click.stop="irABandejaConTexto(p.prioridad, 'Reabierto')"
+                      @click.stop="irABandejaConPrioridadYEstado(p.prioridad, 'Reabierto')"
                     >
                       {{ p.reabiertos }}
                     </span>
@@ -277,7 +277,7 @@
                       class="cell-pill cell-pill--clickable"
                       :class="p.cerrados > 0 ? 'cell-pill--cerrado' : 'cell-pill--zero'"
                       :title="`Ver Cerrados con prioridad ${p.prioridad}`"
-                      @click.stop="irABandejaConTexto(p.prioridad, 'Cerrado')"
+                      @click.stop="irABandejaConPrioridadYEstado(p.prioridad, 'Cerrado')"
                     >
                       {{ p.cerrados }}
                     </span>
@@ -287,7 +287,7 @@
                       class="cell-pill cell-pill--clickable"
                       :class="p.no_resueltos > 0 ? 'cell-pill--no-resuelto' : 'cell-pill--zero'"
                       :title="`Ver No Resueltos con prioridad ${p.prioridad}`"
-                      @click.stop="irABandejaConTexto(p.prioridad, 'No Resuelto')"
+                      @click.stop="irABandejaConPrioridadYEstado(p.prioridad, 'No Resuelto')"
                     >
                       {{ p.no_resueltos }}
                     </span>
@@ -2610,6 +2610,17 @@ function irABandejaConTecnicoYEstado(idTecnico: number, estado?: EstadoTicket): 
     query: {
       ...queryMesSeleccionado(),
       tecnico: String(idTecnico),
+      ...(estado ? { estado } : {}),
+    },
+  });
+}
+
+function irABandejaConPrioridadYEstado(prioridad: string, estado?: EstadoTicket): void {
+  void router.push({
+    path: rutaBandejaRol.value,
+    query: {
+      ...queryMesSeleccionado(),
+      prioridad,
       ...(estado ? { estado } : {}),
     },
   });

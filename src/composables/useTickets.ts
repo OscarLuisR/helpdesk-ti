@@ -9,9 +9,13 @@ import { ordenarPorTexto } from '@/utils/ordenarOpciones';
 
 export const FILTRO_DEPTO_TODAS = 0;
 export const FILTRO_TECNICO_TODOS = 'TODOS';
+export const FILTRO_PRIORIDAD_TODAS = 'TODAS';
 
 export type ValorFiltroDepartamento = number;
 export type ValorFiltroTecnico = number | 'SIN_ASIGNAR' | typeof FILTRO_TECNICO_TODOS;
+export type ValorFiltroPrioridad = Prioridad | typeof FILTRO_PRIORIDAD_TODAS;
+
+export const PRIORIDADES_DISPONIBLES: readonly Prioridad[] = ['Crítica', 'Alta', 'Media', 'Baja'];
 
 export interface OpcionFiltroSelect<T> {
   valor: T;
@@ -166,6 +170,7 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
   const estadosFiltro = ref<EstadoTicket[]>([]);
   const idDepartamentoFiltro = ref<ValorFiltroDepartamento>(FILTRO_DEPTO_TODAS);
   const idTecnicoFiltro = ref<ValorFiltroTecnico>(FILTRO_TECNICO_TODOS);
+  const prioridadFiltro = ref<ValorFiltroPrioridad>(FILTRO_PRIORIDAD_TODAS);
 
   // 🛡️ [FASE 4.2 - ESCALABILIDAD] Paginación real server-side (PostgreSQL LIMIT/OFFSET + COUNT(*) OVER())
   const paginaActual = ref<number>(1);
@@ -180,6 +185,13 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
   const mostrarFiltroTecnico = computed(() =>
     ['ADMINISTRADOR', 'MESA_TECNICA', 'DIRECTOR', 'GERENTE_AREA'].includes(authStore.role ?? ''),
   );
+
+  const mostrarFiltroPrioridad = computed(() => authStore.role === 'TECNICO');
+
+  const opcionesPrioridadesFiltro = computed<OpcionFiltroSelect<ValorFiltroPrioridad>[]>(() => [
+    { valor: FILTRO_PRIORIDAD_TODAS, etiqueta: 'Todas las prioridades' },
+    ...PRIORIDADES_DISPONIBLES.map((p) => ({ valor: p, etiqueta: p })),
+  ]);
 
   // 🛡️ [FASE 3 - UI COMBOS] Opciones dinámicas ordenadas A-Z preservando las opciones centinela arriba
   const opcionesDepartamentosTi = computed<OpcionFiltroSelect<ValorFiltroDepartamento>[]>(() => {
@@ -258,6 +270,7 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     estadosFiltro.value = [];
     idDepartamentoFiltro.value = FILTRO_DEPTO_TODAS;
     idTecnicoFiltro.value = FILTRO_TECNICO_TODOS;
+    prioridadFiltro.value = FILTRO_PRIORIDAD_TODAS;
   }
 
   watch(
@@ -278,6 +291,9 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
       limit: filasPorPagina.value,
       ...(textoBusqueda ? { q: textoBusqueda } : {}),
       ...(estadosFiltro.value.length > 0 ? { estados: [...estadosFiltro.value] } : {}),
+      ...(prioridadFiltro.value !== FILTRO_PRIORIDAD_TODAS
+        ? { prioridad: prioridadFiltro.value }
+        : {}),
       ...(idDepartamentoFiltro.value !== FILTRO_DEPTO_TODAS
         ? { id_departamento_ti: idDepartamentoFiltro.value }
         : {}),
@@ -293,9 +309,12 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     }
   }
 
-  watch([estadosFiltro, idDepartamentoFiltro, idTecnicoFiltro, filasPorPagina], () => {
-    dispararRecargaDesdePrimeraPagina();
-  });
+  watch(
+    [estadosFiltro, idDepartamentoFiltro, idTecnicoFiltro, prioridadFiltro, filasPorPagina],
+    () => {
+      dispararRecargaDesdePrimeraPagina();
+    },
+  );
 
   watch(busqueda, () => {
     if (!montado) return;
@@ -393,6 +412,7 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     estadosFiltro.value = [];
     idDepartamentoFiltro.value = FILTRO_DEPTO_TODAS;
     idTecnicoFiltro.value = FILTRO_TECNICO_TODOS;
+    prioridadFiltro.value = FILTRO_PRIORIDAD_TODAS;
   }
 
   return {
@@ -400,6 +420,7 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     estadosFiltro,
     idDepartamentoFiltro,
     idTecnicoFiltro,
+    prioridadFiltro,
     anioSeleccionado,
     mesSeleccionado,
     anioActualSistema,
@@ -412,8 +433,10 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     textoMostrando,
     mostrarFiltroDepartamento,
     mostrarFiltroTecnico,
+    mostrarFiltroPrioridad,
     opcionesDepartamentosTi,
     opcionesTecnicosFiltro,
+    opcionesPrioridadesFiltro,
     estadosDisponibles: ESTADOS_DISPONIBLES,
     ticketsVisibles,
     ticketsFiltrados,
