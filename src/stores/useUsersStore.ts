@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import type { RespuestaApi } from '@/models/auth';
 import { api } from '@/services/api';
+import { useTicketStore } from '@/stores/ticketStore';
 import { extraerMensajeErrorApi } from '@/stores/useRolesStore';
 
 export type EstadoUsuario = 'Activo' | 'Inactivo';
@@ -128,6 +129,7 @@ export const useUsersStore = defineStore('users', {
         }
 
         await api.post<RespuestaApi<null>>('/usuarios', body);
+        useTicketStore().invalidarCacheTecnicos();
         await this.cargarUsuarios();
       } catch (err: unknown) {
         throw new Error(extraerMensajeErrorApi(err, 'No fue posible crear el usuario.'), {
@@ -155,6 +157,7 @@ export const useUsersStore = defineStore('users', {
         }
 
         await api.patch<RespuestaApi<null>>(`/usuarios/${id}`, body);
+        useTicketStore().invalidarCacheTecnicos();
         await this.cargarUsuarios();
       } catch (err: unknown) {
         throw new Error(extraerMensajeErrorApi(err, 'No fue posible actualizar el usuario.'), {
@@ -169,6 +172,7 @@ export const useUsersStore = defineStore('users', {
         await api.patch<RespuestaApi<null>>(`/usuarios/${usuario.id}`, {
           is_activo: nuevoActivo,
         });
+        useTicketStore().invalidarCacheTecnicos();
         await this.cargarUsuarios();
         return nuevoActivo ? 'Activo' : 'Inactivo';
       } catch (err: unknown) {

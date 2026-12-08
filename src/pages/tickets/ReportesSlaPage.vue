@@ -9,7 +9,8 @@
         </span>
         <h1 class="page-title">Reportes y Cumplimiento de SLAs</h1>
         <p class="page-subtitle">
-          Métricas reales calculadas desde bitácora: tiempo de asignación, tiempo efectivo en progreso, pausas tipificadas y gobernanza operativa.
+          Métricas reales calculadas desde bitácora: tiempo de asignación, tiempo efectivo en
+          progreso, pausas tipificadas y gobernanza operativa.
         </p>
       </div>
       <div class="col-12 col-sm-auto row items-center q-gutter-sm">
@@ -117,7 +118,8 @@
 
           <div class="col-12 col-md-auto corte-resumen-meta">
             <span class="text-caption muted tabular-nums">
-              Evaluables: <strong class="text-ink">{{ resumen.total_evaluables }}</strong> · Cancelados excluidos:
+              Evaluables: <strong class="text-ink">{{ resumen.total_evaluables }}</strong> ·
+              Cancelados excluidos:
               <strong class="text-ink">{{ resumen.total_cancelados }}</strong>
             </span>
           </div>
@@ -210,21 +212,47 @@
                   {{ props.row.departamento }}
                 </div>
                 <div class="row items-center q-gutter-xs q-mb-sm">
-                  <span class="chip tabular-nums" :class="claseChipSla(props.row.pct_sla_asignacion)">
+                  <span
+                    class="chip tabular-nums"
+                    :class="claseChipSla(props.row.pct_sla_asignacion)"
+                  >
                     SLA Asig: {{ props.row.pct_sla_asignacion }}%
                   </span>
-                  <span class="chip tabular-nums" :class="claseChipSla(props.row.pct_sla_resolucion)">
+                  <span
+                    class="chip tabular-nums"
+                    :class="claseChipSla(props.row.pct_sla_resolucion)"
+                  >
                     SLA Resol: {{ props.row.pct_sla_resolucion }}%
                   </span>
                 </div>
               </div>
-              <div class="row q-col-gutter-xs q-pt-sm card-item-footer text-caption muted tabular-nums">
-                <div class="col-6">Evaluables: <strong class="text-ink">{{ props.row.evaluables }}</strong></div>
-                <div class="col-6">Res. / Cerr.: <strong class="text-ink">{{ props.row.resueltos_cerrados }}</strong></div>
-                <div class="col-6">Prom. Asign.: <strong class="text-ink">{{ formatearMinutos(props.row.promedio_asignacion_minutos) }}</strong></div>
-                <div class="col-6">Prom. Efect.: <strong class="text-ink">{{ formatearMinutos(props.row.promedio_efectivo_minutos) }}</strong></div>
-                <div class="col-6">Suplencias: <strong class="text-ink">{{ props.row.suplencias }}</strong></div>
-                <div class="col-6">Reapert.: <strong class="text-ink">{{ props.row.reaperturas }}</strong></div>
+              <div
+                class="row q-col-gutter-xs q-pt-sm card-item-footer text-caption muted tabular-nums"
+              >
+                <div class="col-6">
+                  Evaluables: <strong class="text-ink">{{ props.row.evaluables }}</strong>
+                </div>
+                <div class="col-6">
+                  Res. / Cerr.: <strong class="text-ink">{{ props.row.resueltos_cerrados }}</strong>
+                </div>
+                <div class="col-6">
+                  Prom. Asign.:
+                  <strong class="text-ink">{{
+                    formatearMinutos(props.row.promedio_asignacion_minutos)
+                  }}</strong>
+                </div>
+                <div class="col-6">
+                  Prom. Efect.:
+                  <strong class="text-ink">{{
+                    formatearMinutos(props.row.promedio_efectivo_minutos)
+                  }}</strong>
+                </div>
+                <div class="col-6">
+                  Suplencias: <strong class="text-ink">{{ props.row.suplencias }}</strong>
+                </div>
+                <div class="col-6">
+                  Reapert.: <strong class="text-ink">{{ props.row.reaperturas }}</strong>
+                </div>
               </div>
             </q-card>
           </div>
@@ -232,29 +260,41 @@
 
         <template #body-cell-departamento="props">
           <q-td :props="props" class="celda-wrap">
-            <span class="text-weight-medium text-ink texto-celda">{{ props.row.departamento }}</span>
+            <span class="text-weight-medium text-ink texto-celda">{{
+              props.row.departamento
+            }}</span>
           </q-td>
         </template>
         <template #body-cell-promedio_asignacion_minutos="props">
           <q-td :props="props">
-            <span class="tabular-nums texto-lineal">{{ formatearMinutos(props.row.promedio_asignacion_minutos) }}</span>
+            <span class="tabular-nums texto-lineal">{{
+              formatearMinutos(props.row.promedio_asignacion_minutos)
+            }}</span>
           </q-td>
         </template>
         <template #body-cell-promedio_efectivo_minutos="props">
           <q-td :props="props">
-            <span class="tabular-nums texto-lineal">{{ formatearMinutos(props.row.promedio_efectivo_minutos) }}</span>
+            <span class="tabular-nums texto-lineal">{{
+              formatearMinutos(props.row.promedio_efectivo_minutos)
+            }}</span>
           </q-td>
         </template>
         <template #body-cell-pct_sla_asignacion="props">
           <q-td :props="props">
-            <span class="chip chip-tabla-compacto tabular-nums" :class="claseChipSla(props.row.pct_sla_asignacion)">
+            <span
+              class="chip chip-tabla-compacto tabular-nums"
+              :class="claseChipSla(props.row.pct_sla_asignacion)"
+            >
               {{ props.row.pct_sla_asignacion }}%
             </span>
           </q-td>
         </template>
         <template #body-cell-pct_sla_resolucion="props">
           <q-td :props="props">
-            <span class="chip chip-tabla-compacto tabular-nums" :class="claseChipSla(props.row.pct_sla_resolucion)">
+            <span
+              class="chip chip-tabla-compacto tabular-nums"
+              :class="claseChipSla(props.row.pct_sla_resolucion)"
+            >
               {{ props.row.pct_sla_resolucion }}%
             </span>
           </q-td>
@@ -268,7 +308,9 @@
         <span class="text-subtitle2 text-weight-bold text-ink">
           Rendimiento, Tiempo Efectivo y Reapertura por Técnico
         </span>
-        <span class="text-caption muted tabular-nums">{{ resumen.por_tecnico.length }} especialistas</span>
+        <span class="text-caption muted tabular-nums"
+          >{{ resumen.por_tecnico.length }} especialistas</span
+        >
       </div>
 
       <q-table
@@ -291,19 +333,41 @@
                 <div class="text-weight-bold text-ink texto-celda">{{ props.row.tecnico }}</div>
                 <div class="text-caption muted q-mb-sm">{{ props.row.departamento }}</div>
                 <div class="row items-center q-gutter-xs q-mb-sm">
-                  <span class="chip tabular-nums" :class="claseChipSla(props.row.pct_sla_resolucion)">
+                  <span
+                    class="chip tabular-nums"
+                    :class="claseChipSla(props.row.pct_sla_resolucion)"
+                  >
                     SLA Resol: {{ props.row.pct_sla_resolucion }}%
                   </span>
-                  <span class="chip tabular-nums" :class="props.row.pct_reapertura > 5 ? 'bad' : 'ok'">
+                  <span
+                    class="chip tabular-nums"
+                    :class="props.row.pct_reapertura > 5 ? 'bad' : 'ok'"
+                  >
                     Reapert: {{ props.row.pct_reapertura }}%
                   </span>
                 </div>
               </div>
-              <div class="row q-col-gutter-xs q-pt-sm card-item-footer text-caption muted tabular-nums">
-                <div class="col-6">Asignados: <strong class="text-ink">{{ props.row.total }}</strong></div>
-                <div class="col-6">Res. / Cerr.: <strong class="text-ink">{{ props.row.resueltos_cerrados }}</strong></div>
-                <div class="col-6">Prom. Efect.: <strong class="text-ink">{{ formatearMinutos(props.row.promedio_efectivo_minutos) }}</strong></div>
-                <div class="col-6">Total Pausa: <strong class="text-ink">{{ formatearMinutos(props.row.total_pausa_minutos) }}</strong></div>
+              <div
+                class="row q-col-gutter-xs q-pt-sm card-item-footer text-caption muted tabular-nums"
+              >
+                <div class="col-6">
+                  Asignados: <strong class="text-ink">{{ props.row.total }}</strong>
+                </div>
+                <div class="col-6">
+                  Res. / Cerr.: <strong class="text-ink">{{ props.row.resueltos_cerrados }}</strong>
+                </div>
+                <div class="col-6">
+                  Prom. Efect.:
+                  <strong class="text-ink">{{
+                    formatearMinutos(props.row.promedio_efectivo_minutos)
+                  }}</strong>
+                </div>
+                <div class="col-6">
+                  Total Pausa:
+                  <strong class="text-ink">{{
+                    formatearMinutos(props.row.total_pausa_minutos)
+                  }}</strong>
+                </div>
               </div>
             </q-card>
           </div>
@@ -321,24 +385,34 @@
         </template>
         <template #body-cell-promedio_efectivo_minutos="props">
           <q-td :props="props">
-            <span class="tabular-nums texto-lineal">{{ formatearMinutos(props.row.promedio_efectivo_minutos) }}</span>
+            <span class="tabular-nums texto-lineal">{{
+              formatearMinutos(props.row.promedio_efectivo_minutos)
+            }}</span>
           </q-td>
         </template>
         <template #body-cell-total_pausa_minutos="props">
           <q-td :props="props">
-            <span class="tabular-nums texto-lineal">{{ formatearMinutos(props.row.total_pausa_minutos) }}</span>
+            <span class="tabular-nums texto-lineal">{{
+              formatearMinutos(props.row.total_pausa_minutos)
+            }}</span>
           </q-td>
         </template>
         <template #body-cell-pct_sla_resolucion="props">
           <q-td :props="props">
-            <span class="chip chip-tabla-compacto tabular-nums" :class="claseChipSla(props.row.pct_sla_resolucion)">
+            <span
+              class="chip chip-tabla-compacto tabular-nums"
+              :class="claseChipSla(props.row.pct_sla_resolucion)"
+            >
               {{ props.row.pct_sla_resolucion }}%
             </span>
           </q-td>
         </template>
         <template #body-cell-pct_reapertura="props">
           <q-td :props="props">
-            <span class="chip chip-tabla-compacto tabular-nums" :class="props.row.pct_reapertura > 5 ? 'bad' : 'ok'">
+            <span
+              class="chip chip-tabla-compacto tabular-nums"
+              :class="props.row.pct_reapertura > 5 ? 'bad' : 'ok'"
+            >
               {{ props.row.pct_reapertura }}%
             </span>
           </q-td>
@@ -431,16 +505,29 @@
           >
             <template #item="props">
               <div class="col-12 col-sm-6 q-pa-xs">
-                <q-card flat bordered class="modern-card q-pa-md full-height column justify-between">
+                <q-card
+                  flat
+                  bordered
+                  class="modern-card q-pa-md full-height column justify-between"
+                >
                   <div>
                     <div class="text-weight-medium text-ink texto-celda q-mb-xs">
                       {{ props.row.catalogo_incidencia }}
                     </div>
                     <div class="text-caption muted q-mb-sm">{{ props.row.departamento }}</div>
                   </div>
-                  <div class="row items-center justify-between q-pt-sm card-item-footer text-caption muted tabular-nums">
-                    <span>Casos: <strong class="text-ink">{{ props.row.cantidad }}</strong></span>
-                    <span>Prom.: <strong class="text-primary">{{ formatearMinutos(props.row.promedio_efectivo_minutos) }}</strong></span>
+                  <div
+                    class="row items-center justify-between q-pt-sm card-item-footer text-caption muted tabular-nums"
+                  >
+                    <span
+                      >Casos: <strong class="text-ink">{{ props.row.cantidad }}</strong></span
+                    >
+                    <span
+                      >Prom.:
+                      <strong class="text-primary">{{
+                        formatearMinutos(props.row.promedio_efectivo_minutos)
+                      }}</strong></span
+                    >
                   </div>
                 </q-card>
               </div>
@@ -448,7 +535,9 @@
 
             <template #body-cell-catalogo_incidencia="props">
               <q-td :props="props" class="celda-wrap">
-                <span class="text-weight-medium text-ink texto-celda">{{ props.row.catalogo_incidencia }}</span>
+                <span class="text-weight-medium text-ink texto-celda">{{
+                  props.row.catalogo_incidencia
+                }}</span>
               </q-td>
             </template>
             <template #body-cell-departamento="props">
@@ -463,7 +552,9 @@
             </template>
             <template #body-cell-promedio_efectivo_minutos="props">
               <q-td :props="props">
-                <span class="tabular-nums texto-lineal">{{ formatearMinutos(props.row.promedio_efectivo_minutos) }}</span>
+                <span class="tabular-nums texto-lineal">{{
+                  formatearMinutos(props.row.promedio_efectivo_minutos)
+                }}</span>
               </q-td>
             </template>
           </q-table>
@@ -474,7 +565,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useQuasar, type QTableColumn, type QTableProps } from 'quasar';
 import KpiSlaCard, {
   evaluarSemaforoConformidad,
@@ -498,7 +589,7 @@ import type {
   MetricasTopCatalogo,
 } from '@/models/types';
 import { useAuthStore } from '@/stores/authStore';
-import { useTicketStore } from '@/stores/ticketStore';
+import { esPeticionCancelada, useTicketStore } from '@/stores/ticketStore';
 import { useDepartmentsStore } from '@/stores/useDepartmentsStore';
 import {
   exportarInformeEjecutivoPdf,
@@ -560,9 +651,7 @@ const mesSeleccionado = ref<number>(mesActualSistema);
 const idDepartamentoTi = ref<number | null>(null);
 
 const esMesActual = computed(
-  () =>
-    anioSeleccionado.value === anioActualSistema &&
-    mesSeleccionado.value === mesActualSistema,
+  () => anioSeleccionado.value === anioActualSistema && mesSeleccionado.value === mesActualSistema,
 );
 
 const rangoMesActual = computed(() =>
@@ -739,10 +828,7 @@ const etiquetaSubGerenciaSeleccionada = computed(() => {
 });
 
 function seleccionarMesAnio(anio: number, mesIndex: number): void {
-  if (
-    anio > anioActualSistema ||
-    (anio === anioActualSistema && mesIndex > mesActualSistema)
-  ) {
+  if (anio > anioActualSistema || (anio === anioActualSistema && mesIndex > mesActualSistema)) {
     return;
   }
   anioSeleccionado.value = anio;
@@ -1025,23 +1111,39 @@ const textoAreaExportacion = computed(() => {
   );
 });
 
+let abortReportesController: AbortController | null = null;
+let abortDetalleExportController: AbortController | null = null;
+let secuenciaCargaReportes = 0;
+
 // 🛡️ [FASE 4.3 - ESCALABILIDAD] [RBAC REPORTES-SLA] Descarga el detalle por ticket bajo demanda solo al exportar CSV
 async function obtenerDetalleParaExportacion(): Promise<MetricaTicketReal[]> {
   if (ticketsMetricas.value.length > 0) return ticketsMetricas.value;
+  if (abortDetalleExportController) {
+    abortDetalleExportController.abort();
+  }
+  const controller = new AbortController();
+  abortDetalleExportController = controller;
+
   cargando.value = true;
   try {
     const rango = rangoMesActual.value;
-    const resp = await ticketStore.cargarReportesSla({
-      fecha_desde: rango.desde,
-      fecha_hasta: rango.hasta,
-      ...(esAlcanceGlobal.value && idDepartamentoTi.value
-        ? { id_departamento_ti: idDepartamentoTi.value }
-        : {}),
-      incluir_detalle: true,
-    });
+    const resp = await ticketStore.cargarReportesSla(
+      {
+        fecha_desde: rango.desde,
+        fecha_hasta: rango.hasta,
+        ...(esAlcanceGlobal.value && idDepartamentoTi.value
+          ? { id_departamento_ti: idDepartamentoTi.value }
+          : {}),
+        incluir_detalle: true,
+      },
+      controller.signal,
+    );
     ticketsMetricas.value = resp.tickets;
     return resp.tickets;
   } catch (err: unknown) {
+    if (esPeticionCancelada(err)) {
+      return [];
+    }
     $q.notify({
       type: 'negative',
       message:
@@ -1052,7 +1154,10 @@ async function obtenerDetalleParaExportacion(): Promise<MetricaTicketReal[]> {
     });
     return [];
   } finally {
-    cargando.value = false;
+    if (abortDetalleExportController === controller) {
+      abortDetalleExportController = null;
+      cargando.value = false;
+    }
   }
 }
 
@@ -1110,31 +1215,66 @@ function generarInformePdf(): void {
 }
 
 async function cargarMetricas(): Promise<void> {
+  if (abortReportesController) {
+    abortReportesController.abort();
+  }
+  if (abortDetalleExportController) {
+    abortDetalleExportController.abort();
+    abortDetalleExportController = null;
+  }
+
+  const controller = new AbortController();
+  abortReportesController = controller;
+  const seq = ++secuenciaCargaReportes;
+
   cargando.value = true;
   errorCarga.value = null;
   ticketsMetricas.value = [];
   try {
     const rango = rangoMesActual.value;
     // 🛡️ [RBAC REPORTES-SLA] Consumo del endpoint dedicado GET /api/tickets/reportes con candado Anti-IDOR en servidor
-    const resp = await ticketStore.cargarReportesSla({
-      fecha_desde: rango.desde,
-      fecha_hasta: rango.hasta,
-      ...(esAlcanceGlobal.value && idDepartamentoTi.value
-        ? { id_departamento_ti: idDepartamentoTi.value }
-        : {}),
-      incluir_detalle: false,
-    });
+    const resp = await ticketStore.cargarReportesSla(
+      {
+        fecha_desde: rango.desde,
+        fecha_hasta: rango.hasta,
+        ...(esAlcanceGlobal.value && idDepartamentoTi.value
+          ? { id_departamento_ti: idDepartamentoTi.value }
+          : {}),
+        incluir_detalle: false,
+      },
+      controller.signal,
+    );
+    if (seq !== secuenciaCargaReportes) return;
     resumen.value = resp.resumen;
   } catch (err: unknown) {
+    if (esPeticionCancelada(err) || seq !== secuenciaCargaReportes) {
+      return;
+    }
     errorCarga.value =
       err instanceof Error ? err.message : 'No fue posible cargar las métricas de SLA.';
   } finally {
-    cargando.value = false;
+    if (seq === secuenciaCargaReportes) {
+      cargando.value = false;
+      if (abortReportesController === controller) {
+        abortReportesController = null;
+      }
+    }
   }
 }
 
 onMounted(async () => {
   await Promise.allSettled([departmentsStore.cargarDepartamentos(), cargarMetricas()]);
+});
+
+onBeforeUnmount(() => {
+  if (abortReportesController) {
+    abortReportesController.abort();
+    abortReportesController = null;
+  }
+  if (abortDetalleExportController) {
+    abortDetalleExportController.abort();
+    abortDetalleExportController = null;
+  }
 });
 </script>
 

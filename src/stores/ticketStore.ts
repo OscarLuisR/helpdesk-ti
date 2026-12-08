@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { defineStore } from 'pinia';
 import type { PaginationMeta, RespuestaApi } from '@/models/auth';
 import type {
@@ -41,10 +42,29 @@ export const ESTADOS_ACTIVOS_TECNICO: readonly EstadoTicket[] = [
   'Reabierto',
 ];
 
+const TTL_CACHE_TECNICOS_MS = 5 * 60 * 1000;
+let abortCargaTicketsEnVuelo: AbortController | null = null;
+let secuenciaCargaTickets = 0;
+let promesaTecnicosEnVuelo: Promise<TecnicoDisponible[]> | null = null;
+
+export function esPeticionCancelada(err: unknown): boolean {
+  if (axios.isCancel(err)) return true;
+  if (typeof err === 'object' && err !== null) {
+    const e = err as { code?: string; name?: string };
+    return e.code === 'ERR_CANCELED' || e.name === 'CanceledError' || e.name === 'AbortError';
+  }
+  return false;
+}
+
+interface OpcionesMutacionTicket {
+  omitirRecarga?: boolean;
+}
+
 interface TicketState {
   tickets: Ticket[];
   paginacionMeta: PaginationMeta | null;
   tecnicosDisponibles: TecnicoDisponible[];
+  ultimaCargaTecnicosMs: number;
   ultimosFiltros: TicketFiltrosQuery;
   cargando: boolean;
   guardando: boolean;
@@ -56,6 +76,7 @@ export const useTicketStore = defineStore('ticket', {
     tickets: [],
     paginacionMeta: null,
     tecnicosDisponibles: [],
+    ultimaCargaTecnicosMs: 0,
     ultimosFiltros: {},
     cargando: false,
     guardando: false,
@@ -73,8 +94,35 @@ export const useTicketStore = defineStore('ticket', {
   },
 
   actions: {
-    /** Carga tickets desde GET /api/tickets aplicando filtros opcionales y paginación server-side. */
+    /** Cancela cualquier petición GET /api/tickets en vuelo para evitar condiciones de carrera. */
+    cancelarCargaTicketsEnCurso(): void {
+      if (abortCargaTicketsEnVuelo) {
+        abortCargaTicketsEnVuelo.abort();
+        abortCargaTicketsEnVuelo = null;
+      }
+    },
+
+    /**
+     * 🛡️ [P3 - A2] Evita que la Bandeja paginada renderice cientos de filas no paginadas
+     * previamente cargadas por el Dashboard Operativo o Balanceo de Cargas.
+     */
+    limpiarBandejaNoPaginada(): void {
+      if (this.paginacionMeta === null && this.tickets.length > 0) {
+        this.tickets = [];
+      }
+    },
+
+    invalidarCacheTecnicos(): void {
+      this.ultimaCargaTecnicosMs = 0;
+    },
+
+    /** Carga tickets desde GET /api/tickets aplicando filtros opcionales, paginación server-side y cancelación de carreras. */
     async cargarTickets(filtros: TicketFiltrosQuery = {}): Promise<Ticket[]> {
+      this.cancelarCargaTicketsEnCurso();
+      const controller = new AbortController();
+      abortCargaTicketsEnVuelo = controller;
+      const seq = ++secuenciaCargaTickets;
+
       this.cargando = true;
       this.errorCarga = null;
       this.ultimosFiltros = { ...filtros };
@@ -92,17 +140,31 @@ export const useTicketStore = defineStore('ticket', {
         }
         const { data: respuesta } = await api.get<RespuestaApi<Ticket[]>>('/tickets', {
           params,
+          signal: controller.signal,
         });
+        if (seq !== secuenciaCargaTickets) {
+          return this.tickets;
+        }
         const lista = Array.isArray(respuesta.data) ? respuesta.data : [];
         this.tickets = lista;
         this.paginacionMeta = respuesta.pagination ?? null;
         return lista;
       } catch (err: unknown) {
+        if (esPeticionCancelada(err)) {
+          return this.tickets;
+        }
         const mensaje = extraerMensajeErrorApi(err, 'No fue posible cargar los tickets.');
-        this.errorCarga = mensaje;
+        if (seq === secuenciaCargaTickets) {
+          this.errorCarga = mensaje;
+        }
         throw new Error(mensaje, { cause: err });
       } finally {
-        this.cargando = false;
+        if (seq === secuenciaCargaTickets) {
+          this.cargando = false;
+          if (abortCargaTicketsEnVuelo === controller) {
+            abortCargaTicketsEnVuelo = null;
+          }
+        }
       }
     },
 
@@ -141,6 +203,7 @@ export const useTicketStore = defineStore('ticket', {
     async cambiarEstadoTicket(
       idTicket: number,
       payload: PatchTicketEstadoPayload,
+      opciones: OpcionesMutacionTicket = {},
     ): Promise<PatchTicketEstadoResult> {
       this.guardando = true;
       try {
@@ -148,7 +211,9 @@ export const useTicketStore = defineStore('ticket', {
           `/tickets/${idTicket}/estado`,
           payload,
         );
-        await this.cargarTickets(this.ultimosFiltros);
+        if (!opciones.omitirRecarga) {
+          await this.cargarTickets(this.ultimosFiltros);
+        }
         return respuesta.data;
       } catch (err: unknown) {
         throw new Error(
@@ -164,6 +229,7 @@ export const useTicketStore = defineStore('ticket', {
     async transferirTicket(
       idTicket: number,
       payload: TransferirTicketPayload,
+      opciones: OpcionesMutacionTicket = {},
     ): Promise<TransferirTicketResult> {
       this.guardando = true;
       try {
@@ -171,7 +237,9 @@ export const useTicketStore = defineStore('ticket', {
           `/tickets/${idTicket}/transferir`,
           payload,
         );
-        await this.cargarTickets(this.ultimosFiltros);
+        if (!opciones.omitirRecarga) {
+          await this.cargarTickets(this.ultimosFiltros);
+        }
         return respuesta.data;
       } catch (err: unknown) {
         throw new Error(
@@ -201,6 +269,7 @@ export const useTicketStore = defineStore('ticket', {
     async agregarApoyoTicket(
       idTicket: number,
       payload: PostTicketApoyoPayload,
+      opciones: OpcionesMutacionTicket = {},
     ): Promise<PostTicketApoyoResult> {
       this.guardando = true;
       try {
@@ -208,7 +277,9 @@ export const useTicketStore = defineStore('ticket', {
           `/tickets/${idTicket}/apoyos`,
           payload,
         );
-        await this.cargarTickets(this.ultimosFiltros);
+        if (!opciones.omitirRecarga) {
+          await this.cargarTickets(this.ultimosFiltros);
+        }
         return respuesta.data;
       } catch (err: unknown) {
         throw new Error(
@@ -224,6 +295,7 @@ export const useTicketStore = defineStore('ticket', {
       idTicket: number,
       idTecnico: number,
       payload: FinalizarTicketApoyoPayload = {},
+      opciones: OpcionesMutacionTicket = {},
     ): Promise<FinalizarTicketApoyoResult> {
       this.guardando = true;
       try {
@@ -231,7 +303,9 @@ export const useTicketStore = defineStore('ticket', {
           `/tickets/${idTicket}/apoyos/${idTecnico}/finalizar`,
           payload,
         );
-        await this.cargarTickets(this.ultimosFiltros);
+        if (!opciones.omitirRecarga) {
+          await this.cargarTickets(this.ultimosFiltros);
+        }
         return respuesta.data;
       } catch (err: unknown) {
         throw new Error(
@@ -247,6 +321,7 @@ export const useTicketStore = defineStore('ticket', {
     async reclasificarAlcanceTicket(
       idTicket: number,
       payload: PatchTicketAlcancePayload,
+      opciones: OpcionesMutacionTicket = {},
     ): Promise<PatchTicketAlcanceResult> {
       this.guardando = true;
       try {
@@ -254,7 +329,9 @@ export const useTicketStore = defineStore('ticket', {
           `/tickets/${idTicket}/alcance`,
           payload,
         );
-        await this.cargarTickets(this.ultimosFiltros);
+        if (!opciones.omitirRecarga) {
+          await this.cargarTickets(this.ultimosFiltros);
+        }
         return respuesta.data;
       } catch (err: unknown) {
         throw new Error(
@@ -281,24 +358,50 @@ export const useTicketStore = defineStore('ticket', {
       }
     },
 
-    /** Carga técnicos activos disponibles para asignación desde GET /api/tickets/tecnicos. */
-    async cargarTecnicosDisponibles(idDepartamento?: number): Promise<TecnicoDisponible[]> {
-      try {
-        const { data: respuesta } = await api.get<RespuestaApi<TecnicoDisponible[]>>(
-          '/tickets/tecnicos',
-          {
-            params: idDepartamento ? { id_departamento: idDepartamento } : undefined,
-          },
-        );
-        const lista = Array.isArray(respuesta.data) ? respuesta.data : [];
-        this.tecnicosDisponibles = lista;
-        return lista;
-      } catch (err: unknown) {
-        throw new Error(
-          extraerMensajeErrorApi(err, 'No fue posible cargar los técnicos disponibles.'),
-          { cause: err },
+    /**
+     * Carga técnicos activos disponibles para asignación desde GET /api/tickets/tecnicos.
+     * Reutiliza caché en memoria con TTL + deduplicación in-flight y evita sobrescribir el listado global
+     * cuando un diálogo solicita únicamente los técnicos de un departamento específico.
+     */
+    async cargarTecnicosDisponibles(
+      idDepartamento?: number,
+      forzar = false,
+    ): Promise<TecnicoDisponible[]> {
+      const cacheVigente =
+        !forzar &&
+        this.tecnicosDisponibles.length > 0 &&
+        Date.now() - this.ultimaCargaTecnicosMs < TTL_CACHE_TECNICOS_MS;
+
+      if (!cacheVigente) {
+        if (!promesaTecnicosEnVuelo || forzar) {
+          promesaTecnicosEnVuelo = (async () => {
+            try {
+              const { data: respuesta } =
+                await api.get<RespuestaApi<TecnicoDisponible[]>>('/tickets/tecnicos');
+              const lista = Array.isArray(respuesta.data) ? respuesta.data : [];
+              this.tecnicosDisponibles = lista;
+              this.ultimaCargaTecnicosMs = Date.now();
+              return lista;
+            } catch (err: unknown) {
+              throw new Error(
+                extraerMensajeErrorApi(err, 'No fue posible cargar los técnicos disponibles.'),
+                { cause: err },
+              );
+            } finally {
+              promesaTecnicosEnVuelo = null;
+            }
+          })();
+        }
+        await promesaTecnicosEnVuelo;
+      }
+
+      if (idDepartamento !== undefined) {
+        return this.tecnicosDisponibles.filter(
+          (t) => Number(t.id_departamento) === Number(idDepartamento),
         );
       }
+
+      return this.tecnicosDisponibles;
     },
 
     // 🛡️ [FASE 3.1 - SOLICITANTES] Búsqueda de solicitantes registrados en GET /api/tickets/solicitantes
@@ -344,10 +447,7 @@ export const useTicketStore = defineStore('ticket', {
       }
     },
 
-    async crearComentario(
-      idTicket: number,
-      payload: CreateTicketComentarioPayload,
-    ): Promise<void> {
+    async crearComentario(idTicket: number, payload: CreateTicketComentarioPayload): Promise<void> {
       this.guardando = true;
       try {
         await api.post(`/tickets/${idTicket}/comentarios`, payload);
@@ -427,17 +527,23 @@ export const useTicketStore = defineStore('ticket', {
     },
 
     // 🛡️ [FASE 3.5 - VISTAS] Consulta del motor SQL de relojes reales y KPIs (GET /api/tickets/metricas)
-    async cargarMetricas(filtros: MetricasFiltrosQuery = {}): Promise<MetricasTicketsResponse> {
+    async cargarMetricas(
+      filtros: MetricasFiltrosQuery = {},
+      signal?: AbortSignal,
+    ): Promise<MetricasTicketsResponse> {
       try {
         const params = Object.fromEntries(
           Object.entries(filtros).filter(([, valor]) => valor !== undefined && valor !== ''),
         );
         const { data: respuesta } = await api.get<RespuestaApi<MetricasTicketsResponse>>(
           '/tickets/metricas',
-          { params },
+          { params, ...(signal ? { signal } : {}) },
         );
         return respuesta.data;
       } catch (err: unknown) {
+        if (esPeticionCancelada(err)) {
+          throw err;
+        }
         throw new Error(
           extraerMensajeErrorApi(err, 'No fue posible cargar las métricas reales de SLA.'),
           { cause: err },
@@ -446,17 +552,23 @@ export const useTicketStore = defineStore('ticket', {
     },
 
     // 🛡️ [RBAC REPORTES-SLA] Consulta dedicada de Reportes y SLAs con candado Anti-IDOR en servidor (GET /api/tickets/reportes)
-    async cargarReportesSla(filtros: MetricasFiltrosQuery = {}): Promise<MetricasTicketsResponse> {
+    async cargarReportesSla(
+      filtros: MetricasFiltrosQuery = {},
+      signal?: AbortSignal,
+    ): Promise<MetricasTicketsResponse> {
       try {
         const params = Object.fromEntries(
           Object.entries(filtros).filter(([, valor]) => valor !== undefined && valor !== ''),
         );
         const { data: respuesta } = await api.get<RespuestaApi<MetricasTicketsResponse>>(
           '/tickets/reportes',
-          { params },
+          { params, ...(signal ? { signal } : {}) },
         );
         return respuesta.data;
       } catch (err: unknown) {
+        if (esPeticionCancelada(err)) {
+          throw err;
+        }
         throw new Error(
           extraerMensajeErrorApi(err, 'No fue posible cargar los reportes y métricas de SLA.'),
           { cause: err },

@@ -98,40 +98,73 @@ function mapearDepartamento(item: DepartamentoApi): Department {
   };
 }
 
+const TTL_CACHE_DEPARTAMENTOS_MS = 5 * 60 * 1000; // 5 min en memoria (respaldado por Redis en Backend)
+let promesaDepartamentosEnVuelo: Promise<void> | null = null;
+
 export const useDepartmentsStore = defineStore('departments', {
   state: () => ({
     departments: [] as Department[],
     cargando: false,
+    ultimaCargaMs: 0,
   }),
 
   getters: {
-    departamentosActivos: (state): Department[] =>
-      state.departments.filter((d) => d.is_activo),
+    departamentosActivos: (state): Department[] => state.departments.filter((d) => d.is_activo),
     nombresDepartamentosActivos: (state): string[] =>
       state.departments.filter((d) => d.is_activo).map((d) => d.nombre),
   },
 
   actions: {
-    async cargarDepartamentos(): Promise<void> {
-      this.cargando = true;
-      try {
-        const { data } = await api.get<RespuestaApi<DepartamentoApi[]>>('/departamentos');
-        const lista = Array.isArray(data.data) ? data.data : [];
-        this.departments = lista.map(mapearDepartamento);
-      } catch (err: unknown) {
-        throw new Error(
-          extraerMensajeErrorApi(err, 'No fue posible cargar el listado de departamentos.'),
-          { cause: err },
-        );
-      } finally {
-        this.cargando = false;
+    async cargarDepartamentos(forzar = false): Promise<void> {
+      const cacheVigente =
+        !forzar &&
+        this.departments.length > 0 &&
+        Date.now() - this.ultimaCargaMs < TTL_CACHE_DEPARTAMENTOS_MS;
+
+      if (cacheVigente) {
+        return;
       }
+
+      if (promesaDepartamentosEnVuelo && !forzar) {
+        return promesaDepartamentosEnVuelo;
+      }
+
+      const tarea = (async () => {
+        this.cargando = true;
+        try {
+          const { data } = await api.get<RespuestaApi<DepartamentoApi[]>>('/departamentos');
+          const lista = Array.isArray(data.data) ? data.data : [];
+          this.departments = lista.map(mapearDepartamento);
+          this.ultimaCargaMs = Date.now();
+        } catch (err: unknown) {
+          throw new Error(
+            extraerMensajeErrorApi(err, 'No fue posible cargar el listado de departamentos.'),
+            { cause: err },
+          );
+        } finally {
+          this.cargando = false;
+          promesaDepartamentosEnVuelo = null;
+        }
+      })();
+
+      promesaDepartamentosEnVuelo = tarea;
+      return tarea;
     },
 
     async obtenerDepartamentosPorOficina(
       idOficina: number,
       soloActivos = true,
     ): Promise<Department[]> {
+      if (
+        this.departments.length > 0 &&
+        Date.now() - this.ultimaCargaMs < TTL_CACHE_DEPARTAMENTOS_MS
+      ) {
+        return this.departments.filter(
+          (d) =>
+            Number(d.id_oficina) === Number(idOficina) && (!soloActivos || Boolean(d.is_activo)),
+        );
+      }
+
       try {
         const { data } = await api.get<RespuestaApi<DepartamentoApi[]>>('/departamentos', {
           params: {
@@ -168,7 +201,7 @@ export const useDepartmentsStore = defineStore('departments', {
         }
 
         await api.post<RespuestaApi<null>>('/departamentos', body);
-        await this.cargarDepartamentos();
+        await this.cargarDepartamentos(true);
       } catch (err: unknown) {
         throw new Error(extraerMensajeErrorApi(err, 'No fue posible crear el departamento.'), {
           cause: err,
@@ -196,7 +229,7 @@ export const useDepartmentsStore = defineStore('departments', {
         }
 
         await api.patch<RespuestaApi<null>>(`/departamentos/${id}`, body);
-        await this.cargarDepartamentos();
+        await this.cargarDepartamentos(true);
       } catch (err: unknown) {
         throw new Error(extraerMensajeErrorApi(err, 'No fue posible actualizar el departamento.'), {
           cause: err,
@@ -215,7 +248,7 @@ export const useDepartmentsStore = defineStore('departments', {
         await api.patch<RespuestaApi<null>>(`/departamentos/${id}`, {
           is_activo: nuevoIsActivo,
         });
-        await this.cargarDepartamentos();
+        await this.cargarDepartamentos(true);
         const actualizado = this.departments.find((d) => d.id === id);
         return (
           actualizado ?? {

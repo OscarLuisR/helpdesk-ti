@@ -84,8 +84,13 @@
             <q-card flat bordered class="modern-card q-pa-md full-height column justify-between">
               <div>
                 <div class="row items-start justify-between no-wrap q-gutter-x-sm q-mb-xs">
-                  <span class="text-weight-bold text-primary tabular-nums">{{ props.row.folio }}</span>
-                  <span class="chip shrink-0" :class="ESTADO_CLASS[props.row.estado as EstadoTicket]">
+                  <span class="text-weight-bold text-primary tabular-nums">{{
+                    props.row.folio
+                  }}</span>
+                  <span
+                    class="chip shrink-0"
+                    :class="ESTADO_CLASS[props.row.estado as EstadoTicket]"
+                  >
                     <span class="chip__dot" />
                     {{ props.row.estado }}
                   </span>
@@ -101,7 +106,9 @@
                   · {{ props.row.departamento_solicitante
                   }}{{ props.row.oficina_solicitante ? ` (${props.row.oficina_solicitante})` : '' }}
                 </div>
-                <div class="row items-center justify-between q-gutter-x-sm text-caption muted q-mb-sm">
+                <div
+                  class="row items-center justify-between q-gutter-x-sm text-caption muted q-mb-sm"
+                >
                   <span class="row items-center q-gutter-x-xs">
                     <template v-if="esVistaTecnico">
                       <span
@@ -110,7 +117,10 @@
                       >
                         {{ esPrincipalEnTicket(props.row) ? 'Principal' : 'Apoyo' }}
                       </span>
-                      <span v-if="!esPrincipalEnTicket(props.row) && props.row.tecnico" class="muted">
+                      <span
+                        v-if="!esPrincipalEnTicket(props.row) && props.row.tecnico"
+                        class="muted"
+                      >
                         ({{ props.row.tecnico }})
                       </span>
                     </template>
@@ -127,9 +137,7 @@
                       class="chip estado-asignado chip-tabla-compacto tabular-nums"
                     >
                       +{{ props.row.cantidad_apoyos_activos }}
-                      <q-tooltip>
-                        Apoyo: {{ nombresApoyosActivos(props.row) }}
-                      </q-tooltip>
+                      <q-tooltip> Apoyo: {{ nombresApoyosActivos(props.row) }} </q-tooltip>
                     </span>
                   </span>
                   <span class="tabular-nums">
@@ -177,7 +185,9 @@
                 {{ inicialesSolicitante(props.row.solicitante) }}
               </q-avatar>
               <div class="column min-w-0 col">
-                <span class="text-weight-bold text-ink texto-celda">{{ props.row.solicitante }}</span>
+                <span class="text-weight-bold text-ink texto-celda">{{
+                  props.row.solicitante
+                }}</span>
                 <span class="text-caption muted texto-subcelda">
                   {{ props.row.departamento_solicitante
                   }}{{ props.row.oficina_solicitante ? ` · ${props.row.oficina_solicitante}` : '' }}
@@ -190,7 +200,9 @@
         <template #body-cell-catalogo="props">
           <q-td :props="props" class="celda-wrap">
             <div class="column">
-              <span class="text-weight-medium text-ink incidencia-titulo">{{ props.row.catalogo_incidencia }}</span>
+              <span class="text-weight-medium text-ink incidencia-titulo">{{
+                props.row.catalogo_incidencia
+              }}</span>
               <span class="text-caption muted texto-subcelda">{{ props.row.departamento }}</span>
             </div>
           </q-td>
@@ -229,12 +241,13 @@
                   class="chip estado-asignado chip-tabla-compacto tabular-nums"
                 >
                   +{{ props.row.cantidad_apoyos_activos }}
-                  <q-tooltip>
-                    Apoyo: {{ nombresApoyosActivos(props.row) }}
-                  </q-tooltip>
+                  <q-tooltip> Apoyo: {{ nombresApoyosActivos(props.row) }} </q-tooltip>
                 </span>
               </div>
-              <span v-if="!esPrincipalEnTicket(props.row) && props.row.tecnico" class="text-caption muted texto-subcelda">
+              <span
+                v-if="!esPrincipalEnTicket(props.row) && props.row.tecnico"
+                class="text-caption muted texto-subcelda"
+              >
                 Principal: {{ props.row.tecnico }}
               </span>
             </div>
@@ -247,9 +260,7 @@
                 class="chip estado-asignado chip-tabla-compacto tabular-nums"
               >
                 +{{ props.row.cantidad_apoyos_activos }}
-                <q-tooltip>
-                  Apoyo: {{ nombresApoyosActivos(props.row) }}
-                </q-tooltip>
+                <q-tooltip> Apoyo: {{ nombresApoyosActivos(props.row) }} </q-tooltip>
               </span>
             </div>
           </q-td>
@@ -352,10 +363,7 @@ import {
 import type { EstadoTicket, Ticket } from '@/models/types';
 import { useAuthStore } from '@/stores/authStore';
 import { useTicketStore } from '@/stores/ticketStore';
-import {
-  formatearFechaCorta as formatFechaCorta,
-  formatearHora12,
-} from '@/utils/formatFecha';
+import { formatearFechaCorta as formatFechaCorta, formatearHora12 } from '@/utils/formatFecha';
 
 const $q = useQuasar();
 const route = useRoute();
@@ -470,27 +478,24 @@ watch(
   ([deptoParam, tecnicoParam, prioridadParam, estadoParam, busquedaParam, anioParam, mesParam]) => {
     let consumioQuery = false;
 
-    if (typeof anioParam === 'string' && typeof mesParam === 'string') {
-      const anioNum = Number(anioParam);
-      const mesNum = Number(mesParam);
-      if (
-        Number.isInteger(anioNum) &&
-        Number.isInteger(mesNum) &&
-        mesNum >= 0 &&
-        mesNum <= 11
-      ) {
-        if (anioNum !== anioSeleccionado.value || mesNum !== mesSeleccionado.value) {
-          seleccionarMesAnio(anioNum, mesNum);
-        }
-        consumioQuery = true;
-      }
-    }
-
     const tieneDepto = typeof deptoParam === 'string' && deptoParam.trim() !== '';
     const tieneTecnico = typeof tecnicoParam === 'string' && tecnicoParam.trim() !== '';
     const tienePrioridad = typeof prioridadParam === 'string' && prioridadParam.trim() !== '';
     const tieneEstado = typeof estadoParam === 'string' && estadoParam.trim() !== '';
     const tieneBusqueda = typeof busquedaParam === 'string' && busquedaParam.trim() !== '';
+    const tieneOtroFiltroQuery =
+      tieneDepto || tieneTecnico || tienePrioridad || tieneEstado || tieneBusqueda;
+
+    if (typeof anioParam === 'string' && typeof mesParam === 'string') {
+      const anioNum = Number(anioParam);
+      const mesNum = Number(mesParam);
+      if (Number.isInteger(anioNum) && Number.isInteger(mesNum) && mesNum >= 0 && mesNum <= 11) {
+        if (anioNum !== anioSeleccionado.value || mesNum !== mesSeleccionado.value) {
+          seleccionarMesAnio(anioNum, mesNum, { silencioso: tieneOtroFiltroQuery });
+        }
+        consumioQuery = true;
+      }
+    }
 
     if (tieneDepto) {
       const idDepto = Number(deptoParam);
@@ -530,9 +535,7 @@ watch(
 
     if (tienePrioridad) {
       const prioNormalizada = prioridadParam.trim().toLowerCase();
-      const prioMatch = PRIORIDADES_DISPONIBLES.find(
-        (p) => p.toLowerCase() === prioNormalizada,
-      );
+      const prioMatch = PRIORIDADES_DISPONIBLES.find((p) => p.toLowerCase() === prioNormalizada);
       if (prioMatch && mostrarFiltroPrioridad.value) {
         prioridadFiltro.value = prioMatch;
         busqueda.value = '';

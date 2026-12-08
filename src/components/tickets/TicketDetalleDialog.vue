@@ -47,602 +47,642 @@
       <q-card-section v-if="ticketActual" class="q-pa-md scroll detalle-body">
         <q-tab-panels v-model="tabActiva" animated>
           <q-tab-panel name="resumen" class="q-pa-none">
-        <!-- Aviso sobrio cuando el técnico autenticado participa como Apoyo -->
-        <q-banner
-          v-if="esTecnicoApoyo"
-          dense
-          rounded
-          class="banner-suplencia-ok text-caption q-pa-sm q-mb-md"
-        >
-          <template #avatar>
-            <q-icon name="groups" color="primary" size="20px" />
-          </template>
-          <span>
-            <strong>Participando como Técnico de Apoyo:</strong> Puedes consultar el ticket,
-            escribir comentarios y subir adjuntos{{ apoyoPropioActivo ? '' : ' (participación finalizada: solo consulta)' }}.
-            Los cambios de estado y la resolución corresponden exclusivamente al Técnico Principal
-            (<strong>{{ ticketActual.tecnico ?? 'Sin asignar' }}</strong>).
-          </span>
-        </q-banner>
+            <!-- Aviso sobrio cuando el técnico autenticado participa como Apoyo -->
+            <q-banner
+              v-if="esTecnicoApoyo"
+              dense
+              rounded
+              class="banner-suplencia-ok text-caption q-pa-sm q-mb-md"
+            >
+              <template #avatar>
+                <q-icon name="groups" color="primary" size="20px" />
+              </template>
+              <span>
+                <strong>Participando como Técnico de Apoyo:</strong> Puedes consultar el ticket,
+                escribir comentarios y subir adjuntos{{
+                  apoyoPropioActivo ? '' : ' (participación finalizada: solo consulta)'
+                }}. Los cambios de estado y la resolución corresponden exclusivamente al Técnico
+                Principal (<strong>{{ ticketActual.tecnico ?? 'Sin asignar' }}</strong
+                >).
+              </span>
+            </q-banner>
 
-        <!-- Ficha resumen -->
-        <div class="row q-col-gutter-md q-mb-md">
-          <div class="col-12 col-sm-6">
-            <div class="info-box q-pa-sm">
-              <div class="text-caption muted text-uppercase text-weight-medium">Solicitante</div>
-              <div class="text-weight-bold text-dark q-mt-xs">{{ ticketActual.solicitante }}</div>
-              <div class="text-caption muted">
-                {{ ticketActual.departamento_solicitante
-                }}{{ ticketActual.oficina_solicitante ? ` (${ticketActual.oficina_solicitante})` : '' }} ·
-                {{ ticketActual.solicitante_telefono }}
-              </div>
-            </div>
-          </div>
-
-          <div class="col-12 col-sm-6">
-            <div class="info-box q-pa-sm">
-              <div class="text-caption muted text-uppercase text-weight-medium">
-                Área TI y SLA
-              </div>
-              <div class="text-weight-bold text-dark q-mt-xs">
-                {{ ticketActual.departamento }} ({{ ticketActual.codigo_departamento }})
-              </div>
-              <div class="text-caption muted">
-                Asignación máx: {{ ticketActual.tiempo_max_asignacion_minutos }} min · Meta resolución:
-                {{ ticketActual.tiempo_meta_resolucion_horas }} h
-              </div>
-            </div>
-          </div>
-
-          <div class="col-12 col-sm-6">
-            <div class="info-box q-pa-sm">
-              <div class="row items-center justify-between no-wrap q-gutter-x-xs">
-                <div class="text-caption muted text-uppercase text-weight-medium">
-                  Incidencia del Catálogo
+            <!-- Ficha resumen -->
+            <div class="row q-col-gutter-md q-mb-md">
+              <div class="col-12 col-sm-6">
+                <div class="info-box q-pa-sm">
+                  <div class="text-caption muted text-uppercase text-weight-medium">
+                    Solicitante
+                  </div>
+                  <div class="text-weight-bold text-dark q-mt-xs">
+                    {{ ticketActual.solicitante }}
+                  </div>
+                  <div class="text-caption muted">
+                    {{ ticketActual.departamento_solicitante
+                    }}{{
+                      ticketActual.oficina_solicitante
+                        ? ` (${ticketActual.oficina_solicitante})`
+                        : ''
+                    }}
+                    ·
+                    {{ ticketActual.solicitante_telefono }}
+                  </div>
                 </div>
+              </div>
+
+              <div class="col-12 col-sm-6">
+                <div class="info-box q-pa-sm">
+                  <div class="text-caption muted text-uppercase text-weight-medium">
+                    Área TI y SLA
+                  </div>
+                  <div class="text-weight-bold text-dark q-mt-xs">
+                    {{ ticketActual.departamento }} ({{ ticketActual.codigo_departamento }})
+                  </div>
+                  <div class="text-caption muted">
+                    Asignación máx: {{ ticketActual.tiempo_max_asignacion_minutos }} min · Meta
+                    resolución: {{ ticketActual.tiempo_meta_resolucion_horas }} h
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-sm-6">
+                <div class="info-box q-pa-sm">
+                  <div class="row items-center justify-between no-wrap q-gutter-x-xs">
+                    <div class="text-caption muted text-uppercase text-weight-medium">
+                      Incidencia del Catálogo
+                    </div>
+                    <q-btn
+                      v-if="puedeReclasificarAlcance"
+                      flat
+                      dense
+                      no-caps
+                      size="sm"
+                      color="secondary"
+                      icon="tune"
+                      label="Ajustar alcance"
+                      @click="abrirPanelAlcance"
+                    />
+                  </div>
+                  <div class="text-weight-medium text-dark q-mt-xs">
+                    {{ ticketActual.catalogo_incidencia }}
+                  </div>
+                  <div v-if="ticketActual.tuvo_cambio_alcance" class="text-caption muted q-mt-xs">
+                    Alcance reclasificado (detalle en Bitácora)
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-sm-6">
+                <div class="info-box q-pa-sm">
+                  <div class="row items-center justify-between no-wrap q-gutter-x-xs">
+                    <div class="text-caption muted text-uppercase text-weight-medium">
+                      Técnico Principal
+                    </div>
+                    <span v-if="esTecnicoApoyo" class="chip info chip-mini">Tu rol: Apoyo</span>
+                  </div>
+                  <div class="text-weight-medium text-dark q-mt-xs">
+                    {{ ticketActual.tecnico ?? 'Sin asignar' }}
+                  </div>
+                  <div class="text-caption muted">
+                    Creado por: {{ ticketActual.usuario_creador }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel colapsable: Cambio de Alcance en Sitio (solo Gerente / Mesa / Admin) -->
+            <div
+              v-if="mostrarPanelAlcance && puedeReclasificarAlcance"
+              class="acciones-panel q-pa-md q-mb-md"
+            >
+              <div class="row items-center justify-between q-mb-sm">
+                <span class="text-caption text-weight-bold text-uppercase text-primary">
+                  Ajustar Alcance / Categoría (Misma Sub-Gerencia TI)
+                </span>
                 <q-btn
-                  v-if="puedeReclasificarAlcance"
                   flat
                   dense
                   no-caps
                   size="sm"
-                  color="secondary"
-                  icon="tune"
-                  label="Ajustar alcance"
-                  @click="abrirPanelAlcance"
+                  color="grey-7"
+                  label="Cancelar"
+                  @click="cerrarPanelAlcance"
                 />
               </div>
-              <div class="text-weight-medium text-dark q-mt-xs">
-                {{ ticketActual.catalogo_incidencia }}
-              </div>
-              <div v-if="ticketActual.tuvo_cambio_alcance" class="text-caption muted q-mt-xs">
-                Alcance reclasificado (detalle en Bitácora)
-              </div>
-            </div>
-          </div>
 
-          <div class="col-12 col-sm-6">
-            <div class="info-box q-pa-sm">
-              <div class="row items-center justify-between no-wrap q-gutter-x-xs">
-                <div class="text-caption muted text-uppercase text-weight-medium">
-                  Técnico Principal
+              <div v-if="errorAlcance" class="form-error q-pa-sm rounded-borders q-mb-sm">
+                {{ errorAlcance }}
+              </div>
+
+              <div class="row q-col-gutter-sm q-mb-sm">
+                <div class="col-12 col-sm-8">
+                  <q-select
+                    v-model="formAlcance.id_catalogo_nuevo"
+                    :options="opcionesCatalogoMismaArea"
+                    option-value="id"
+                    :option-label="(c) => `${c.nombre} (${c.prioridad})`"
+                    emit-value
+                    map-options
+                    outlined
+                    dense
+                    label="Nueva categoría del catálogo *"
+                    :loading="cargandoCatalogo"
+                    hint="Solo categorías activas de la misma sub-gerencia TI"
+                  />
                 </div>
-                <span v-if="esTecnicoApoyo" class="chip info chip-mini">Tu rol: Apoyo</span>
+                <div class="col-12 col-sm-4">
+                  <q-input
+                    v-model.number="formAlcance.cantidad_equipos_afectados"
+                    type="number"
+                    min="1"
+                    max="10000"
+                    outlined
+                    dense
+                    label="Equipos afectados (opcional)"
+                  />
+                </div>
               </div>
-              <div class="text-weight-medium text-dark q-mt-xs">
-                {{ ticketActual.tecnico ?? 'Sin asignar' }}
-              </div>
-              <div class="text-caption muted">Creado por: {{ ticketActual.usuario_creador }}</div>
-            </div>
-          </div>
-        </div>
 
-        <!-- Panel colapsable: Cambio de Alcance en Sitio (solo Gerente / Mesa / Admin) -->
-        <div v-if="mostrarPanelAlcance && puedeReclasificarAlcance" class="acciones-panel q-pa-md q-mb-md">
-          <div class="row items-center justify-between q-mb-sm">
-            <span class="text-caption text-weight-bold text-uppercase text-primary">
-              Ajustar Alcance / Categoría (Misma Sub-Gerencia TI)
-            </span>
-            <q-btn
-              flat
-              dense
-              no-caps
-              size="sm"
-              color="grey-7"
-              label="Cancelar"
-              @click="cerrarPanelAlcance"
-            />
-          </div>
-
-          <div v-if="errorAlcance" class="form-error q-pa-sm rounded-borders q-mb-sm">
-            {{ errorAlcance }}
-          </div>
-
-          <div class="row q-col-gutter-sm q-mb-sm">
-            <div class="col-12 col-sm-8">
-              <q-select
-                v-model="formAlcance.id_catalogo_nuevo"
-                :options="opcionesCatalogoMismaArea"
-                option-value="id"
-                :option-label="(c) => `${c.nombre} (${c.prioridad})`"
-                emit-value
-                map-options
-                outlined
-                dense
-                label="Nueva categoría del catálogo *"
-                :loading="cargandoCatalogo"
-                hint="Solo categorías activas de la misma sub-gerencia TI"
-              />
-            </div>
-            <div class="col-12 col-sm-4">
               <q-input
-                v-model.number="formAlcance.cantidad_equipos_afectados"
-                type="number"
-                min="1"
-                max="10000"
+                v-model="formAlcance.motivo"
                 outlined
                 dense
-                label="Equipos afectados (opcional)"
+                type="textarea"
+                rows="2"
+                maxlength="500"
+                label="Motivo / justificación obligatoria * (mín. 10 caracteres)"
+                class="q-mb-sm"
               />
+
+              <div class="row items-center justify-between q-gutter-xs">
+                <span class="text-caption muted">
+                  Recalcula prioridad y meta de resolución; conserva evaluación de asignación
+                  original.
+                </span>
+                <q-btn
+                  unelevated
+                  no-caps
+                  dense
+                  color="primary"
+                  label="Confirmar reclasificación"
+                  :loading="ticketStore.guardando"
+                  @click="ejecutarCambioAlcance"
+                />
+              </div>
             </div>
-          </div>
 
-          <q-input
-            v-model="formAlcance.motivo"
-            outlined
-            dense
-            type="textarea"
-            rows="2"
-            maxlength="500"
-            label="Motivo / justificación obligatoria * (mín. 10 caracteres)"
-            class="q-mb-sm"
-          />
+            <!-- Bloque sobrio de Técnicos de Apoyo (visible solo cuando hay Principal asignado o historial) -->
+            <div
+              v-if="ticketActual.id_tecnico !== null || apoyos.length > 0"
+              class="info-box q-pa-sm q-mb-md"
+            >
+              <div class="row items-center justify-between q-gutter-x-sm q-mb-xs">
+                <div class="row items-center q-gutter-x-xs">
+                  <span class="text-caption muted text-uppercase text-weight-medium">
+                    Técnicos de Apoyo
+                  </span>
+                  <q-spinner v-if="cargandoApoyos" color="primary" size="14px" />
+                </div>
+                <q-btn
+                  v-if="puedeAgregarApoyo"
+                  outline
+                  dense
+                  no-caps
+                  size="sm"
+                  color="secondary"
+                  icon="group_add"
+                  :label="mostrarFormApoyo ? 'Ocultar' : 'Sumar apoyo'"
+                  @click="toggleFormApoyo"
+                />
+              </div>
 
-          <div class="row items-center justify-between q-gutter-xs">
-            <span class="text-caption muted">
-              Recalcula prioridad y meta de resolución; conserva evaluación de asignación original.
-            </span>
-            <q-btn
-              unelevated
-              no-caps
-              dense
-              color="primary"
-              label="Confirmar reclasificación"
-              :loading="ticketStore.guardando"
-              @click="ejecutarCambioAlcance"
-            />
-          </div>
-        </div>
+              <div v-if="errorApoyo" class="form-error q-pa-sm rounded-borders q-mb-xs">
+                {{ errorApoyo }}
+              </div>
 
-        <!-- Bloque sobrio de Técnicos de Apoyo (visible solo cuando hay Principal asignado o historial) -->
-        <div
-          v-if="ticketActual.id_tecnico !== null || apoyos.length > 0"
-          class="info-box q-pa-sm q-mb-md"
-        >
-          <div class="row items-center justify-between q-gutter-x-sm q-mb-xs">
-            <div class="row items-center q-gutter-x-xs">
-              <span class="text-caption muted text-uppercase text-weight-medium">
-                Técnicos de Apoyo
-              </span>
-              <q-spinner v-if="cargandoApoyos" color="primary" size="14px" />
+              <!-- Formulario inline para sumar apoyo -->
+              <div
+                v-if="mostrarFormApoyo && puedeAgregarApoyo"
+                class="apoyo-form-box q-pa-sm q-mb-sm"
+              >
+                <div class="row q-col-gutter-sm q-mb-sm">
+                  <div class="col-12 col-sm-6">
+                    <q-select
+                      v-model="formApoyo.id_tecnico"
+                      :options="opcionesTecnicosApoyo"
+                      option-value="id"
+                      option-label="nombre_completo"
+                      emit-value
+                      map-options
+                      outlined
+                      dense
+                      label="Técnico de la misma sub-gerencia *"
+                      :loading="cargandoTecnicos"
+                    />
+                  </div>
+                  <div class="col-12 col-sm-6">
+                    <q-input
+                      v-model="formApoyo.nota"
+                      outlined
+                      dense
+                      maxlength="300"
+                      label="Nota opcional para bitácora"
+                    />
+                  </div>
+                </div>
+                <div class="row justify-end q-gutter-xs">
+                  <q-btn
+                    flat
+                    dense
+                    no-caps
+                    color="grey-7"
+                    label="Cancelar"
+                    @click="mostrarFormApoyo = false"
+                  />
+                  <q-btn
+                    unelevated
+                    dense
+                    no-caps
+                    color="primary"
+                    label="Incorporar apoyo"
+                    :loading="ticketStore.guardando"
+                    @click="ejecutarAgregarApoyo"
+                  />
+                </div>
+              </div>
+
+              <div v-if="!cargandoApoyos && apoyos.length === 0" class="text-caption muted">
+                Sin técnicos de apoyo registrados en este ticket.
+              </div>
+
+              <div v-else class="q-gutter-y-xs">
+                <div
+                  v-for="apoyo in apoyos"
+                  :key="apoyo.id"
+                  class="apoyo-row q-pa-xs row items-center justify-between q-gutter-xs"
+                  :class="{ 'apoyo-row--fin': !apoyo.activo }"
+                >
+                  <div>
+                    <div class="row items-center q-gutter-xs">
+                      <span class="text-body2 text-weight-medium text-dark">{{
+                        apoyo.tecnico
+                      }}</span>
+                      <span
+                        class="chip chip-mini"
+                        :class="apoyo.activo ? 'estado-asignado' : 'estado-cerrado'"
+                      >
+                        {{ apoyo.activo ? 'Activo' : 'Finalizado' }}
+                      </span>
+                    </div>
+                    <div class="text-caption muted tabular-nums">
+                      Inicio: {{ formatearFecha(apoyo.fecha_inicio_apoyo) }}
+                      <template v-if="apoyo.fecha_fin_apoyo">
+                        · Fin: {{ formatearFecha(apoyo.fecha_fin_apoyo) }}
+                      </template>
+                      · Efectivo: {{ formatearMinutosNetos(apoyo.minutos_efectivos) }}
+                      <template v-if="apoyo.minutos_pausa > 0">
+                        ({{ formatearMinutosNetos(apoyo.minutos_pausa) }} pausa desc.)
+                      </template>
+                    </div>
+                  </div>
+                  <div v-if="apoyo.activo && puedeFinalizarApoyo">
+                    <q-btn
+                      outline
+                      dense
+                      no-caps
+                      size="sm"
+                      color="negative"
+                      label="Finalizar apoyo"
+                      :loading="finalizandoApoyoId === apoyo.id_tecnico"
+                      @click="ejecutarFinalizarApoyo(apoyo)"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-            <q-btn
-              v-if="puedeAgregarApoyo"
-              outline
-              dense
-              no-caps
-              size="sm"
-              color="secondary"
-              icon="group_add"
-              :label="mostrarFormApoyo ? 'Ocultar' : 'Sumar apoyo'"
-              @click="toggleFormApoyo"
-            />
-          </div>
 
-          <div v-if="errorApoyo" class="form-error q-pa-sm rounded-borders q-mb-xs">
-            {{ errorApoyo }}
-          </div>
+            <div class="info-box q-pa-sm q-mb-md">
+              <div class="text-caption muted text-uppercase text-weight-medium q-mb-xs">
+                Descripción de la Incidencia
+              </div>
+              <div class="text-body2 text-dark whitespace-preline">
+                {{ ticketActual.descripcion_incidencia }}
+              </div>
+            </div>
 
-          <!-- Formulario inline para sumar apoyo -->
-          <div v-if="mostrarFormApoyo && puedeAgregarApoyo" class="apoyo-form-box q-pa-sm q-mb-sm">
-            <div class="row q-col-gutter-sm q-mb-sm">
-              <div class="col-12 col-sm-6">
+            <div
+              v-if="ticketActual.solucion_aplicada || ticketActual.causa_raiz"
+              class="info-box q-pa-sm q-mb-md"
+            >
+              <div class="text-caption muted text-uppercase text-weight-medium q-mb-xs">
+                Diagnóstico y Solución Técnica
+              </div>
+              <div v-if="ticketActual.causa_raiz" class="text-body2 text-dark q-mb-xs">
+                <strong>Causa raíz:</strong> {{ ticketActual.causa_raiz }}
+              </div>
+              <div v-if="ticketActual.solucion_aplicada" class="text-body2 text-dark">
+                <strong>Solución aplicada:</strong> {{ ticketActual.solucion_aplicada }}
+              </div>
+            </div>
+
+            <!-- Panel de acciones según rol y estado -->
+            <div v-if="tieneAccionesDisponibles" class="acciones-panel q-pa-md q-mb-md">
+              <div class="text-caption text-weight-bold text-uppercase text-primary q-mb-sm">
+                Acciones del Ciclo de Vida
+              </div>
+
+              <div v-if="errorAccion" class="form-error q-pa-sm rounded-borders q-mb-sm">
+                {{ errorAccion }}
+              </div>
+
+              <!-- Selección de acción cuando hay múltiples -->
+              <div class="row q-gutter-sm q-mb-sm">
+                <q-btn
+                  v-if="puedeAsignar"
+                  :outline="accionActiva !== 'Asignado'"
+                  :unelevated="accionActiva === 'Asignado'"
+                  color="primary"
+                  no-caps
+                  dense
+                  icon="person_add"
+                  :label="ticketActual.id_tecnico ? 'Reasignar Técnico' : 'Asignar Técnico'"
+                  @click="seleccionarAccion('Asignado')"
+                />
+                <q-btn
+                  v-if="puedeTransferir"
+                  :outline="accionActiva !== 'TRANSFERIR'"
+                  :unelevated="accionActiva === 'TRANSFERIR'"
+                  color="secondary"
+                  no-caps
+                  dense
+                  icon="swap_horiz"
+                  label="Transferir de Área TI"
+                  @click="seleccionarAccion('TRANSFERIR')"
+                />
+                <q-btn
+                  v-if="puedeIniciar"
+                  :unelevated="accionActiva === 'En Progreso'"
+                  :outline="accionActiva !== 'En Progreso'"
+                  color="primary"
+                  no-caps
+                  dense
+                  icon="play_arrow"
+                  :label="
+                    ticketActual.estado === 'En Espera' ? 'Reanudar Atención' : 'Iniciar Atención'
+                  "
+                  @click="seleccionarAccion('En Progreso')"
+                />
+                <q-btn
+                  v-if="puedePausar"
+                  :unelevated="accionActiva === 'En Espera'"
+                  :outline="accionActiva !== 'En Espera'"
+                  color="warning"
+                  no-caps
+                  dense
+                  icon="pause"
+                  label="Pausar (En Espera)"
+                  @click="seleccionarAccion('En Espera')"
+                />
+                <q-btn
+                  v-if="puedeResolver"
+                  :unelevated="accionActiva === 'Resuelto - Por Verificar'"
+                  :outline="accionActiva !== 'Resuelto - Por Verificar'"
+                  color="positive"
+                  no-caps
+                  dense
+                  icon="check_circle"
+                  :label="esTicketMesaTecnica ? 'Resolver en Nivel 1' : 'Marcar Resuelto'"
+                  @click="seleccionarAccion('Resuelto - Por Verificar')"
+                />
+                <q-btn
+                  v-if="puedeCerrar"
+                  :unelevated="accionActiva === 'Cerrado'"
+                  :outline="accionActiva !== 'Cerrado'"
+                  color="positive"
+                  no-caps
+                  dense
+                  icon="verified"
+                  label="Verificar y Cerrar"
+                  @click="seleccionarAccion('Cerrado')"
+                />
+                <q-btn
+                  v-if="puedeReabrir"
+                  :unelevated="accionActiva === 'Reabierto'"
+                  :outline="accionActiva !== 'Reabierto'"
+                  color="negative"
+                  no-caps
+                  dense
+                  icon="replay"
+                  label="Reabrir Ticket"
+                  @click="seleccionarAccion('Reabierto')"
+                />
+                <q-btn
+                  v-if="puedeCerrarNoResuelto"
+                  :unelevated="accionActiva === 'No Resuelto'"
+                  :outline="accionActiva !== 'No Resuelto'"
+                  color="warning"
+                  no-caps
+                  dense
+                  icon="highlight_off"
+                  label="Cerrar como No Resuelto"
+                  @click="seleccionarAccion('No Resuelto')"
+                />
+                <q-btn
+                  v-if="puedeCancelar"
+                  :unelevated="accionActiva === 'Cancelado'"
+                  :outline="accionActiva !== 'Cancelado'"
+                  color="negative"
+                  no-caps
+                  dense
+                  icon="cancel"
+                  label="Cancelar Ticket"
+                  @click="seleccionarAccion('Cancelado')"
+                />
+              </div>
+
+              <!-- Formulario dinámico según la acción seleccionada -->
+              <div v-if="accionActiva" class="q-mt-sm q-gutter-y-sm">
+                <!-- 🛡️ [FASE 3.3 - TICKETS] Aviso y candado visual de Asignación en Suplencia para MESA_TECNICA -->
+                <q-banner
+                  v-if="accionActiva === 'Asignado' && esAsignacionSuplenciaMesa"
+                  dense
+                  rounded
+                  class="text-caption q-pa-sm"
+                  :class="slaAsignacionVencido ? 'banner-suplencia-ok' : 'banner-suplencia-warn'"
+                >
+                  <template #avatar>
+                    <q-icon
+                      :name="slaAsignacionVencido ? 'gpp_good' : 'warning_amber'"
+                      :color="slaAsignacionVencido ? 'primary' : 'warning'"
+                      size="20px"
+                    />
+                  </template>
+                  <span v-if="slaAsignacionVencido">
+                    <strong>Asignación en Suplencia (SLA vencido):</strong> Este ticket superó la
+                    meta de {{ ticketActual.tiempo_max_asignacion_minutos }} min. La intervención de
+                    Mesa Técnica quedará registrada en bitácora.
+                  </span>
+                  <span v-else>
+                    <strong>Suplencia anticipada:</strong> El SLA de asignación aún está vigente
+                    (meta: {{ ticketActual.tiempo_max_asignacion_minutos }} min). Para asignar por
+                    ausencia del Gerente de Área, debes indicar el motivo obligatorio en el
+                    comentario.
+                  </span>
+                </q-banner>
+
                 <q-select
-                  v-model="formApoyo.id_tecnico"
-                  :options="opcionesTecnicosApoyo"
+                  v-if="accionActiva === 'Asignado'"
+                  v-model="form.id_tecnico"
+                  :options="opcionesTecnicos"
                   option-value="id"
                   option-label="nombre_completo"
                   emit-value
                   map-options
                   outlined
                   dense
-                  label="Técnico de la misma sub-gerencia *"
+                  :label="
+                    esTicketMesaTecnica ? 'Responsable de Mesa Técnica *' : 'Técnico especialista *'
+                  "
                   :loading="cargandoTecnicos"
+                  :hint="
+                    opcionesTecnicos.length
+                      ? esTicketMesaTecnica
+                        ? 'Personal activo de Mesa Técnica (TI-MT)'
+                        : 'Solo técnicos activos del área responsable'
+                      : esTicketMesaTecnica
+                        ? 'No hay operadores activos en Mesa Técnica'
+                        : 'No hay técnicos activos en esta área'
+                  "
                 />
-              </div>
-              <div class="col-12 col-sm-6">
-                <q-input
-                  v-model="formApoyo.nota"
+
+                <!-- 🛡️ [FASE 3.3 - TICKETS] Selector de Sub-Gerencia TI destino para Transferencia -->
+                <q-select
+                  v-if="accionActiva === 'TRANSFERIR'"
+                  v-model="form.id_departamento_nuevo"
+                  :options="opcionesAreasTiDestino"
+                  option-value="id"
+                  :option-label="(d) => `${d.nombre} (${d.codigo})`"
+                  emit-value
+                  map-options
                   outlined
                   dense
-                  maxlength="300"
-                  label="Nota opcional para bitácora"
+                  label="Sub-Gerencia TI destino *"
+                  :loading="departmentsStore.cargando"
+                  hint="El ticket pasará a estado Abierto y sin técnico en la bandeja del área destino"
                 />
-              </div>
-            </div>
-            <div class="row justify-end q-gutter-xs">
-              <q-btn
-                flat
-                dense
-                no-caps
-                color="grey-7"
-                label="Cancelar"
-                @click="mostrarFormApoyo = false"
-              />
-              <q-btn
-                unelevated
-                dense
-                no-caps
-                color="primary"
-                label="Incorporar apoyo"
-                :loading="ticketStore.guardando"
-                @click="ejecutarAgregarApoyo"
-              />
-            </div>
-          </div>
 
-          <div v-if="!cargandoApoyos && apoyos.length === 0" class="text-caption muted">
-            Sin técnicos de apoyo registrados en este ticket.
-          </div>
-
-          <div v-else class="q-gutter-y-xs">
-            <div
-              v-for="apoyo in apoyos"
-              :key="apoyo.id"
-              class="apoyo-row q-pa-xs row items-center justify-between q-gutter-xs"
-              :class="{ 'apoyo-row--fin': !apoyo.activo }"
-            >
-              <div>
-                <div class="row items-center q-gutter-xs">
-                  <span class="text-body2 text-weight-medium text-dark">{{ apoyo.tecnico }}</span>
-                  <span
-                    class="chip chip-mini"
-                    :class="apoyo.activo ? 'estado-asignado' : 'estado-cerrado'"
-                  >
-                    {{ apoyo.activo ? 'Activo' : 'Finalizado' }}
-                  </span>
-                </div>
-                <div class="text-caption muted tabular-nums">
-                  Inicio: {{ formatearFecha(apoyo.fecha_inicio_apoyo) }}
-                  <template v-if="apoyo.fecha_fin_apoyo">
-                    · Fin: {{ formatearFecha(apoyo.fecha_fin_apoyo) }}
-                  </template>
-                  · Efectivo: {{ formatearMinutosNetos(apoyo.minutos_efectivos) }}
-                  <template v-if="apoyo.minutos_pausa > 0">
-                    ({{ formatearMinutosNetos(apoyo.minutos_pausa) }} pausa desc.)
-                  </template>
-                </div>
-              </div>
-              <div v-if="apoyo.activo && puedeFinalizarApoyo">
-                <q-btn
-                  outline
+                <!-- 🛡️ [FASE 3.3 - TICKETS] Selector tipificado obligatorio de pausa -->
+                <q-select
+                  v-if="accionActiva === 'En Espera'"
+                  v-model="form.motivo_pausa"
+                  :options="opcionesMotivosPausa"
+                  outlined
                   dense
-                  no-caps
-                  size="sm"
-                  color="negative"
-                  label="Finalizar apoyo"
-                  :loading="finalizandoApoyoId === apoyo.id_tecnico"
-                  @click="ejecutarFinalizarApoyo(apoyo)"
+                  label="Motivo tipificado de pausa *"
+                  hint="Selecciona la causa externa que detiene el reloj SLA; agrega detalle opcional abajo"
                 />
+
+                <template v-if="accionActiva === 'Resuelto - Por Verificar'">
+                  <q-input
+                    v-model="form.causa_raiz"
+                    outlined
+                    dense
+                    type="textarea"
+                    rows="2"
+                    maxlength="2000"
+                    label="Causa raíz *"
+                    placeholder="Ej. Servicio detenido, conector RJ-45 dañado o permiso faltante en sistema"
+                  />
+                  <q-input
+                    v-model="form.solucion_aplicada"
+                    outlined
+                    dense
+                    type="textarea"
+                    rows="3"
+                    maxlength="2000"
+                    label="Solución aplicada *"
+                    placeholder="Describe los pasos técnicos ejecutados para resolver la incidencia"
+                  />
+                  <q-checkbox
+                    v-if="esTicketMesaTecnica && esOperadorN1"
+                    v-model="form.cerrar_inmediato"
+                    dense
+                    color="positive"
+                    label="Usuario confirmó conformidad en llamada (cerrar ticket inmediatamente)"
+                  />
+                </template>
+
+                <q-input
+                  v-if="accionActiva === 'No Resuelto'"
+                  v-model="form.causa_raiz"
+                  outlined
+                  dense
+                  type="textarea"
+                  rows="2"
+                  maxlength="2000"
+                  label="Causa raíz / Dictamen técnico *"
+                  placeholder="Ej. Equipo irreparable, sin repuesto o rechazado por política"
+                />
+
+                <!-- 🛡️ [FASE 3.3 - TICKETS] Tipo de Cierre: Confirmado vs Administrativo -->
+                <template v-if="accionActiva === 'Cerrado' && ticketActual.estado !== 'Abierto'">
+                  <q-option-group
+                    v-model="form.tipo_cierre"
+                    inline
+                    dense
+                    color="primary"
+                    :options="[
+                      { label: 'Confirmado con usuario', value: 'Confirmado' },
+                      {
+                        label: 'Cierre administrativo (usuario ilocalizable)',
+                        value: 'Administrativo',
+                      },
+                    ]"
+                  />
+                  <q-checkbox
+                    v-if="form.tipo_cierre === 'Confirmado'"
+                    v-model="form.conformidad_usuario"
+                    dense
+                    color="primary"
+                    label="El usuario solicitante confirma conformidad con la solución"
+                  />
+                  <div v-else class="text-caption text-warning">
+                    El cierre administrativo fija conformidad en <strong>No</strong> y exige
+                    documentar los intentos de contacto en el comentario.
+                  </div>
+                </template>
+
+                <q-input
+                  v-model="form.comentario"
+                  outlined
+                  dense
+                  type="textarea"
+                  rows="2"
+                  maxlength="1000"
+                  :label="etiquetaComentarioAccion"
+                />
+
+                <div class="row justify-end q-gutter-sm q-mt-xs">
+                  <q-btn
+                    flat
+                    no-caps
+                    color="grey-7"
+                    label="Cancelar"
+                    @click="accionActiva = null"
+                  />
+                  <q-btn
+                    unelevated
+                    no-caps
+                    :color="colorBotonConfirmar"
+                    :loading="ticketStore.guardando"
+                    :label="etiquetaBotonConfirmar"
+                    @click="ejecutarAccion"
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        <div class="info-box q-pa-sm q-mb-md">
-          <div class="text-caption muted text-uppercase text-weight-medium q-mb-xs">
-            Descripción de la Incidencia
-          </div>
-          <div class="text-body2 text-dark whitespace-preline">
-            {{ ticketActual.descripcion_incidencia }}
-          </div>
-        </div>
-
-        <div v-if="ticketActual.solucion_aplicada || ticketActual.causa_raiz" class="info-box q-pa-sm q-mb-md">
-          <div class="text-caption muted text-uppercase text-weight-medium q-mb-xs">
-            Diagnóstico y Solución Técnica
-          </div>
-          <div v-if="ticketActual.causa_raiz" class="text-body2 text-dark q-mb-xs">
-            <strong>Causa raíz:</strong> {{ ticketActual.causa_raiz }}
-          </div>
-          <div v-if="ticketActual.solucion_aplicada" class="text-body2 text-dark">
-            <strong>Solución aplicada:</strong> {{ ticketActual.solucion_aplicada }}
-          </div>
-        </div>
-
-        <!-- Panel de acciones según rol y estado -->
-        <div v-if="tieneAccionesDisponibles" class="acciones-panel q-pa-md q-mb-md">
-          <div class="text-caption text-weight-bold text-uppercase text-primary q-mb-sm">
-            Acciones del Ciclo de Vida
-          </div>
-
-          <div v-if="errorAccion" class="form-error q-pa-sm rounded-borders q-mb-sm">
-            {{ errorAccion }}
-          </div>
-
-          <!-- Selección de acción cuando hay múltiples -->
-          <div class="row q-gutter-sm q-mb-sm">
-            <q-btn
-              v-if="puedeAsignar"
-              :outline="accionActiva !== 'Asignado'"
-              :unelevated="accionActiva === 'Asignado'"
-              color="primary"
-              no-caps
-              dense
-              icon="person_add"
-              :label="ticketActual.id_tecnico ? 'Reasignar Técnico' : 'Asignar Técnico'"
-              @click="seleccionarAccion('Asignado')"
-            />
-            <q-btn
-              v-if="puedeTransferir"
-              :outline="accionActiva !== 'TRANSFERIR'"
-              :unelevated="accionActiva === 'TRANSFERIR'"
-              color="secondary"
-              no-caps
-              dense
-              icon="swap_horiz"
-              label="Transferir de Área TI"
-              @click="seleccionarAccion('TRANSFERIR')"
-            />
-            <q-btn
-              v-if="puedeIniciar"
-              :unelevated="accionActiva === 'En Progreso'"
-              :outline="accionActiva !== 'En Progreso'"
-              color="primary"
-              no-caps
-              dense
-              icon="play_arrow"
-              :label="ticketActual.estado === 'En Espera' ? 'Reanudar Atención' : 'Iniciar Atención'"
-              @click="seleccionarAccion('En Progreso')"
-            />
-            <q-btn
-              v-if="puedePausar"
-              :unelevated="accionActiva === 'En Espera'"
-              :outline="accionActiva !== 'En Espera'"
-              color="warning"
-              no-caps
-              dense
-              icon="pause"
-              label="Pausar (En Espera)"
-              @click="seleccionarAccion('En Espera')"
-            />
-            <q-btn
-              v-if="puedeResolver"
-              :unelevated="accionActiva === 'Resuelto - Por Verificar'"
-              :outline="accionActiva !== 'Resuelto - Por Verificar'"
-              color="positive"
-              no-caps
-              dense
-              icon="check_circle"
-              :label="esTicketMesaTecnica ? 'Resolver en Nivel 1' : 'Marcar Resuelto'"
-              @click="seleccionarAccion('Resuelto - Por Verificar')"
-            />
-            <q-btn
-              v-if="puedeCerrar"
-              :unelevated="accionActiva === 'Cerrado'"
-              :outline="accionActiva !== 'Cerrado'"
-              color="positive"
-              no-caps
-              dense
-              icon="verified"
-              label="Verificar y Cerrar"
-              @click="seleccionarAccion('Cerrado')"
-            />
-            <q-btn
-              v-if="puedeReabrir"
-              :unelevated="accionActiva === 'Reabierto'"
-              :outline="accionActiva !== 'Reabierto'"
-              color="negative"
-              no-caps
-              dense
-              icon="replay"
-              label="Reabrir Ticket"
-              @click="seleccionarAccion('Reabierto')"
-            />
-            <q-btn
-              v-if="puedeCerrarNoResuelto"
-              :unelevated="accionActiva === 'No Resuelto'"
-              :outline="accionActiva !== 'No Resuelto'"
-              color="warning"
-              no-caps
-              dense
-              icon="highlight_off"
-              label="Cerrar como No Resuelto"
-              @click="seleccionarAccion('No Resuelto')"
-            />
-            <q-btn
-              v-if="puedeCancelar"
-              :unelevated="accionActiva === 'Cancelado'"
-              :outline="accionActiva !== 'Cancelado'"
-              color="negative"
-              no-caps
-              dense
-              icon="cancel"
-              label="Cancelar Ticket"
-              @click="seleccionarAccion('Cancelado')"
-            />
-          </div>
-
-          <!-- Formulario dinámico según la acción seleccionada -->
-          <div v-if="accionActiva" class="q-mt-sm q-gutter-y-sm">
-            <!-- 🛡️ [FASE 3.3 - TICKETS] Aviso y candado visual de Asignación en Suplencia para MESA_TECNICA -->
-            <q-banner
-              v-if="accionActiva === 'Asignado' && esAsignacionSuplenciaMesa"
-              dense
-              rounded
-              class="text-caption q-pa-sm"
-              :class="slaAsignacionVencido ? 'banner-suplencia-ok' : 'banner-suplencia-warn'"
-            >
-              <template #avatar>
-                <q-icon
-                  :name="slaAsignacionVencido ? 'gpp_good' : 'warning_amber'"
-                  :color="slaAsignacionVencido ? 'primary' : 'warning'"
-                  size="20px"
-                />
-              </template>
-              <span v-if="slaAsignacionVencido">
-                <strong>Asignación en Suplencia (SLA vencido):</strong> Este ticket superó la meta de
-                {{ ticketActual.tiempo_max_asignacion_minutos }} min. La intervención de Mesa Técnica quedará
-                registrada en bitácora.
-              </span>
-              <span v-else>
-                <strong>Suplencia anticipada:</strong> El SLA de asignación aún está vigente (meta:
-                {{ ticketActual.tiempo_max_asignacion_minutos }} min). Para asignar por ausencia del Gerente
-                de Área, debes indicar el motivo obligatorio en el comentario.
-              </span>
-            </q-banner>
-
-            <q-select
-              v-if="accionActiva === 'Asignado'"
-              v-model="form.id_tecnico"
-              :options="opcionesTecnicos"
-              option-value="id"
-              option-label="nombre_completo"
-              emit-value
-              map-options
-              outlined
-              dense
-              :label="esTicketMesaTecnica ? 'Responsable de Mesa Técnica *' : 'Técnico especialista *'"
-              :loading="cargandoTecnicos"
-              :hint="
-                opcionesTecnicos.length
-                  ? esTicketMesaTecnica
-                    ? 'Personal activo de Mesa Técnica (TI-MT)'
-                    : 'Solo técnicos activos del área responsable'
-                  : esTicketMesaTecnica
-                    ? 'No hay operadores activos en Mesa Técnica'
-                    : 'No hay técnicos activos en esta área'
-              "
-            />
-
-            <!-- 🛡️ [FASE 3.3 - TICKETS] Selector de Sub-Gerencia TI destino para Transferencia -->
-            <q-select
-              v-if="accionActiva === 'TRANSFERIR'"
-              v-model="form.id_departamento_nuevo"
-              :options="opcionesAreasTiDestino"
-              option-value="id"
-              :option-label="(d) => `${d.nombre} (${d.codigo})`"
-              emit-value
-              map-options
-              outlined
-              dense
-              label="Sub-Gerencia TI destino *"
-              :loading="departmentsStore.cargando"
-              hint="El ticket pasará a estado Abierto y sin técnico en la bandeja del área destino"
-            />
-
-            <!-- 🛡️ [FASE 3.3 - TICKETS] Selector tipificado obligatorio de pausa -->
-            <q-select
-              v-if="accionActiva === 'En Espera'"
-              v-model="form.motivo_pausa"
-              :options="opcionesMotivosPausa"
-              outlined
-              dense
-              label="Motivo tipificado de pausa *"
-              hint="Selecciona la causa externa que detiene el reloj SLA; agrega detalle opcional abajo"
-            />
-
-            <template v-if="accionActiva === 'Resuelto - Por Verificar'">
-              <q-input
-                v-model="form.causa_raiz"
-                outlined
-                dense
-                type="textarea"
-                rows="2"
-                maxlength="2000"
-                label="Causa raíz *"
-                placeholder="Ej. Servicio detenido, conector RJ-45 dañado o permiso faltante en sistema"
-              />
-              <q-input
-                v-model="form.solucion_aplicada"
-                outlined
-                dense
-                type="textarea"
-                rows="3"
-                maxlength="2000"
-                label="Solución aplicada *"
-                placeholder="Describe los pasos técnicos ejecutados para resolver la incidencia"
-              />
-              <q-checkbox
-                v-if="esTicketMesaTecnica && esOperadorN1"
-                v-model="form.cerrar_inmediato"
-                dense
-                color="positive"
-                label="Usuario confirmó conformidad en llamada (cerrar ticket inmediatamente)"
-              />
-            </template>
-
-            <q-input
-              v-if="accionActiva === 'No Resuelto'"
-              v-model="form.causa_raiz"
-              outlined
-              dense
-              type="textarea"
-              rows="2"
-              maxlength="2000"
-              label="Causa raíz / Dictamen técnico *"
-              placeholder="Ej. Equipo irreparable, sin repuesto o rechazado por política"
-            />
-
-            <!-- 🛡️ [FASE 3.3 - TICKETS] Tipo de Cierre: Confirmado vs Administrativo -->
-            <template v-if="accionActiva === 'Cerrado' && ticketActual.estado !== 'Abierto'">
-              <q-option-group
-                v-model="form.tipo_cierre"
-                inline
-                dense
-                color="primary"
-                :options="[
-                  { label: 'Confirmado con usuario', value: 'Confirmado' },
-                  { label: 'Cierre administrativo (usuario ilocalizable)', value: 'Administrativo' },
-                ]"
-              />
-              <q-checkbox
-                v-if="form.tipo_cierre === 'Confirmado'"
-                v-model="form.conformidad_usuario"
-                dense
-                color="primary"
-                label="El usuario solicitante confirma conformidad con la solución"
-              />
-              <div v-else class="text-caption text-warning">
-                El cierre administrativo fija conformidad en <strong>No</strong> y exige documentar los intentos de contacto en el comentario.
-              </div>
-            </template>
-
-            <q-input
-              v-model="form.comentario"
-              outlined
-              dense
-              type="textarea"
-              rows="2"
-              maxlength="1000"
-              :label="etiquetaComentarioAccion"
-            />
-
-            <div class="row justify-end q-gutter-sm q-mt-xs">
-              <q-btn flat no-caps color="grey-7" label="Cancelar" @click="accionActiva = null" />
-              <q-btn
-                unelevated
-                no-caps
-                :color="colorBotonConfirmar"
-                :loading="ticketStore.guardando"
-                :label="etiquetaBotonConfirmar"
-                @click="ejecutarAccion"
-              />
-            </div>
-          </div>
-        </div>
-
-        <!-- Bitácora cronológica -->
+            <!-- Bitácora cronológica -->
           </q-tab-panel>
 
           <q-tab-panel name="comentarios" class="q-pa-none">
@@ -715,7 +755,9 @@
                       </span>
                     </template>
                     <template v-else>
-                      <span v-if="item.estado_anterior" class="muted">{{ item.estado_anterior }} → </span>
+                      <span v-if="item.estado_anterior" class="muted"
+                        >{{ item.estado_anterior }} →
+                      </span>
                       <span class="chip" :class="ESTADO_CLASS[item.estado_nuevo]">
                         <span class="chip__dot" />
                         {{ item.estado_nuevo }}
@@ -728,9 +770,7 @@
                       <q-icon name="swap_horiz" size="13px" />
                       {{ item.departamento_anterior }} → {{ item.departamento_nuevo }}
                     </span>
-                    <span v-if="item.es_suplencia" class="chip warn">
-                      Suplencia Mesa Técnica
-                    </span>
+                    <span v-if="item.es_suplencia" class="chip warn"> Suplencia Mesa Técnica </span>
                     <span
                       v-if="item.tipo_cierre"
                       class="chip"
@@ -784,11 +824,7 @@ const opcionesMotivosPausa = ordenarPorTexto(MOTIVOS_PAUSA, (motivo) => motivo);
 
 type AccionDetalle = EstadoTicket | 'TRANSFERIR';
 
-const ESTADOS_TERMINALES_DETALLE: readonly EstadoTicket[] = [
-  'Cerrado',
-  'No Resuelto',
-  'Cancelado',
-];
+const ESTADOS_TERMINALES_DETALLE: readonly EstadoTicket[] = ['Cerrado', 'No Resuelto', 'Cancelado'];
 
 function normalizarTexto(valor: string | null | undefined): string {
   return (valor ?? '')
@@ -880,9 +916,7 @@ const esTicketMesaTecnica = computed(
   () => props.ticket?.codigo_departamento?.trim().toUpperCase() === 'TI-MT',
 );
 
-const esOperadorN1 = computed(
-  () => rol.value === 'MESA_TECNICA' || rol.value === 'ADMINISTRADOR',
-);
+const esOperadorN1 = computed(() => rol.value === 'MESA_TECNICA' || rol.value === 'ADMINISTRADOR');
 
 const esTecnicoAsignado = computed(
   () =>
@@ -943,8 +977,7 @@ const opcionesTecnicosApoyo = computed(() => {
   if (!ticketActual.value) return [];
   const activosIds = new Set(apoyos.value.filter((a) => a.activo).map((a) => Number(a.id_tecnico)));
   return opcionesTecnicos.value.filter(
-    (t) =>
-      Number(t.id) !== Number(ticketActual.value?.id_tecnico) && !activosIds.has(Number(t.id)),
+    (t) => Number(t.id) !== Number(ticketActual.value?.id_tecnico) && !activosIds.has(Number(t.id)),
   );
 });
 
@@ -1060,11 +1093,7 @@ const puedeCancelar = computed(() => {
 const puedeCerrarNoResuelto = computed(() => {
   if (!props.ticket) return false;
   if (!['En Progreso', 'En Espera'].includes(props.ticket.estado)) return false;
-  if (
-    esTecnicoAsignado.value ||
-    rol.value === 'MESA_TECNICA' ||
-    rol.value === 'ADMINISTRADOR'
-  ) {
+  if (esTecnicoAsignado.value || rol.value === 'MESA_TECNICA' || rol.value === 'ADMINISTRADOR') {
     return true;
   }
   if (rol.value === 'GERENTE_AREA') {
@@ -1091,13 +1120,21 @@ const etiquetaComentarioAccion = computed(() => {
   if (accionActiva.value === 'TRANSFERIR') {
     return 'Justificación técnica de la transferencia * (mín. 10 caracteres)';
   }
-  if (accionActiva.value === 'Asignado' && esAsignacionSuplenciaMesa.value && !slaAsignacionVencido.value) {
+  if (
+    accionActiva.value === 'Asignado' &&
+    esAsignacionSuplenciaMesa.value &&
+    !slaAsignacionVencido.value
+  ) {
     return 'Motivo de suplencia por ausencia del Gerente de Área *';
   }
   if (accionActiva.value === 'En Espera') {
     return 'Detalle adicional de la pausa (opcional)';
   }
-  if (accionActiva.value === 'Cerrado' && props.ticket?.estado !== 'Abierto' && form.tipo_cierre === 'Administrativo') {
+  if (
+    accionActiva.value === 'Cerrado' &&
+    props.ticket?.estado !== 'Abierto' &&
+    form.tipo_cierre === 'Administrativo'
+  ) {
     return 'Registro de intentos de contacto al usuario (obligatorio) *';
   }
   if (accionActiva.value === 'Reabierto') return 'Motivo de reapertura *';
@@ -1215,10 +1252,14 @@ async function ejecutarAgregarApoyo(): Promise<void> {
     return;
   }
   try {
-    const res = await ticketStore.agregarApoyoTicket(ticketActual.value.id, {
-      id_tecnico: formApoyo.id_tecnico,
-      ...(formApoyo.nota.trim() ? { nota: formApoyo.nota.trim() } : {}),
-    });
+    const res = await ticketStore.agregarApoyoTicket(
+      ticketActual.value.id,
+      {
+        id_tecnico: formApoyo.id_tecnico,
+        ...(formApoyo.nota.trim() ? { nota: formApoyo.nota.trim() } : {}),
+      },
+      { omitirRecarga: true },
+    );
     formApoyo.id_tecnico = null;
     formApoyo.nota = '';
     mostrarFormApoyo.value = false;
@@ -1240,7 +1281,12 @@ async function ejecutarFinalizarApoyo(apoyo: TicketApoyoDetalle): Promise<void> 
   errorApoyo.value = null;
   finalizandoApoyoId.value = apoyo.id_tecnico;
   try {
-    await ticketStore.finalizarApoyoTicket(ticketActual.value.id, apoyo.id_tecnico);
+    await ticketStore.finalizarApoyoTicket(
+      ticketActual.value.id,
+      apoyo.id_tecnico,
+      {},
+      { omitirRecarga: true },
+    );
     await recargarBitacoraYApoyos();
     emit('actualizado');
     $q.notify({
@@ -1289,13 +1335,17 @@ async function ejecutarCambioAlcance(): Promise<void> {
     return;
   }
   try {
-    const res = await ticketStore.reclasificarAlcanceTicket(ticketActual.value.id, {
-      id_catalogo_nuevo: formAlcance.id_catalogo_nuevo,
-      motivo: formAlcance.motivo.trim(),
-      ...(formAlcance.cantidad_equipos_afectados
-        ? { cantidad_equipos_afectados: Number(formAlcance.cantidad_equipos_afectados) }
-        : {}),
-    });
+    const res = await ticketStore.reclasificarAlcanceTicket(
+      ticketActual.value.id,
+      {
+        id_catalogo_nuevo: formAlcance.id_catalogo_nuevo,
+        motivo: formAlcance.motivo.trim(),
+        ...(formAlcance.cantidad_equipos_afectados
+          ? { cantidad_equipos_afectados: Number(formAlcance.cantidad_equipos_afectados) }
+          : {}),
+      },
+      { omitirRecarga: true },
+    );
     mostrarPanelAlcance.value = false;
     formAlcance.id_catalogo_nuevo = null;
     formAlcance.cantidad_equipos_afectados = null;
@@ -1373,10 +1423,14 @@ async function ejecutarAccion(): Promise<void> {
       return;
     }
     try {
-      const res = await ticketStore.transferirTicket(props.ticket.id, {
-        id_departamento_nuevo: form.id_departamento_nuevo,
-        comentario: form.comentario.trim(),
-      });
+      const res = await ticketStore.transferirTicket(
+        props.ticket.id,
+        {
+          id_departamento_nuevo: form.id_departamento_nuevo,
+          comentario: form.comentario.trim(),
+        },
+        { omitirRecarga: true },
+      );
       $q.notify({
         type: 'positive',
         message: `Ticket ${res.folio} transferido de ${res.departamento_anterior} a ${res.departamento_nuevo}.`,
@@ -1477,7 +1531,9 @@ async function ejecutarAccion(): Promise<void> {
   }
 
   try {
-    const res = await ticketStore.cambiarEstadoTicket(props.ticket.id, payload);
+    const res = await ticketStore.cambiarEstadoTicket(props.ticket.id, payload, {
+      omitirRecarga: true,
+    });
 
     const fueCierreDirectoN1 =
       accionActiva.value === 'Resuelto - Por Verificar' &&

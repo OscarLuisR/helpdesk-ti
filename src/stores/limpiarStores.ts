@@ -14,7 +14,9 @@ import { useUsersStore } from '@/stores/useUsersStore';
  * para evitar fuga de datos (PII, tickets o configuraciones) entre usuarios en equipos compartidos.
  */
 export function limpiarTodosLosStoresNoAuth(): void {
-  useTicketStore().$reset();
+  const ticketStore = useTicketStore();
+  ticketStore.cancelarCargaTicketsEnCurso();
+  ticketStore.$reset();
   useUsersStore().$reset();
   useConfiguracionesStore().$reset();
   useDepartmentsStore().$reset();

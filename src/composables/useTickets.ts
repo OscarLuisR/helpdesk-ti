@@ -160,8 +160,7 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
 
   const esMesActual = computed(
     () =>
-      anioSeleccionado.value === anioActualSistema &&
-      mesSeleccionado.value === mesActualSistema,
+      anioSeleccionado.value === anioActualSistema && mesSeleccionado.value === mesActualSistema,
   );
 
   // 🛡️ [FASE 3 - UI BANDEJA] Filtros iniciales limpios para todos los roles;
@@ -177,6 +176,9 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
   const filasPorPagina = ref<number>(5);
   let montado = false;
   let timerBusqueda: ReturnType<typeof setTimeout> | null = null;
+
+  // 🛡️ [P3 - A2] Descarta filas no paginadas heredadas del Dashboard antes del primer render de q-table
+  ticketStore.limpiarBandejaNoPaginada();
 
   const mostrarFiltroDepartamento = computed(() =>
     ['ADMINISTRADOR', 'MESA_TECNICA', 'DIRECTOR'].includes(authStore.role ?? ''),
@@ -330,16 +332,19 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     void recargarTickets();
   });
 
-  function seleccionarMesAnio(anio: number, mesIndex: number): void {
-    if (
-      anio > anioActualSistema ||
-      (anio === anioActualSistema && mesIndex > mesActualSistema)
-    ) {
+  function seleccionarMesAnio(
+    anio: number,
+    mesIndex: number,
+    opciones?: { silencioso?: boolean },
+  ): void {
+    if (anio > anioActualSistema || (anio === anioActualSistema && mesIndex > mesActualSistema)) {
       return;
     }
     anioSeleccionado.value = anio;
     mesSeleccionado.value = mesIndex;
-    dispararRecargaDesdePrimeraPagina();
+    if (!opciones?.silencioso) {
+      dispararRecargaDesdePrimeraPagina();
+    }
   }
 
   function desplazarMes(delta: -1 | 1): void {
@@ -377,11 +382,16 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
       clearTimeout(timerBusqueda);
       timerBusqueda = null;
     }
+    ticketStore.cancelarCargaTicketsEnCurso();
   });
 
   /** El backend aplica el scoping RBAC, filtrado, búsqueda y paginación real en PostgreSQL. */
-  const ticketsVisibles = computed<Ticket[]>(() => ticketStore.tickets);
-  const ticketsFiltrados = computed<Ticket[]>(() => ticketStore.tickets);
+  const ticketsVisibles = computed<Ticket[]>(() =>
+    ticketStore.paginacionMeta !== null ? ticketStore.tickets : [],
+  );
+  const ticketsFiltrados = computed<Ticket[]>(() =>
+    ticketStore.paginacionMeta !== null ? ticketStore.tickets : [],
+  );
 
   const totalResultados = computed<number>(
     () => ticketStore.paginacionMeta?.total ?? ticketStore.tickets.length,

@@ -49,10 +49,14 @@ function mapearServicio(item: CatalogoIncidenciaApi): ServiceCatalog {
   };
 }
 
+const TTL_CACHE_CATALOGO_MS = 5 * 60 * 1000;
+let promesaCatalogoEnVuelo: Promise<ServiceCatalog[]> | null = null;
+
 interface CatalogState {
   services: ServiceCatalog[];
   cargando: boolean;
   errorCarga: string | null;
+  ultimaCargaMs: number;
 }
 
 export const useCatalogStore = defineStore('catalog', {
@@ -60,6 +64,7 @@ export const useCatalogStore = defineStore('catalog', {
     services: [],
     cargando: false,
     errorCarga: null,
+    ultimaCargaMs: 0,
   }),
 
   getters: {
@@ -67,26 +72,44 @@ export const useCatalogStore = defineStore('catalog', {
   },
 
   actions: {
-    async cargarCatalogo(): Promise<ServiceCatalog[]> {
-      this.cargando = true;
-      this.errorCarga = null;
-      try {
-        const { data: respuesta } = await api.get<RespuestaApi<CatalogoIncidenciaApi[]>>(
-          '/catalogo-incidencias',
-        );
-        const lista = Array.isArray(respuesta.data) ? respuesta.data.map(mapearServicio) : [];
-        this.services = lista;
-        return lista;
-      } catch (err: unknown) {
-        const mensaje = extraerMensajeErrorApi(
-          err,
-          'No fue posible cargar el catálogo de incidencias.',
-        );
-        this.errorCarga = mensaje;
-        throw new Error(mensaje, { cause: err });
-      } finally {
-        this.cargando = false;
+    async cargarCatalogo(forzar = false): Promise<ServiceCatalog[]> {
+      if (
+        !forzar &&
+        this.services.length > 0 &&
+        Date.now() - this.ultimaCargaMs < TTL_CACHE_CATALOGO_MS
+      ) {
+        return this.services;
       }
+
+      if (promesaCatalogoEnVuelo && !forzar) {
+        return promesaCatalogoEnVuelo;
+      }
+
+      const tarea = (async () => {
+        this.cargando = true;
+        this.errorCarga = null;
+        try {
+          const { data: respuesta } =
+            await api.get<RespuestaApi<CatalogoIncidenciaApi[]>>('/catalogo-incidencias');
+          const lista = Array.isArray(respuesta.data) ? respuesta.data.map(mapearServicio) : [];
+          this.services = lista;
+          this.ultimaCargaMs = Date.now();
+          return lista;
+        } catch (err: unknown) {
+          const mensaje = extraerMensajeErrorApi(
+            err,
+            'No fue posible cargar el catálogo de incidencias.',
+          );
+          this.errorCarga = mensaje;
+          throw new Error(mensaje, { cause: err });
+        } finally {
+          this.cargando = false;
+          promesaCatalogoEnVuelo = null;
+        }
+      })();
+
+      promesaCatalogoEnVuelo = tarea;
+      return tarea;
     },
 
     async agregarServicio(payload: ServiceCatalogPayload): Promise<void> {
@@ -96,7 +119,7 @@ export const useCatalogStore = defineStore('catalog', {
           id_departamento: Number(payload.id_departamento),
           id_prioridad: Number(payload.id_prioridad),
         });
-        await this.cargarCatalogo();
+        await this.cargarCatalogo(true);
       } catch (err: unknown) {
         throw new Error(
           extraerMensajeErrorApi(err, 'No fue posible registrar la incidencia en el catálogo.'),
@@ -118,7 +141,7 @@ export const useCatalogStore = defineStore('catalog', {
         }
 
         await api.patch<RespuestaApi<null>>(`/catalogo-incidencias/${id}`, body);
-        await this.cargarCatalogo();
+        await this.cargarCatalogo(true);
       } catch (err: unknown) {
         throw new Error(
           extraerMensajeErrorApi(err, 'No fue posible actualizar la incidencia del catálogo.'),
@@ -133,13 +156,12 @@ export const useCatalogStore = defineStore('catalog', {
         await api.patch<RespuestaApi<null>>(`/catalogo-incidencias/${servicio.id}`, {
           is_activo: nuevoActivo,
         });
-        await this.cargarCatalogo();
+        await this.cargarCatalogo(true);
         return nuevoActivo ? 'Activo' : 'Inactivo';
       } catch (err: unknown) {
-        throw new Error(
-          extraerMensajeErrorApi(err, 'No se pudo cambiar el estado del servicio.'),
-          { cause: err },
-        );
+        throw new Error(extraerMensajeErrorApi(err, 'No se pudo cambiar el estado del servicio.'), {
+          cause: err,
+        });
       }
     },
   },
