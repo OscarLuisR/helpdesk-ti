@@ -13,7 +13,7 @@
           progreso, pausas tipificadas y gobernanza operativa.
         </p>
       </div>
-      <div class="col-12 col-sm-auto row items-center q-gutter-sm">
+      <div class="col-12 col-sm-auto row items-center">
         <q-btn
           outline
           unelevated
@@ -25,47 +25,6 @@
           :loading="cargando"
           @click="cargarMetricas"
         />
-        <!-- 🛡️ [FASE 3.6 - EXPORTADORES] Menú de exportación CSV/Excel y PDF Ejecutivo -->
-        <q-btn-dropdown
-          unelevated
-          no-caps
-          color="primary"
-          icon="download"
-          label="Exportar"
-          :class="{ 'col-grow': $q.screen.xs }"
-          :disable="cargando"
-        >
-          <q-list dense style="min-width: 265px">
-            <q-item clickable v-close-popup @click="descargarCasosDetallados">
-              <q-item-section avatar>
-                <q-icon name="table_view" color="primary" size="18px" />
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>Casos Detallados (Excel / CSV)</q-item-label>
-                <q-item-label caption>Relojes, pausas, causa raíz y solución</q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-item clickable v-close-popup @click="descargarMatrizTecnicos">
-              <q-item-section avatar>
-                <q-icon name="grid_on" color="secondary" size="18px" />
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>Matriz Mensual Técnicos (CSV)</q-item-label>
-                <q-item-label caption>Resueltos, tiempo efectivo y % SLA</q-item-label>
-              </q-item-section>
-            </q-item>
-            <q-separator class="q-my-xs" />
-            <q-item clickable v-close-popup @click="generarInformePdf">
-              <q-item-section avatar>
-                <q-icon name="picture_as_pdf" color="negative" size="18px" />
-              </q-item-section>
-              <q-item-section>
-                <q-item-label>Informe Ejecutivo (PDF)</q-item-label>
-                <q-item-label caption>Resumen gerencial imprimible A4</q-item-label>
-              </q-item-section>
-            </q-item>
-          </q-list>
-        </q-btn-dropdown>
       </div>
     </div>
 
@@ -576,13 +535,8 @@ import KpiSlaCard, {
   peorEstadoSemaforo,
 } from '@/components/analytics/KpiSlaCard.vue';
 import SelectorMesCalendario from '@/components/common/SelectorMesCalendario.vue';
-import {
-  NOMBRES_MESES,
-  NOMBRES_MESES_CORTOS,
-  calcularRangoMesCalendario,
-} from '@/composables/useTickets';
+import { NOMBRES_MESES_CORTOS, calcularRangoMesCalendario } from '@/composables/useTickets';
 import type {
-  MetricaTicketReal,
   MetricasDepartamentoResumen,
   MetricasResumenOperativo,
   MetricasTecnicoResumen,
@@ -591,11 +545,6 @@ import type {
 import { useAuthStore } from '@/stores/authStore';
 import { esPeticionCancelada, useTicketStore } from '@/stores/ticketStore';
 import { useDepartmentsStore } from '@/stores/useDepartmentsStore';
-import {
-  exportarInformeEjecutivoPdf,
-  exportarListadoDetalladoCsv,
-  exportarMatrizMensualTecnicosCsv,
-} from '@/utils/exportarReportes';
 import { ordenarPorTexto } from '@/utils/ordenarOpciones';
 
 const OPCIONES_FILAS_POR_PAGINA_TECNICOS: number[] = [3, 5, 10, 15, 20];
@@ -687,7 +636,6 @@ const alcanceCorto = computed(() => {
 const cargando = ref(false);
 const errorCarga = ref<string | null>(null);
 const resumen = ref<MetricasResumenOperativo>(RESUMEN_VACIO);
-const ticketsMetricas = ref<MetricaTicketReal[]>([]);
 
 const estadoSlaAsignacion = computed(() =>
   evaluarSemaforoSla(resumen.value.pct_sla_asignacion, resumen.value.total_evaluables),
@@ -1084,143 +1032,12 @@ const columnasCatalogo: QTableColumn<MetricasTopCatalogo>[] = [
   },
 ];
 
-const textoPeriodoExportacion = computed(() => {
-  const nombreMes = NOMBRES_MESES[mesSeleccionado.value] ?? '';
-  const rango = rangoMesActual.value;
-  return `${nombreMes} ${anioSeleccionado.value} (${rango.desde} a ${rango.hasta})`;
-});
-
-// 🛡️ [RBAC REPORTES-SLA] Para roles departamentales (GERENTE_AREA / MESA_TECNICA), el encabezado PDF refleja su propio departamento
-const textoAreaExportacion = computed(() => {
-  if (!esAlcanceGlobal.value) {
-    const deptoDesdeResumen = resumen.value.por_departamento[0]?.departamento;
-    if (deptoDesdeResumen) return deptoDesdeResumen;
-    const idDeptoSesion = authStore.usuario?.id_departamento;
-    if (idDeptoSesion !== undefined) {
-      return (
-        departmentsStore.departments.find((d) => Number(d.id) === Number(idDeptoSesion))?.nombre ??
-        'Mi Sub-Gerencia TI'
-      );
-    }
-    return 'Mi Sub-Gerencia TI';
-  }
-  if (!idDepartamentoTi.value) return 'Todas las Sub-Gerencias TI';
-  return (
-    areasTiActivas.value.find((d) => d.id === idDepartamentoTi.value)?.nombre ??
-    'Sub-Gerencia seleccionada'
-  );
-});
-
 let abortReportesController: AbortController | null = null;
-let abortDetalleExportController: AbortController | null = null;
 let secuenciaCargaReportes = 0;
-
-// 🛡️ [FASE 4.3 - ESCALABILIDAD] [RBAC REPORTES-SLA] Descarga el detalle por ticket bajo demanda solo al exportar CSV
-async function obtenerDetalleParaExportacion(): Promise<MetricaTicketReal[]> {
-  if (ticketsMetricas.value.length > 0) return ticketsMetricas.value;
-  if (abortDetalleExportController) {
-    abortDetalleExportController.abort();
-  }
-  const controller = new AbortController();
-  abortDetalleExportController = controller;
-
-  cargando.value = true;
-  try {
-    const rango = rangoMesActual.value;
-    const resp = await ticketStore.cargarReportesSla(
-      {
-        fecha_desde: rango.desde,
-        fecha_hasta: rango.hasta,
-        ...(esAlcanceGlobal.value && idDepartamentoTi.value
-          ? { id_departamento_ti: idDepartamentoTi.value }
-          : {}),
-        incluir_detalle: true,
-      },
-      controller.signal,
-    );
-    ticketsMetricas.value = resp.tickets;
-    return resp.tickets;
-  } catch (err: unknown) {
-    if (esPeticionCancelada(err)) {
-      return [];
-    }
-    $q.notify({
-      type: 'negative',
-      message:
-        err instanceof Error
-          ? err.message
-          : 'No fue posible obtener el detalle de casos para exportar.',
-      position: 'top-right',
-    });
-    return [];
-  } finally {
-    if (abortDetalleExportController === controller) {
-      abortDetalleExportController = null;
-      cargando.value = false;
-    }
-  }
-}
-
-async function descargarCasosDetallados(): Promise<void> {
-  if (resumen.value.total_tickets === 0) {
-    $q.notify({
-      type: 'warning',
-      message: 'No hay tickets en el período seleccionado para exportar.',
-      position: 'top-right',
-    });
-    return;
-  }
-  const detalle = await obtenerDetalleParaExportacion();
-  if (!detalle.length) return;
-  exportarListadoDetalladoCsv(detalle, textoPeriodoExportacion.value);
-  $q.notify({
-    type: 'positive',
-    message: `Exportados ${detalle.length} casos en CSV compatible con Excel.`,
-    position: 'top-right',
-  });
-}
-
-async function descargarMatrizTecnicos(): Promise<void> {
-  if (resumen.value.total_tickets === 0) {
-    $q.notify({
-      type: 'warning',
-      message: 'No hay actividad técnica en el período seleccionado para exportar.',
-      position: 'top-right',
-    });
-    return;
-  }
-  const detalle = await obtenerDetalleParaExportacion();
-  if (!detalle.length) return;
-  exportarMatrizMensualTecnicosCsv(detalle, textoPeriodoExportacion.value);
-  $q.notify({
-    type: 'positive',
-    message: 'Matriz mensual por técnico descargada en formato CSV.',
-    position: 'top-right',
-  });
-}
-
-function generarInformePdf(): void {
-  const ok = exportarInformeEjecutivoPdf(
-    resumen.value,
-    textoPeriodoExportacion.value,
-    textoAreaExportacion.value,
-  );
-  if (!ok) {
-    $q.notify({
-      type: 'warning',
-      message: 'Permite las ventanas emergentes en tu navegador para generar el PDF.',
-      position: 'top-right',
-    });
-  }
-}
 
 async function cargarMetricas(): Promise<void> {
   if (abortReportesController) {
     abortReportesController.abort();
-  }
-  if (abortDetalleExportController) {
-    abortDetalleExportController.abort();
-    abortDetalleExportController = null;
   }
 
   const controller = new AbortController();
@@ -1229,7 +1046,6 @@ async function cargarMetricas(): Promise<void> {
 
   cargando.value = true;
   errorCarga.value = null;
-  ticketsMetricas.value = [];
   try {
     const rango = rangoMesActual.value;
     // 🛡️ [RBAC REPORTES-SLA] Consumo del endpoint dedicado GET /api/tickets/reportes con candado Anti-IDOR en servidor
@@ -1270,10 +1086,6 @@ onBeforeUnmount(() => {
   if (abortReportesController) {
     abortReportesController.abort();
     abortReportesController = null;
-  }
-  if (abortDetalleExportController) {
-    abortDetalleExportController.abort();
-    abortDetalleExportController = null;
   }
 });
 </script>
