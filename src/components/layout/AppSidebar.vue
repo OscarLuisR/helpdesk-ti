@@ -42,7 +42,7 @@
             @click="alHacerClicItem(item)"
           >
             <q-item-section avatar class="nav-item__icon">
-              <q-icon :name="item.icono" size="18px" />
+              <q-icon :name="resolverIconoMenu(item.icono)" size="18px" />
             </q-item-section>
             <q-item-section class="nav-item__label">
               {{ item.titulo }}
@@ -87,8 +87,13 @@
 </template>
 
 <script setup lang="ts">
+import { symOutlinedMonitoring } from '@quasar/extras/material-symbols-outlined';
 import { useQuasar } from 'quasar';
 import { useNavigation, type MenuItem } from '@/composables/useNavigation';
+
+function resolverIconoMenu(icono: string): string {
+  return icono === 'monitoring' ? symOutlinedMonitoring : icono;
+}
 
 defineProps<{
   abierto: boolean;

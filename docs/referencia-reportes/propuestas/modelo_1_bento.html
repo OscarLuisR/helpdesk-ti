@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modelo 1 · Bento Grid | IPOSTEL · DTIC — Reportes y SLAs (HelpDesk TI)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Tipografías Inter + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            abyssal: {
+              DEFAULT: '#0F766E',
+              dark: '#115E59',
+              deep: '#0D4F4A',
+              light: '#CCFBF1',
+              soft: '#F0FDFA',
+            },
+            coral: {
+              DEFAULT: '#F43F5E',
+              soft: '#FFE4E6',
+            },
+            emeraldSaaS: {
+              DEFAULT: '#10B981',
+              soft: '#D1FAE5',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      background-image: radial-gradient(#E2E8F0 0.85px, transparent 0.85px);
+      background-size: 20px 20px;
+      color: #0F172A;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bento-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 1.25rem;
+      box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.03), 0 4px 16px -6px rgba(15, 23, 42, 0.04);
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .bento-card:hover {
+      border-color: #CBD5E1;
+      box-shadow: 0 4px 20px -4px rgba(15, 118, 110, 0.08);
+    }
+
+    .bento-hero {
+      background: linear-gradient(135deg, #0F766E 0%, #115E59 60%, #0D4B47 100%);
+      border: 1px solid #0F766E;
+      border-radius: 1.25rem;
+      color: #FFFFFF;
+      box-shadow: 0 10px 26px -8px rgba(15, 118, 110, 0.35);
+    }
+
+    /* Scrollbar limpio */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Impresión Institucional Alta Nitidez */
+    @media print {
+      @page {
+        size: letter portrait;
+        margin: 10mm;
+      }
+      body {
+        background: #FFFFFF !important;
+        background-image: none !important;
+      }
+      body * {
+        visibility: hidden;
+      }
+      #pdfModal {
+        position: static !important;
+        background: transparent !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      #pdfPrintableArea, #pdfPrintableArea * {
+        visibility: visible;
+      }
+      #pdfPrintableArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      #pdfChartsGrid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .pdf-chart-card, .pdf-avoid-break {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .pdf-chart-img {
+        max-height: 185px !important;
+        width: 100% !important;
+        object-fit: contain !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- SWITCHER DE PROPUESTAS DE DISEÑO (NO IMPRIMIBLE) -->
+  <div class="no-print bg-slate-900 text-slate-200 border-b border-slate-800 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 font-mono font-semibold text-[11px] border border-teal-500/30">PROPUESTA 1 / 3</span>
+        <span class="font-semibold text-white">Clean SaaS Bento Grid</span>
+        <span class="text-slate-400 hidden md:inline">· Cuadrícula modular asimétrica con KPIs ejecutivos y filtros rápidos</span>
+      </div>
+      <nav aria-label="Navegación entre modelos" class="flex items-center gap-1.5">
+        <a href="./modelo_1_bento.html" class="px-2.5 py-1 rounded-lg bg-[#0F766E] text-white font-semibold">1. Bento Grid</a>
+        <a href="./modelo_2_command_center.html" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">2. Command Center</a>
+        <a href="./modelo_3_timeline_audit.html" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">3. Timeline &amp; Audit</a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- BARRA SUPERIOR INSTITUCIONAL -->
+  <header class="no-print sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/90">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3.5 gap-3">
+        <!-- Marca DTIC IPOSTEL -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0F766E] to-[#115E59] text-white flex flex-col items-center justify-center font-black tracking-tight shadow-sm shrink-0">
+            <span class="text-[11px] leading-none">DTIC</span>
+            <span class="text-[8px] font-mono text-teal-200 mt-0.5">SLA</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#0F766E] bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-md">
+                IPOSTEL · Centro Postal Caracas
+              </span>
+              <span class="inline-flex items-center gap-1 text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md font-semibold">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+                db_helpdesk_ti · 0 inconsistencias
+              </span>
+            </div>
+            <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight mt-0.5">
+              Reportes de Gestión Operativa y Cumplimiento SLA
+            </h1>
+          </div>
+        </div>
+
+        <!-- Controles Globales: Corte Temporal + Botón PDF -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Selector de Corte Temporal Segmentado -->
+          <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80" role="group" aria-label="Selector de período">
+            <button type="button" id="btn-period-dic2026" onclick="setPeriod('dic2026')" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-slate-900 shadow-xs tabular-nums">
+              Diciembre 2026 <span class="text-[#0F766E] ml-0.5">(178)</span>
+            </button>
+            <button type="button" id="btn-period-acum60" onclick="setPeriod('acum60')" class="period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900 tabular-nums">
+              Acumulado 60d <span class="text-slate-400 ml-0.5">(350)</span>
+            </button>
+          </div>
+
+          <!-- Botón Vista Previa PDF Institucional -->
+          <button type="button" onclick="openPdfModal()" class="inline-flex items-center gap-2 bg-[#0F766E] hover:bg-[#115E59] active:scale-[0.99] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition shadow-sm cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+            </svg>
+            <span>Vista Previa PDF Institucional</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Perfiles RBAC estilo Bento Pills -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pb-3 pt-1 border-t border-slate-100">
+        <nav aria-label="Perfiles RBAC" class="flex items-center gap-1.5 overflow-x-auto">
+          <button type="button" onclick="switchRole('tecnico')" id="tab-tecnico" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer bg-[#0F766E] text-white shadow-xs">
+            <svg class="w-4 h-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085" />
+            </svg>
+            <span>1. Técnico Especialista</span>
+          </button>
+
+          <button type="button" onclick="switchRole('mesa')" id="tab-mesa" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200/70">
+            <svg class="w-4 h-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+            </svg>
+            <span>2. Mesa Técnica (TI-MT)</span>
+          </button>
+
+          <button type="button" onclick="switchRole('gerente')" id="tab-gerente" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200/70">
+            <svg class="w-4 h-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
+            </svg>
+            <span>3. Gerente de Área</span>
+          </button>
+
+          <button type="button" onclick="switchRole('director')" id="tab-director" class="role-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200/70">
+            <svg class="w-4 h-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+            </svg>
+            <span>4. Director / Coordinador TIC</span>
+          </button>
+        </nav>
+
+        <!-- Selector Contextual RBAC -->
+        <div id="contextSelectorContainer" class="flex items-center gap-2 shrink-0"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL BENTO GRID -->
+  <main class="no-print flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+
+    <!-- Tira de Alcance y Seguridad RBAC -->
+    <div class="bento-card px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-white/95">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-teal-50 text-[#0F766E] border border-teal-200 shrink-0">
+          <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+          </svg>
+        </span>
+        <div>
+          <p id="rbacTitle" class="text-xs sm:text-sm font-bold text-slate-900"></p>
+          <p id="rbacSubtitle" class="text-[11px] text-slate-500"></p>
+        </div>
+      </div>
+      <div id="rbacScopeBadge" class="text-[11px] font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg self-start sm:self-auto"></div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ROL 1: TÉCNICO ESPECIALISTA (BENTO MOSAIC)                            -->
+    <!-- ===================================================================== -->
+    <section id="view-tecnico" class="role-view space-y-5">
+      <!-- Fila Bento Superior Asimétrica: Hero 5 cols + 4 KPIs en mosaico 7 cols -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div id="techHeroBento" class="lg:col-span-5 bento-hero p-5 flex flex-col justify-between gap-4"></div>
+        <div id="techKpiMosaic" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- Fila Bento Media: Explicador Didáctico SLA (7 cols) + Gráfico Estados (5 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Bento: Explicador Didáctico SLA -->
+        <div class="lg:col-span-7 bento-card p-5 flex flex-col justify-between gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-[#0F766E]">Transparencia Operativa · Reloj SLA</span>
+              <h2 class="text-base font-extrabold text-slate-900 mt-0.5">Explicador Didáctico de tu SLA Neto</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Haz clic en cada segmento para inspeccionar cómo impacta o protege tu indicador.</p>
+            </div>
+            <span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg shrink-0">
+              Pausas justificadas = 0 penalización
+            </span>
+          </div>
+
+          <!-- Ecuación Visual Didáctica -->
+          <div class="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center">
+            <div>
+              <p class="text-[10px] font-bold uppercase text-slate-400">Tiempo Total</p>
+              <p id="slaEqTotal" class="text-sm font-extrabold text-slate-800 font-mono mt-0.5">5h 18m prom.</p>
+            </div>
+            <div class="border-x border-slate-200 px-2">
+              <p class="text-[10px] font-bold uppercase text-amber-600">− Pausas Aprobadas</p>
+              <p id="slaEqPause" class="text-sm font-extrabold text-amber-600 font-mono mt-0.5">− 2h 45m</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-bold uppercase text-[#0F766E]">= Neto Evaluado</p>
+              <p id="slaEqNet" class="text-sm font-extrabold text-[#0F766E] font-mono mt-0.5">2h 33m</p>
+            </div>
+          </div>
+
+          <!-- Barra Segmentada Interactiva -->
+          <div class="space-y-2.5">
+            <div id="slaExplainerBar" class="w-full h-10 rounded-xl overflow-hidden flex bg-slate-100 border border-slate-200 cursor-pointer select-none"></div>
+            <div id="slaExplainerDetail" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Bento: Doughnut Distribución por Estado -->
+        <div class="lg:col-span-5 bento-card p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-sm font-extrabold text-slate-900">Distribución por Estado</h3>
+            <span class="text-[10px] font-mono font-semibold text-slate-400 uppercase">PostgreSQL Audit</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Cierres confirmados, administrativos, pausas y activos</p>
+          <div class="relative h-56 w-full my-auto">
+            <canvas id="chartTechStates"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fila Bento: Top Oficinas/Departamentos (5 cols) + Hallazgos de Infraestructura/Repuestos (7 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 bento-card p-5 flex flex-col">
+          <h3 class="text-sm font-extrabold text-slate-900">Top Oficinas y Departamentos</h3>
+          <p class="text-xs text-slate-500 mb-3">Dependencias IPOSTEL con mayor atención del técnico</p>
+          <div class="relative h-60 w-full my-auto">
+            <canvas id="chartTechDepts"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bento-card p-5 flex flex-col justify-between gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#F43F5E]">Anexo Automático (Reemplaza tabla vacía del Word)</span>
+              <h3 class="text-sm font-extrabold text-slate-900 mt-0.5">Hallazgos de Infraestructura y Repuestos Requeridos</h3>
+              <p class="text-xs text-slate-500">Extraído de tickets <code class="bg-slate-100 px-1 rounded">En Espera</code> y <code class="bg-slate-100 px-1 rounded">No Resuelto</code> sin llenado manual</p>
+            </div>
+            <span class="text-[11px] font-bold bg-rose-50 text-[#F43F5E] border border-rose-200 px-2.5 py-1 rounded-lg">Alerta de Insumos</span>
+          </div>
+          <div id="techFindingsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-auto"></div>
+        </div>
+      </div>
+
+      <!-- Bento Ancho Completo: Bitácora Cronológica Filtrable -->
+      <div class="bento-card overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base font-extrabold text-slate-900">Bitácora Cronológica de Actividades Ejecutadas</h3>
+              <span class="text-[10px] font-bold bg-teal-50 text-[#0F766E] border border-teal-200 px-2 py-0.5 rounded-md">Adiós .docx Manual</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Sede postal, servicio, diagnóstico técnico, tiempo neto descontando pausas y conformidad verificada</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] font-semibold">
+              <button type="button" onclick="setTechFilter('ALL')" id="tfilter-ALL" class="tech-filter-chip px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs cursor-pointer">Todos</button>
+              <button type="button" onclick="setTechFilter('CUMPLE')" id="tfilter-CUMPLE" class="tech-filter-chip px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer">En Meta</button>
+              <button type="button" onclick="setTechFilter('PAUSA')" id="tfilter-PAUSA" class="tech-filter-chip px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer">Con Pausa</button>
+              <button type="button" onclick="setTechFilter('EXCEDIDO')" id="tfilter-EXCEDIDO" class="tech-filter-chip px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer">Excedido</button>
+            </div>
+            <div class="relative">
+              <input type="text" id="techSearchInput" oninput="renderTechActivitiesTable()" placeholder="Buscar folio, sede, IPS, SICONADI..." class="text-xs bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-3 py-2 w-full sm:w-64 focus:outline-none focus:bg-white focus:border-[#0F766E]" />
+            </div>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse tabular-nums">
+            <thead>
+              <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Folio</th>
+                <th class="py-3 px-4">Fecha</th>
+                <th class="py-3 px-4">Sede / Departamento</th>
+                <th class="py-3 px-4">Categoría / Sistema</th>
+                <th class="py-3 px-4">Diagnóstico y Solución Ejecutada</th>
+                <th class="py-3 px-4">Tiempo Neto</th>
+                <th class="py-3 px-4">SLA</th>
+                <th class="py-3 px-4 text-center">Conformidad</th>
+              </tr>
+            </thead>
+            <tbody id="techActivitiesBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ROL 2: MESA TÉCNICA NIVEL 1 (BENTO MOSAIC)                            -->
+    <!-- ===================================================================== -->
+    <section id="view-mesa" class="role-view hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div id="mesaHeroBento" class="lg:col-span-5 bento-hero p-5 flex flex-col justify-between gap-4"></div>
+        <div id="mesaKpiMosaic" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-6 bento-card p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-sm font-extrabold text-slate-900">Embudo de Derivación y Resolución N1</h3>
+            <span class="text-[11px] font-bold text-[#0F766E] bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-md">FCR Primer Contacto</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Tickets retenidos y resueltos por TI-MT vs. escalados a TI-SOP y TI-RED</p>
+          <div class="relative h-64 w-full my-auto">
+            <canvas id="chartMesaFunnel"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bento-card p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-sm font-extrabold text-slate-900">Curva Diaria de Ingreso (01 al 04 Dic 2026)</h3>
+            <span class="text-[11px] font-mono font-semibold text-slate-500">Pico: 52 tickets (03 Dic)</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Proporción diaria entre tickets ya cerrados (terminales) y activos en bandeja</p>
+          <div class="relative h-64 w-full my-auto">
+            <canvas id="chartMesaDaily"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bandeja de Control de Calidad y Gobernanza -->
+      <div class="bento-card overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Bandeja de Control de Calidad, Triaje y Gobernanza</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Supervisión de tickets Abiertos sin asignar, Resueltos Por Verificar, Reaperturas y Suplencias</p>
+          </div>
+          <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] font-semibold">
+            <button type="button" onclick="setMesaFilter('ALL')" id="mfilter-ALL" class="mesa-filter-chip px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs cursor-pointer">Todos</button>
+            <button type="button" onclick="setMesaFilter('Abierto')" id="mfilter-Abierto" class="mesa-filter-chip px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer">Sin Asignar</button>
+            <button type="button" onclick="setMesaFilter('Verificar')" id="mfilter-Verificar" class="mesa-filter-chip px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer">Por Verificar</button>
+            <button type="button" onclick="setMesaFilter('Reabierto')" id="mfilter-Reabierto" class="mesa-filter-chip px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer">Reabiertos</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse tabular-nums">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Folio</th>
+                <th class="py-3 px-4">Estado</th>
+                <th class="py-3 px-4">Destino</th>
+                <th class="py-3 px-4">Sede / Solicitante</th>
+                <th class="py-3 px-4">Acción de Gobernanza N1</th>
+                <th class="py-3 px-4 text-right">Edad / Reloj</th>
+              </tr>
+            </thead>
+            <tbody id="mesaTriageBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ROL 3: GERENTE DE ÁREA (BENTO MOSAIC)                                 -->
+    <!-- ===================================================================== -->
+    <section id="view-gerente" class="role-view hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div id="gerenteHeroBento" class="lg:col-span-5 bento-hero p-5 flex flex-col justify-between gap-4"></div>
+        <div id="gerenteKpiMosaic" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 bento-card p-5 flex flex-col">
+          <h3 class="text-sm font-extrabold text-slate-900">Balanceo de Carga y Efectividad SLA por Especialista</h3>
+          <p class="text-xs text-slate-500 mb-3">Comparativa directa de tickets cerrados, activos en bandeja y % SLA Resolución</p>
+          <div class="relative h-64 w-full my-auto">
+            <canvas id="chartManagerTeam"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bento-card p-5 flex flex-col">
+          <h3 class="text-sm font-extrabold text-slate-900">Cuellos de Botella · Motivos de Pausa</h3>
+          <p class="text-xs text-slate-500 mb-3">Causas justificadas que detuvieron el reloj SLA en la sub-gerencia</p>
+          <div class="relative h-64 w-full my-auto">
+            <canvas id="chartManagerPauses"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="bento-card overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Matriz Supervisada de Desempeño por Especialista</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Alcance bloqueado estrictamente a la sub-gerencia activa · 0 asignaciones cruzadas</p>
+          </div>
+          <button type="button" onclick="openPdfModal()" class="inline-flex items-center gap-2 text-xs font-bold text-[#0F766E] hover:text-white bg-teal-50 hover:bg-[#0F766E] border border-teal-200 px-3.5 py-2 rounded-xl transition cursor-pointer">
+            <span>Exportar Paquete de Sub-Gerencia</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse tabular-nums">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Especialista</th>
+                <th class="py-3 px-4">Sub-Gerencia</th>
+                <th class="py-3 px-4 text-right">Asignados</th>
+                <th class="py-3 px-4 text-right">Terminales</th>
+                <th class="py-3 px-4 text-right">Activos</th>
+                <th class="py-3 px-4 text-right">SLA Asignación</th>
+                <th class="py-3 px-4 text-right">SLA Resolución</th>
+                <th class="py-3 px-4 text-right">Conformidad</th>
+                <th class="py-3 px-4 text-center">Estado Meta</th>
+              </tr>
+            </thead>
+            <tbody id="managerMatrixBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ROL 4: DIRECTOR / COORDINADOR TIC (BENTO MOSAIC)                      -->
+    <!-- ===================================================================== -->
+    <section id="view-director" class="role-view hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div id="directorHeroBento" class="lg:col-span-5 bento-hero p-5 flex flex-col justify-between gap-4"></div>
+        <div id="directorKpiMosaic" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 bento-card p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-sm font-extrabold text-slate-900">Evolución Trimestral: Demanda vs. % SLA (Oct – Dic 2026)</h3>
+            <span class="text-[11px] font-mono font-bold text-[#0F766E]">350 Tickets Totales</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Escalamiento de demanda (+154 % desde octubre) frente a estabilidad del SLA</p>
+          <div class="relative h-64 w-full my-auto">
+            <canvas id="chartDirEvolution"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bento-card p-5 flex flex-col">
+          <h3 class="text-sm font-extrabold text-slate-900">Benchmarking entre Sub-Gerencias TI</h3>
+          <p class="text-xs text-slate-500 mb-3">Comparativa de SLA Asignación y Resolución (TI-MT · TI-SOP · TI-RED)</p>
+          <div class="relative h-64 w-full my-auto">
+            <canvas id="chartDirBenchmark"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-6 bento-card p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-sm font-extrabold text-slate-900">Top 7 Oficinas Postales y Sedes Críticas</h3>
+            <span class="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md">Prioridad Inversión</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Ranking de incidencia acumulada para adquisición de RAM, SSD y respaldo UPS</p>
+          <div class="relative h-64 w-full my-auto">
+            <canvas id="chartDirOffices"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bento-card overflow-hidden flex flex-col justify-between">
+          <div class="p-5 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Consolidado Institucional por Sub-Gerencia</h3>
+              <p class="text-xs text-slate-500">Validado en API <code class="bg-slate-100 px-1 rounded">/api/tickets/metricas</code> (HTTP 200 · 0 duraciones negativas)</p>
+            </div>
+            <span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg shrink-0">100 % Íntegro</span>
+          </div>
+          <div class="overflow-x-auto my-auto">
+            <table class="w-full text-left border-collapse tabular-nums">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-3.5">Área</th>
+                  <th class="py-3 px-3.5 text-right">Dic</th>
+                  <th class="py-3 px-3.5 text-right">60d</th>
+                  <th class="py-3 px-3.5 text-right">Term.</th>
+                  <th class="py-3 px-3.5 text-right">Act.</th>
+                  <th class="py-3 px-3.5 text-right">SLA Asig.</th>
+                  <th class="py-3 px-3.5 text-right">SLA Res.</th>
+                </tr>
+              </thead>
+              <tbody id="directorSummaryBody" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
+            </table>
+          </div>
+          <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+            <span>Base de Conocimiento / Soluciones: <strong class="text-slate-900">235 registros</strong></span>
+            <span>Conformidad Global: <strong class="text-[#0F766E]">88.35 % (Dic) / 89.10 % (60d)</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL: VISTA PREVIA PDF INSTITUCIONAL CON GRÁFICOS PNG ALTA NITIDEZ     -->
+  <!-- ======================================================================= -->
+  <div id="pdfModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-2">
+      <!-- Barra superior no imprimible -->
+      <div class="no-print bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>
+          <span class="text-xs sm:text-sm font-bold">Vista Previa PDF Institucional · Modelo 1 (Bento Grid)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer">
+            <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" />
+            </svg>
+            <span>Imprimir / Guardar PDF</span>
+          </button>
+          <button type="button" onclick="closePdfModal()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
+            Cerrar
+          </button>
+        </div>
+      </div>
+
+      <!-- Área Imprimible Oficial -->
+      <div id="pdfPrintableArea" class="p-6 sm:p-10 bg-white text-slate-900 space-y-5 text-xs tabular-nums">
+        <!-- 1. Cintillo Institucional MPPT / IPOSTEL -->
+        <div class="pdf-avoid-break border-2 border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-50/70">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-xl bg-[#0F766E] text-white flex flex-col items-center justify-center font-black leading-none shrink-0">
+              <span class="text-[10px]">MPPT</span>
+              <span class="text-[11px] mt-0.5">IPOSTEL</span>
+            </div>
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-600">República Bolivariana de Venezuela</p>
+              <p class="text-xs font-extrabold text-slate-900">Ministerio del Poder Popular para el Transporte (MPPT)</p>
+              <p class="text-xs font-bold text-[#0F766E]">Instituto Postal Telegráfico de Venezuela · Dirección TIC (DTIC)</p>
+            </div>
+          </div>
+          <div class="text-center sm:text-right border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-300 w-full sm:w-auto">
+            <p class="text-[11px] font-extrabold text-slate-900 uppercase">Centro Postal Caracas · San Martín</p>
+            <p class="text-[10px] text-slate-600">Sistema Auditado HelpDesk TI (<code class="font-mono">db_helpdesk_ti</code>)</p>
+            <p id="pdfDocCode" class="text-[10px] font-mono font-bold text-[#0F766E] mt-0.5">DOC-DTIC-2026-12-BENTO</p>
+          </div>
+        </div>
+
+        <!-- Encabezado del Reporte -->
+        <div class="pdf-avoid-break border-b-2 border-[#0F766E] pb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span id="pdfRoleBadge" class="text-[10px] font-bold uppercase tracking-widest text-[#0F766E]">Informe Oficial Auditado</span>
+            <h2 id="pdfReportTitle" class="text-lg font-extrabold text-slate-900 mt-0.5"></h2>
+          </div>
+          <div class="text-[11px] text-slate-600 sm:text-right">
+            <p><strong class="text-slate-800">Corte Evaluado:</strong> <span id="pdfPeriodLabel"></span></p>
+            <p><strong class="text-slate-800">Fecha Emisión:</strong> 08/12/2026 · <code>America/Caracas</code></p>
+          </div>
+        </div>
+
+        <!-- 2. Resumen Ejecutivo Redactado Automáticamente -->
+        <div class="pdf-avoid-break bg-teal-50/60 border border-teal-200 rounded-xl p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#0F766E]">1. Resumen Ejecutivo Automático (PostgreSQL · Sin Edición Manual)</h3>
+            <span class="text-[10px] font-mono font-semibold bg-white border border-teal-200 text-teal-800 px-2 py-0.5 rounded">100% Trazable</span>
+          </div>
+          <p id="pdfExecutiveSummary" class="text-xs text-slate-700 leading-relaxed"></p>
+        </div>
+
+        <!-- 3. Cuadro de Indicadores SLA -->
+        <div class="pdf-avoid-break space-y-2">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">2. Cuadro Oficial de Indicadores de Gestión y SLA</h3>
+          <div id="pdfKpiGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        </div>
+
+        <!-- 4. Gráficos Estadísticos Incrustados en Alta Nitidez (Base64 PNG DPR 2) -->
+        <div class="pdf-avoid-break space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">3. Respaldo Gráfico Estadístico</h3>
+            <span class="text-[10px] font-mono text-slate-500">Captura PNG Alta Resolución (DPR 2.0)</span>
+          </div>
+          <div id="pdfChartsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- 5. Tabla Cronológica de Actividades / Desempeño -->
+        <div class="space-y-2">
+          <h3 id="pdfTableHeading" class="text-xs font-extrabold uppercase tracking-wider text-slate-800">4. Relación Cronológica de Actividades Auditadas</h3>
+          <div class="border border-slate-300 rounded-xl overflow-hidden">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead id="pdfTableHead" class="bg-slate-800 text-white"></thead>
+              <tbody id="pdfTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 6. Anexo Automático de Hallazgos / Repuestos -->
+        <div class="pdf-avoid-break space-y-2">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">5. Anexo de Hallazgos de Infraestructura y Repuestos Requeridos</h3>
+          <div id="pdfFindingsBox" class="border border-slate-300 rounded-xl p-3.5 bg-slate-50 space-y-1.5 text-[11px] text-slate-700"></div>
+        </div>
+
+        <!-- 7. Bloque Oficial de 3 Firmas -->
+        <div class="pdf-avoid-break pt-6 space-y-2">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">6. Conformidad y Validación Institucional</h3>
+          <div class="grid grid-cols-3 gap-6 pt-10 text-center">
+            <div class="border-t border-slate-700 pt-2">
+              <p id="pdfSign1Name" class="font-bold text-slate-900"></p>
+              <p id="pdfSign1Role" class="text-[10px] text-slate-600"></p>
+            </div>
+            <div class="border-t border-slate-700 pt-2">
+              <p id="pdfSign2Name" class="font-bold text-slate-900"></p>
+              <p id="pdfSign2Role" class="text-[10px] text-slate-600"></p>
+            </div>
+            <div class="border-t border-slate-700 pt-2">
+              <p class="font-bold text-slate-900">Robert G. (@robertG)</p>
+              <p class="text-[10px] text-slate-600">Aprobado por: Director General TIC (DTIC)</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- DATASET AUDITADO Y MOTOR INTERACTIVO BENTO                              -->
+  <!-- ======================================================================= -->
+  <script>
+    if (window.Chart) {
+      Chart.defaults.devicePixelRatio = 2;
+      Chart.defaults.animation = false;
+      Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+    }
+
+    const state = {
+      role: 'tecnico',
+      period: 'dic2026',
+      selectedTech: 'freddyP',
+      selectedArea: 'TI-SOP',
+      selectedSlaSegment: 'onTime',
+      techTableFilter: 'ALL',
+      mesaTableFilter: 'ALL',
+      charts: {}
+    };
+
+    const QA_DATA = {
+      technicians: {
+        freddyP: {
+          name: 'Freddy Parra',
+          nick: 'freddyP',
+          area: 'TI-SOP',
+          areaName: 'Sub-Gerencia de Soporte Técnico',
+          supervisor: 'Coordinación Soporte Técnico (TI-SOP)',
+          dic2026: {
+            total: 38, closed: 28, active: 10,
+            slaAssign: '81.58', slaResolve: '84.21', conformity: '91.4', reopenings: 2,
+            avgTotal: '5h 12m', avgPause: '2h 38m', avgNet: '2h 34m',
+            slaBreakdown: {
+              onTime: 31, paused: 4, breached: 3,
+              pauseDetails: '2 por Repuesto/compra (fuente ATX Imprenta, tóner Presidencia) y 2 por Usuario no disponible',
+              breachDetails: '2 por inicio tardío tras mudanza de equipos y 1 por diagnóstico complejo en servidor de impresión'
+            },
+            states: [24, 4, 5, 3, 2],
+            depts: {
+              labels: ['CPC · Presidencia', 'CPC · Operaciones', 'CPC · CNC / Observatorio', 'CPC · Auditoría Interna', 'CPC · Consultoría Jurídica'],
+              values: [11, 9, 7, 6, 5]
+            }
+          },
+          acum60: {
+            total: 83, closed: 59, active: 24,
+            slaAssign: '83.10', slaResolve: '86.75', conformity: '92.1', reopenings: 3,
+            avgTotal: '4h 55m', avgPause: '2h 20m', avgNet: '2h 35m',
+            slaBreakdown: {
+              onTime: 70, paused: 8, breached: 5,
+              pauseDetails: '5 por Repuesto/compra (fusor RRHH, fuentes ATX, cartuchos) y 3 por Usuario no disponible',
+              breachDetails: '3 por ventana de asignación y 2 por resolución de hardware mayor'
+            },
+            states: [51, 8, 12, 8, 4],
+            depts: {
+              labels: ['CPC · Presidencia', 'CPC · Operaciones', 'CPC · CNC / Observatorio', 'CPC · Auditoría Interna', 'CPC · Consultoría Jurídica'],
+              values: [24, 20, 16, 13, 10]
+            }
+          },
+          activities: [
+            { folio: 'INC-2026-0214', fecha: '01/12/2026', sede: 'CPC · CNC / Observatorio', servicio: 'Repotenciación Hardware', accion: 'Repotenciación de 3 estaciones de trabajo y sustitución de fuente de poder ATX averiada.', tiempo: '2h 40m', sla: 'CUMPLE', conf: 'Verificada' },
+            { folio: 'INC-2026-0239', fecha: '02/12/2026', sede: 'CPC · Presidencia', servicio: 'Videoconferencia', accion: 'Configuración audiovisual y enlace en sala de reuniones Presidencia para curso de gestión postal.', tiempo: '1h 15m', sla: 'CUMPLE', conf: 'Verificada' },
+            { folio: 'INC-2026-0268', fecha: '03/12/2026', sede: 'CPC · Operaciones', servicio: 'Ampliación RAM + Impresión', accion: 'Instalación de módulo adicional de memoria RAM, mantenimiento preventivo y configuración multifuncional.', tiempo: '3h 10m', sla: 'CUMPLE', conf: 'Verificada' },
+            { folio: 'INC-2026-0295', fecha: '03/12/2026', sede: 'CPC · Imprenta', servicio: 'Impresora Departamental', accion: 'Diagnóstico de fuente de poder quemada en impresora principal; reloj SLA pausado por compra de repuesto.', tiempo: '1h 50m neto (-4h pausa)', sla: 'PAUSA', conf: 'En Espera' },
+            { folio: 'INC-2026-0309', fecha: '03/12/2026', sede: 'CPC · Comerciales / Exporta Fácil', servicio: 'Migración Impresora Red', accion: 'Movilización de PC e instalación de impresora local migrada a cola compartida en red TCP/IP.', tiempo: '4h 50m', sla: 'EXCEDIDO', conf: 'Verificada' },
+            { folio: 'INC-2026-0321', fecha: '04/12/2026', sede: 'CPC · EMS', servicio: 'Sistema Postal IPS', accion: 'Despliegue y validación del aplicativo institucional IPS en 3 estaciones operativas e impresora térmica.', tiempo: '1h 50m', sla: 'CUMPLE', conf: 'Verificada' }
+          ],
+          findings: [
+            { folio: 'INC-2026-0295', tag: 'Energía / Impresión', prioridad: 'Crítico', sede: 'CPC · Imprenta', detalle: 'Fuente de poder quemada en impresora de alto volumen (Ticket En Espera: Repuesto/compra).' },
+            { folio: 'INC-2026-0277', tag: 'Consumibles', prioridad: 'Alta', sede: 'CPC · Presidencia', detalle: 'Unidad de tóner con fallo de lectura de chip genérico; requiere suministro de cartucho original certificado.' },
+            { folio: 'INC-2026-0251', tag: 'Repuesto Láser', prioridad: 'Alta', sede: 'CPC · Dirección RRHH', detalle: 'Unidad fusora desgastada genera líneas en documentos; impresora sustituida temporalmente por contingencia.' },
+            { folio: 'INC-2026-0214', tag: 'Fuentes ATX', prioridad: 'Preventivo', sede: 'CPC · CNC / Observatorio', detalle: 'Stock mínimo alcanzado tras reemplazo de fuentes de poder en estaciones de monitoreo.' }
+          ]
+        },
+        andelbert: {
+          name: 'Andelbert Martínez',
+          nick: 'andelbert',
+          area: 'TI-SOP',
+          areaName: 'Sub-Gerencia de Soporte Técnico',
+          supervisor: 'Coordinación Soporte Técnico (TI-SOP)',
+          dic2026: {
+            total: 30, closed: 21, active: 9,
+            slaAssign: '76.67', slaResolve: '80.00', conformity: '88.9', reopenings: 2,
+            avgTotal: '5h 40m', avgPause: '2h 55m', avgNet: '2h 45m',
+            slaBreakdown: {
+              onTime: 23, paused: 4, breached: 3,
+              pauseDetails: '2 por Repuesto/compra (discos SSD Operaciones, cabezal HP Seguridad), 1 Autorización, 1 Usuario ausente',
+              breachDetails: '2 por transferencia previa inter-área y 1 por clonación extendida de discos en riesgo'
+            },
+            states: [18, 3, 4, 3, 2],
+            depts: {
+              labels: ['CPC · Cuentas Internacionales', 'CPC · Mantenimiento', 'CPC · Operaciones', 'CPC · Tesorería', 'CPC · Escuela Postal'],
+              values: [8, 7, 6, 5, 4]
+            }
+          },
+          acum60: {
+            total: 76, closed: 52, active: 24,
+            slaAssign: '80.26', slaResolve: '84.21', conformity: '89.5', reopenings: 4,
+            avgTotal: '5h 22m', avgPause: '2h 40m', avgNet: '2h 42m',
+            slaBreakdown: {
+              onTime: 61, paused: 9, breached: 6,
+              pauseDetails: '5 por Repuesto/compra (discos 500 GB / SSD, fuentes ATX) y 4 por Usuario no disponible',
+              breachDetails: '4 por asignación vía suplencia y 2 por recuperación de datos en discos dañados'
+            },
+            states: [45, 7, 12, 8, 4],
+            depts: {
+              labels: ['CPC · Cuentas Internacionales', 'CPC · Mantenimiento', 'CPC · Operaciones', 'CPC · Tesorería', 'CPC · Escuela Postal'],
+              values: [20, 18, 15, 13, 10]
+            }
+          },
+          activities: [
+            { folio: 'INC-2026-0219', fecha: '01/12/2026', sede: 'CPC · Cuentas Internacionales', servicio: 'Base de Datos SICONADI', accion: 'Restauración de archivos operativos SICONADI en 2 estaciones (jruiz / ymarquez) y acceso a carpeta reportes.', tiempo: '2h 05m', sla: 'CUMPLE', conf: 'Verificada' },
+            { folio: 'INC-2026-0244', fecha: '02/12/2026', sede: 'CPC · Mantenimiento', servicio: 'Reparación PC + CMOS', accion: 'Cambio de fuente ATX quemada, reemplazo de pila interna CMOS por cortocircuito y limpieza preventiva.', tiempo: '3h 30m', sla: 'CUMPLE', conf: 'Verificada' },
+            { folio: 'INC-2026-0271', fecha: '03/12/2026', sede: 'CPC · Operaciones', servicio: 'Respaldo Discos + IPS', accion: 'Respaldo de 3 discos mecánicos en riesgo, cambio de pasta térmica e instalación de IPS (apertura cpc01).', tiempo: '2h 20m neto (-4h pausa)', sla: 'PAUSA', conf: 'En Espera' },
+            { folio: 'INC-2026-0289', fecha: '03/12/2026', sede: 'CPC · Escuela Postal', servicio: 'Diagnóstico Aula 2 / HP 2055', accion: 'Reconfiguración cola HP LaserJet 2055 y dictamen de lentitud crítica en equipos con 2 GB RAM (Win10 Pro).', tiempo: '4h 35m', sla: 'EXCEDIDO', conf: 'Verificada' },
+            { folio: 'INC-2026-0332', fecha: '04/12/2026', sede: 'CPC · Recursos Humanos', servicio: 'Seguridad / Biostar', accion: 'Habilitación de certificados y permisos en navegador para acceso del Director RRHH al sistema Biostar.', tiempo: '0h 55m', sla: 'CUMPLE', conf: 'Verificada' }
+          ],
+          findings: [
+            { folio: 'INC-2026-0271', tag: 'Almacenamiento SSD', prioridad: 'Crítico', sede: 'CPC · Operaciones', detalle: '3 discos duros mecánicos presentan sectores críticos en S.M.A.R.T.; urgente migración a unidades SSD.' },
+            { folio: 'INC-2026-0289', tag: 'Memoria RAM', prioridad: 'Crítico', sede: 'CPC · Escuela Postal / Tesorería', detalle: 'Equipos de Aula 2 y 3 PCs de Tesorería operan con 2 GB RAM bajo Windows 10 Pro (mínimo requerido: 8 GB).' },
+            { folio: 'INC-2026-0311', tag: 'Repuesto Regional', prioridad: 'Alta', sede: 'OPT Candelaria / OPT Cumaná', detalle: 'Requerido Disco Duro 500 GB para taquilla OPT Candelaria y revisión HP P1102w (Serial VNB4107040) en Cumaná.' },
+            { folio: 'INC-2026-0318', tag: 'Insumo Impresión', prioridad: 'Preventivo', sede: 'CPC · Seguridad', detalle: 'Solicitud de cabezal de impresión negro HP X4E75AL para operatividad de control de acceso.' }
+          ]
+        },
+        maikolN: {
+          name: 'Maikol Navarro',
+          nick: 'maikolN',
+          area: 'TI-RED',
+          areaName: 'Sub-Gerencia de Redes y Comunicaciones',
+          supervisor: 'Coordinación Redes y Telecomunicaciones (TI-RED)',
+          dic2026: {
+            total: 41, closed: 27, active: 14,
+            slaAssign: '73.17', slaResolve: '82.93', conformity: '86.8', reopenings: 3,
+            avgTotal: '6h 05m', avgPause: '3h 15m', avgNet: '2h 50m',
+            slaBreakdown: {
+              onTime: 32, paused: 5, breached: 4,
+              pauseDetails: '3 por Proveedor externo de telecomunicaciones (enlaces WAN OPT) y 2 por Repuesto/compra (UPS / Cat6)',
+              breachDetails: '3 originados por transferencia previa TI-SOP → TI-RED y 1 por intermitencia eléctrica externa'
+            },
+            states: [23, 4, 7, 5, 2],
+            depts: {
+              labels: ['OPT Plaza Las Américas', 'CPC · Consultoría Jurídica', 'OPT Candelaria', 'CPC · Comerciales / Exporta Fácil', 'OPT 1020 · Taquilla'],
+              values: [11, 9, 8, 7, 6]
+            }
+          },
+          acum60: {
+            total: 95, closed: 66, active: 29,
+            slaAssign: '77.89', slaResolve: '85.26', conformity: '88.2', reopenings: 5,
+            avgTotal: '5h 48m', avgPause: '3h 02m', avgNet: '2h 46m',
+            slaBreakdown: {
+              onTime: 77, paused: 10, breached: 8,
+              pauseDetails: '6 por Proveedor externo WAN y 4 por adquisición de conectores, patch cords y respaldo UPS',
+              breachDetails: '5 por latencia en transferencias inter-área y 3 por caída de enlace regional'
+            },
+            states: [57, 9, 15, 10, 4],
+            depts: {
+              labels: ['OPT Plaza Las Américas', 'CPC · Consultoría Jurídica', 'OPT Candelaria', 'CPC · Comerciales / Exporta Fácil', 'OPT 1020 · Taquilla'],
+              values: [26, 21, 18, 16, 14]
+            }
+          },
+          activities: [
+            { folio: 'INC-2026-0225', fecha: '01/12/2026', sede: 'CPC · Consultoría Jurídica', servicio: 'Cableado Estructurado', accion: 'Certificación de punto de datos y reemplazo de cable de red con falso contacto interno escalado por soporte.', tiempo: '1h 45m', sla: 'CUMPLE', conf: 'Verificada' },
+            { folio: 'INC-2026-0254', fecha: '02/12/2026', sede: 'OPT Plaza Las Américas', servicio: 'Enlace WAN / IPS Remoto', accion: 'Restablecimiento de túnel VPN/WAN hacia servidor IPS tras caída eléctrica; espera por proveedor ISP.', tiempo: '2h 10m neto (-5h pausa)', sla: 'PAUSA', conf: 'En Espera' },
+            { folio: 'INC-2026-0283', fecha: '03/12/2026', sede: 'CPC · Comerciales / Exporta Fácil', servicio: 'Red e Impresión IP', accion: 'Reserva de direccionamiento IP estático y habilitación de VLAN para impresora departamental en red.', tiempo: '1h 10m', sla: 'CUMPLE', conf: 'Verificada' },
+            { folio: 'INC-2026-0315', fecha: '03/12/2026', sede: 'OPT 1020 · Taquilla', servicio: 'Enrutamiento IPS', accion: 'Diagnóstico de pérdida de paquetes y ajuste de tabla de rutas hacia concentrador central CPC.', tiempo: '4h 40m', sla: 'EXCEDIDO', conf: 'Verificada' },
+            { folio: 'INC-2026-0341', fecha: '04/12/2026', sede: 'CPC · Piso 2 Telecom', servicio: 'Switching Capa 2', accion: 'Configuración y etiquetado de puertos en switch de acceso para ampliación operativa Exporta Fácil.', tiempo: '2h 00m', sla: 'CUMPLE', conf: 'Verificada' }
+          ],
+          findings: [
+            { folio: 'INC-2026-0254', tag: 'Respaldo UPS', prioridad: 'Crítico', sede: 'OPT Plaza Las Américas', detalle: 'Fluctuaciones eléctricas apagan módem/router WAN y desconfiguran sesiones IPS; requiere UPS de 1000VA.' },
+            { folio: 'INC-2026-0299', tag: 'Cableado Cat6', prioridad: 'Alta', sede: 'CPC · Consultoría Jurídica', detalle: 'Canalización horizontal deteriorada con falsos contactos recurrentes; planificar tendido UTP Cat6.' },
+            { folio: 'INC-2026-0327', tag: 'Proveedor ISP', prioridad: 'Escalado', sede: 'OPT Candelaria', detalle: 'Atenuación en última milla del proveedor externo; ticket pausado bajo seguimiento de nivel 2.' },
+            { folio: 'INC-2026-0341', tag: 'Patch Panel', prioridad: 'Preventivo', sede: 'CPC · Cuarto de Cableado P2', detalle: 'Ocupación del 92 % en switch de acceso Piso 2; prever módulo adicional de 24 puertos.' }
+          ]
+        }
+      },
+
+      mesa: {
+        operator: 'Desiree A. (@desireeA)',
+        dic2026: {
+          received: 178, evaluable: 169, fcrCount: 35, fcrClosed: 33, directClose: 18, detailClose: 15,
+          slaAssign: '88.57', slaResolve: '97.14',
+          suplencias: 14, reaperturas: 12, transferencias: 14, adminClosures: 12, cancelled: 8,
+          funnel: [35, 92, 51],
+          daily: {
+            labels: ['01 Dic', '02 Dic', '03 Dic', '04 Dic (09:00)'],
+            terminales: [35, 35, 34, 9],
+            activos: [3, 3, 18, 13]
+          }
+        },
+        acum60: {
+          received: 350, evaluable: 332, fcrCount: 78, fcrClosed: 77, directClose: 42, detailClose: 35,
+          slaAssign: '91.50', slaResolve: '97.40',
+          suplencias: 26, reaperturas: 24, transferencias: 30, adminClosures: 28, cancelled: 18,
+          funnel: [78, 169, 103],
+          daily: {
+            labels: ['01 Dic', '02 Dic', '03 Dic', '04 Dic (09:00)'],
+            terminales: [35, 35, 34, 9],
+            activos: [3, 3, 18, 13]
+          }
+        },
+        triageQueue: [
+          { folio: 'INC-2026-0348', tag: 'Abierto', estado: 'Abierto (Sin Asignar)', area: 'TI-SOP', sede: 'CPC · Tesorería', evento: 'En bandeja inicial esperando asignación de Gerente Soporte', tiempo: '24 min' },
+          { folio: 'INC-2026-0344', tag: 'Abierto', estado: 'Abierto (Sin Asignar)', area: 'TI-RED', sede: 'OPT Candelaria', evento: 'Ingreso matutino · Verificando disponibilidad de enlace', tiempo: '39 min' },
+          { folio: 'INC-2026-0339', tag: 'Verificar', estado: 'Resuelto - Por Verificar', area: 'TI-RED', sede: 'OPT Plaza Las Américas', evento: 'Pendiente confirmación de conformidad por jefa de oficina', tiempo: '1h 45m' },
+          { folio: 'INC-2026-0335', tag: 'Verificar', estado: 'Resuelto - Por Verificar', area: 'TI-SOP', sede: 'CPC · Escuela Postal', evento: 'Solución aplicada en cola HP 2055; esperando validación', tiempo: '2h 15m' },
+          { folio: 'INC-2026-0328', tag: 'Reabierto', estado: 'Reabierto', area: 'TI-SOP', sede: 'CPC · Cuentas Internacionales', evento: 'Reabierto por desireeA: persistencia de bloqueo en SICONADI', tiempo: '3h 10m' },
+          { folio: 'INC-2026-0312', tag: 'Suplencia', estado: 'Asignado (Suplencia)', area: 'TI-RED', sede: 'CPC · Comerciales', evento: 'Asignación por suplencia documentada desde Mesa Técnica N1', tiempo: '2h 05m' },
+          { folio: 'INC-2026-0290', tag: 'Admin', estado: 'Cerrado Administrativo', area: 'TI-SOP', sede: 'OPT 1020', evento: 'Usuario ilocalizable tras 3 intentos registrados en bitácora', tiempo: 'Cerrado' }
+        ]
+      },
+
+      gerente: {
+        'TI-SOP': {
+          code: 'TI-SOP',
+          name: 'Sub-Gerencia de Soporte Técnico',
+          managerName: 'Gerencia de Soporte Técnico (TI-SOP)',
+          dic2026: {
+            total: 92, closed: 71, active: 21, unassigned: 3,
+            slaAssign: '77.91', slaResolve: '82.56', conformity: '90.2', transfers: 14,
+            pauses: [5, 2, 4, 3],
+            team: [
+              { name: 'Freddy Parra', nick: 'freddyP', area: 'TI-SOP', assigned: 38, closed: 28, active: 10, slaA: '81.58 %', slaR: '84.21 %', conf: '91.4 %', status: 'En Meta' },
+              { name: 'Andelbert Martínez', nick: 'andelbert', area: 'TI-SOP', assigned: 30, closed: 21, active: 9, slaA: '76.67 %', slaR: '80.00 %', conf: '88.9 %', status: 'En Meta' }
+            ]
+          },
+          acum60: {
+            total: 169, closed: 121, active: 48, unassigned: 4,
+            slaAssign: '81.40', slaResolve: '85.10', conformity: '90.8', transfers: 30,
+            pauses: [9, 4, 7, 5],
+            team: [
+              { name: 'Freddy Parra', nick: 'freddyP', area: 'TI-SOP', assigned: 83, closed: 59, active: 24, slaA: '83.10 %', slaR: '86.75 %', conf: '92.1 %', status: 'En Meta' },
+              { name: 'Andelbert Martínez', nick: 'andelbert', area: 'TI-SOP', assigned: 76, closed: 52, active: 24, slaA: '80.26 %', slaR: '84.21 %', conf: '89.5 %', status: 'En Meta' }
+            ]
+          }
+        },
+        'TI-RED': {
+          code: 'TI-RED',
+          name: 'Sub-Gerencia de Redes y Comunicaciones',
+          managerName: 'Gerencia de Redes y Comunicaciones (TI-RED)',
+          dic2026: {
+            total: 51, closed: 36, active: 15, unassigned: 1,
+            slaAssign: '72.92', slaResolve: '81.25', conformity: '86.8', transfers: 14,
+            pauses: [2, 5, 2, 3],
+            team: [
+              { name: 'Maikol Navarro', nick: 'maikolN', area: 'TI-RED', assigned: 41, closed: 27, active: 14, slaA: '73.17 %', slaR: '82.93 %', conf: '86.8 %', status: 'Seguimiento Asig.' }
+            ]
+          },
+          acum60: {
+            total: 103, closed: 74, active: 29, unassigned: 2,
+            slaAssign: '78.20', slaResolve: '84.60', conformity: '88.2', transfers: 30,
+            pauses: [4, 9, 4, 4],
+            team: [
+              { name: 'Maikol Navarro', nick: 'maikolN', area: 'TI-RED', assigned: 95, closed: 66, active: 29, slaA: '77.89 %', slaR: '85.26 %', conf: '88.2 %', status: 'En Meta' }
+            ]
+          }
+        }
+      },
+
+      director: {
+        dic2026: {
+          total: 178, evaluable: 169, terminales: 132, activos: 46,
+          slaAssign: '78.70', slaResolve: '85.21', conformity: '88.35',
+          governance: '14 Suplencias · 14 Transferencias · 12 Reaperturas',
+          benchmarkAssign: [88.57, 77.91, 72.92],
+          benchmarkResolve: [97.14, 82.56, 81.25]
+        },
+        acum60: {
+          total: 350, evaluable: 332, terminales: 263, activos: 87,
+          slaAssign: '82.30', slaResolve: '87.90', conformity: '89.10',
+          governance: '26 Suplencias · 30 Transferencias · 24 Reaperturas',
+          benchmarkAssign: [91.50, 81.40, 78.20],
+          benchmarkResolve: [97.40, 85.10, 84.60]
+        },
+        evolution: {
+          labels: ['Octubre 2026', 'Noviembre 2026', 'Diciembre 2026'],
+          tickets: [70, 102, 178],
+          slaResolve: [87.10, 88.40, 85.21],
+          slaAssign: [84.50, 85.80, 78.70]
+        },
+        topOffices: {
+          labels: [
+            'CPC · Operaciones',
+            'CPC · Presidencia',
+            'CPC · Cuentas Internacionales',
+            'OPT Plaza Las Américas',
+            'CPC · Tesorería',
+            'CPC · Escuela Postal',
+            'CPC · Consultoría Jurídica'
+          ],
+          values: [58, 52, 47, 44, 39, 36, 32]
+        },
+        areasTable: {
+          dic2026: [
+            { code: 'TI-SOP', name: 'Soporte Técnico', dic: 92, acum: 169, term: 71, act: 21, slaA: '77.91 %', slaR: '82.56 %' },
+            { code: 'TI-RED', name: 'Redes y Comunicaciones', dic: 51, acum: 103, term: 36, act: 15, slaA: '72.92 %', slaR: '81.25 %' },
+            { code: 'TI-MT', name: 'Mesa Técnica (Nivel 1)', dic: 35, acum: 78, term: 34, act: 1, slaA: '88.57 %', slaR: '97.14 %' }
+          ],
+          acum60: [
+            { code: 'TI-SOP', name: 'Soporte Técnico', dic: 92, acum: 169, term: 121, act: 48, slaA: '81.40 %', slaR: '85.10 %' },
+            { code: 'TI-RED', name: 'Redes y Comunicaciones', dic: 51, acum: 103, term: 74, act: 29, slaA: '78.20 %', slaR: '84.60 %' },
+            { code: 'TI-MT', name: 'Mesa Técnica (Nivel 1)', dic: 35, acum: 78, term: 77, act: 1, slaA: '91.50 %', slaR: '97.40 %' }
+          ]
+        }
+      }
+    };
+
+    function createChart(canvasId, config) {
+      if (state.charts[canvasId]) {
+        state.charts[canvasId].destroy();
+      }
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return null;
+      state.charts[canvasId] = new Chart(canvas.getContext('2d'), config);
+      return state.charts[canvasId];
+    }
+
+    function bentoKpiTile(label, value, sub, pillText, pillTone, progressPct) {
+      const tones = {
+        emerald: { pill: 'bg-emerald-50 text-emerald-700 border-emerald-200', bar: 'bg-[#10B981]' },
+        teal: { pill: 'bg-teal-50 text-[#0F766E] border-teal-200', bar: 'bg-[#0F766E]' },
+        coral: { pill: 'bg-rose-50 text-[#F43F5E] border-rose-200', bar: 'bg-[#F43F5E]' },
+        amber: { pill: 'bg-amber-50 text-amber-800 border-amber-200', bar: 'bg-amber-500' },
+        slate: { pill: 'bg-slate-100 text-slate-700 border-slate-200', bar: 'bg-slate-600' }
+      };
+      const t = tones[pillTone] || tones.teal;
+      const pct = Math.max(6, Math.min(100, Number(progressPct) || 75));
+      return `
+        <div class="bento-card p-4 flex flex-col justify-between gap-2.5 tabular-nums">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${label}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${t.pill}">${pillText}</span>
+          </div>
+          <div>
+            <p class="text-2xl font-black text-slate-900 tracking-tight">${value}</p>
+            <p class="text-xs text-slate-500 mt-0.5">${sub}</p>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full ${t.bar} rounded-full" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setPeriod(p) {
+      state.period = p;
+      document.querySelectorAll('.period-btn').forEach(b => {
+        b.className = 'period-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900 tabular-nums';
+      });
+      const active = document.getElementById(`btn-period-${p}`);
+      if (active) {
+        active.className = 'period-btn px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-slate-900 shadow-xs tabular-nums';
+      }
+      renderAll();
+    }
+
+    function switchRole(role) {
+      state.role = role;
+      document.querySelectorAll('.role-tab').forEach(btn => {
+        btn.className = 'role-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200/70';
+      });
+      const activeBtn = document.getElementById(`tab-${role}`);
+      if (activeBtn) {
+        activeBtn.className = 'role-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer bg-[#0F766E] text-white shadow-xs';
+      }
+      document.querySelectorAll('.role-view').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`view-${role}`).classList.remove('hidden');
+      renderAll();
+    }
+
+    function renderContextHeader() {
+      const titleEl = document.getElementById('rbacTitle');
+      const subEl = document.getElementById('rbacSubtitle');
+      const badgeEl = document.getElementById('rbacScopeBadge');
+      const selectorBox = document.getElementById('contextSelectorContainer');
+
+      if (state.role === 'tecnico') {
+        const tech = QA_DATA.technicians[state.selectedTech];
+        titleEl.textContent = `Perfil RBAC: TECNICO · ${tech.name} (@${tech.nick})`;
+        subEl.textContent = 'Visibilidad restringida exclusivamente a sus tickets asignados. Sustituye el informe Word mensual eliminando errores manuales.';
+        badgeEl.textContent = `SCOPE: assigned_to = '${tech.nick}' (${tech.area})`;
+        selectorBox.innerHTML = `
+          <label for="techSelect" class="text-xs font-bold text-slate-500">Especialista:</label>
+          <select id="techSelect" onchange="state.selectedTech=this.value; renderAll();" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0F766E] cursor-pointer">
+            <option value="freddyP" ${state.selectedTech === 'freddyP' ? 'selected' : ''}>Freddy Parra (TI-SOP)</option>
+            <option value="andelbert" ${state.selectedTech === 'andelbert' ? 'selected' : ''}>Andelbert Martínez (TI-SOP)</option>
+            <option value="maikolN" ${state.selectedTech === 'maikolN' ? 'selected' : ''}>Maikol Navarro (TI-RED)</option>
+          </select>
+        `;
+      } else if (state.role === 'mesa') {
+        titleEl.textContent = `Perfil RBAC: MESA_TECNICA · ${QA_DATA.mesa.operator} (Nivel 1 / TI-MT)`;
+        subEl.textContent = 'Control de recepción global, resolución en primer contacto (FCR), suplencias justificadas, reaperturas y cierres administrativos.';
+        badgeEl.textContent = 'SCOPE: triaje_nivel_1 · TI-MT';
+        selectorBox.innerHTML = `<span class="text-xs font-bold text-[#0F766E] bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-xl">Operador N1: Desiree A.</span>`;
+      } else if (state.role === 'gerente') {
+        const areaObj = QA_DATA.gerente[state.selectedArea];
+        titleEl.textContent = `Perfil RBAC: GERENTE_AREA · ${areaObj.name}`;
+        subEl.textContent = 'Supervisión bloqueada a su sub-gerencia técnica. Monitoreo de balanceo de carga, transferencias y cuellos de botella por pausas.';
+        badgeEl.textContent = `SCOPE: sub_gerencia = '${areaObj.code}'`;
+        selectorBox.innerHTML = `
+          <label for="areaSelect" class="text-xs font-bold text-slate-500">Sub-Gerencia:</label>
+          <select id="areaSelect" onchange="state.selectedArea=this.value; renderAll();" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0F766E] cursor-pointer">
+            <option value="TI-SOP" ${state.selectedArea === 'TI-SOP' ? 'selected' : ''}>TI-SOP · Soporte Técnico</option>
+            <option value="TI-RED" ${state.selectedArea === 'TI-RED' ? 'selected' : ''}>TI-RED · Redes y Comunicaciones</option>
+          </select>
+        `;
+      } else {
+        titleEl.textContent = 'Perfil RBAC: DIRECTOR / COORDINADOR · Robert G. (@robertG — Dirección TIC)';
+        subEl.textContent = 'Visión ejecutiva institucional de las 3 sub-gerencias TI y oficinas postales para decisiones de inversión tecnológica.';
+        badgeEl.textContent = 'SCOPE: GLOBAL_DTIC (350 tickets)';
+        selectorBox.innerHTML = `<span class="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">Auditoría Global Verificada</span>`;
+      }
+    }
+
+    // ROL 1: TÉCNICO
+    function selectSlaSegment(seg) {
+      state.selectedSlaSegment = seg;
+      renderSlaExplainer();
+    }
+
+    function renderSlaExplainer() {
+      const tech = QA_DATA.technicians[state.selectedTech];
+      const m = tech[state.period];
+      const b = m.slaBreakdown;
+      const total = b.onTime + b.paused + b.breached;
+
+      document.getElementById('slaEqTotal').textContent = m.avgTotal;
+      document.getElementById('slaEqPause').textContent = `− ${m.avgPause}`;
+      document.getElementById('slaEqNet').textContent = m.avgNet;
+
+      const pOn = ((b.onTime / total) * 100).toFixed(1);
+      const pPa = ((b.paused / total) * 100).toFixed(1);
+      const pBr = ((b.breached / total) * 100).toFixed(1);
+
+      document.getElementById('slaExplainerBar').innerHTML = `
+        <div onclick="selectSlaSegment('onTime')" style="width:${pOn}%" class="bg-[#10B981] hover:brightness-95 text-white text-xs font-bold flex items-center justify-center px-2 transition tabular-nums ${state.selectedSlaSegment === 'onTime' ? 'ring-2 ring-inset ring-slate-900' : ''}">
+          En Meta: ${b.onTime} (${pOn}%)
+        </div>
+        <div onclick="selectSlaSegment('paused')" style="width:${pPa}%" class="bg-amber-400 hover:brightness-95 text-slate-900 text-xs font-bold flex items-center justify-center px-1.5 transition tabular-nums ${state.selectedSlaSegment === 'paused' ? 'ring-2 ring-inset ring-slate-900' : ''}">
+          ${b.paused} Pausas
+        </div>
+        <div onclick="selectSlaSegment('breached')" style="width:${pBr}%" class="bg-[#F43F5E] hover:brightness-95 text-white text-xs font-bold flex items-center justify-center px-1.5 transition tabular-nums ${state.selectedSlaSegment === 'breached' ? 'ring-2 ring-inset ring-slate-900' : ''}">
+          ${b.breached}
+        </div>
+      `;
+
+      const copy = {
+        onTime: `<span class="font-bold text-emerald-700">Cumplimiento Efectivo (${b.onTime} tickets · ${pOn}%):</span> Resueltos dentro de la ventana objetivo de ${tech.area}, contabilizando únicamente tiempo operativo real.`,
+        paused: `<span class="font-bold text-amber-800">Pausas Justificadas Descontadas (${b.paused} tickets · ${pPa}%):</span> ${b.pauseDetails}. El reloj se detuvo sin penalizar al técnico.`,
+        breached: `<span class="font-bold text-[#F43F5E]">Excedidos de Ventana Neta (${b.breached} tickets · ${pBr}%):</span> ${b.breachDetails}.`
+      };
+
+      document.getElementById('slaExplainerDetail').innerHTML = `
+        <p class="leading-relaxed">${copy[state.selectedSlaSegment]}</p>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="selectSlaSegment('onTime')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 text-emerald-800 cursor-pointer">En Meta</button>
+          <button type="button" onclick="selectSlaSegment('paused')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-100 text-amber-900 cursor-pointer">Pausas</button>
+          <button type="button" onclick="selectSlaSegment('breached')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-800 cursor-pointer">Fuera</button>
+        </div>
+      `;
+    }
+
+    function setTechFilter(f) {
+      state.techTableFilter = f;
+      document.querySelectorAll('.tech-filter-chip').forEach(c => {
+        c.className = 'tech-filter-chip px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer';
+      });
+      const active = document.getElementById(`tfilter-${f}`);
+      if (active) active.className = 'tech-filter-chip px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs cursor-pointer';
+      renderTechActivitiesTable();
+    }
+
+    function renderTechActivitiesTable() {
+      const tech = QA_DATA.technicians[state.selectedTech];
+      const q = (document.getElementById('techSearchInput')?.value || '').toLowerCase();
+      const rows = tech.activities.filter(r => {
+        const matchChip = state.techTableFilter === 'ALL' || r.sla === state.techTableFilter;
+        const matchText = !q || r.folio.toLowerCase().includes(q) || r.sede.toLowerCase().includes(q) || r.servicio.toLowerCase().includes(q) || r.accion.toLowerCase().includes(q);
+        return matchChip && matchText;
+      });
+
+      const badgeMap = {
+        CUMPLE: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        PAUSA: 'bg-amber-50 text-amber-800 border-amber-200',
+        EXCEDIDO: 'bg-rose-50 text-[#F43F5E] border-rose-200'
+      };
+
+      document.getElementById('techActivitiesBody').innerHTML = rows.map(r => `
+        <tr class="hover:bg-teal-50/30 transition">
+          <td class="py-3 px-4 font-mono font-bold text-[#0F766E] whitespace-nowrap">${r.folio}</td>
+          <td class="py-3 px-4 whitespace-nowrap text-slate-500">${r.fecha}</td>
+          <td class="py-3 px-4 font-bold text-slate-800">${r.sede}</td>
+          <td class="py-3 px-4 text-slate-600 font-medium">${r.servicio}</td>
+          <td class="py-3 px-4 text-slate-700 max-w-md leading-relaxed">${r.accion}</td>
+          <td class="py-3 px-4 whitespace-nowrap font-mono text-[11px] font-semibold text-slate-700">${r.tiempo}</td>
+          <td class="py-3 px-4 whitespace-nowrap">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${badgeMap[r.sla] || badgeMap.CUMPLE}">${r.sla}</span>
+          </td>
+          <td class="py-3 px-4 text-center font-semibold text-slate-700">${r.conf}</td>
+        </tr>
+      `).join('') || `<tr><td colspan="8" class="py-6 text-center text-slate-400">No hay registros que coincidan con el filtro seleccionado.</td></tr>`;
+    }
+
+    function renderTechnicianView() {
+      const tech = QA_DATA.technicians[state.selectedTech];
+      const m = tech[state.period];
+      const periodName = state.period === 'dic2026' ? 'Diciembre 2026' : 'Acumulado 60 Días';
+
+      document.getElementById('techHeroBento').innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block text-[10px] font-mono uppercase tracking-widest bg-white/15 text-teal-100 px-2.5 py-1 rounded-lg border border-white/15">
+              ${tech.area} · ${periodName}
+            </span>
+            <h2 class="text-xl font-black tracking-tight mt-2">${tech.name}</h2>
+            <p class="text-xs text-teal-100/90">${tech.areaName}</p>
+          </div>
+          <div class="text-right tabular-nums">
+            <span class="text-[10px] uppercase font-bold text-teal-200">SLA Resolución</span>
+            <p class="text-3xl font-black text-white leading-none mt-1">${m.slaResolve}%</p>
+          </div>
+        </div>
+        <div class="bg-black/15 border border-white/10 rounded-xl p-3.5 space-y-2 text-xs">
+          <div class="flex items-center justify-between text-teal-100">
+            <span>Efectividad real auditada (sin "xx%" manual)</span>
+            <span class="font-mono font-bold text-emerald-300">${m.slaBreakdown.onTime}/${m.total} en meta</span>
+          </div>
+          <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden">
+            <div class="h-full bg-[#10B981] rounded-full" style="width:${m.slaResolve}%"></div>
+          </div>
+          <p class="text-[11px] text-teal-100/80">Tiempo neto promedio evaluado: <strong class="text-white font-mono">${m.avgNet}</strong> (descontadas ${m.slaBreakdown.paused} pausas).</p>
+        </div>
+      `;
+
+      document.getElementById('techKpiMosaic').innerHTML =
+        bentoKpiTile('Tickets Asignados', m.total, `${m.closed} terminales · ${m.active} activos en curso`, tech.area, 'teal', (m.closed / m.total) * 100) +
+        bentoKpiTile('SLA Asignación', `${m.slaAssign} %`, 'Respuesta inicial tras asignación', parseFloat(m.slaAssign) >= 80 ? 'En Meta ≥80%' : 'Atención <80%', parseFloat(m.slaAssign) >= 80 ? 'emerald' : 'coral', m.slaAssign) +
+        bentoKpiTile('Pausas Protegidas', m.slaBreakdown.paused, 'Detenciones justificadas sin penalidad', 'Reloj Pausado', 'amber', 65) +
+        bentoKpiTile('Conformidad Usuario', `${m.conformity} %`, `${m.reopenings} reaperturas en el período`, 'Calidad Cierre', 'emerald', m.conformity);
+
+      renderSlaExplainer();
+
+      createChart('chartTechStates', {
+        type: 'doughnut',
+        data: {
+          labels: ['Cerrado Confirmado', 'Cerrado Admin.', 'En Progreso', 'En Espera (Pausa)', 'Reabierto'],
+          datasets: [{
+            data: m.states,
+            backgroundColor: ['#0F766E', '#14B8A6', '#0284C7', '#F59E0B', '#F43F5E'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+          }
+        }
+      });
+
+      createChart('chartTechDepts', {
+        type: 'bar',
+        data: {
+          labels: m.depts.labels,
+          datasets: [{
+            label: 'Solicitudes Atendidas',
+            data: m.depts.values,
+            backgroundColor: '#0F766E',
+            borderRadius: 7
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { font: { size: 11 } } },
+            y: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } }
+          }
+        }
+      });
+
+      const prioStyles = {
+        'Crítico': 'bg-rose-50 text-[#F43F5E] border-rose-200',
+        'Alta': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Escalado': 'bg-sky-50 text-sky-700 border-sky-200',
+        'Preventivo': 'bg-teal-50 text-[#0F766E] border-teal-200'
+      };
+
+      document.getElementById('techFindingsGrid').innerHTML = tech.findings.map(f => `
+        <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70 hover:bg-white transition flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold text-[#0F766E]">${f.folio}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${prioStyles[f.prioridad] || prioStyles.Preventivo}">${f.prioridad} · ${f.tag}</span>
+          </div>
+          <p class="text-xs text-slate-700 leading-relaxed">${f.detalle}</p>
+          <p class="text-[11px] font-bold text-slate-500">${f.sede}</p>
+        </div>
+      `).join('');
+
+      renderTechActivitiesTable();
+    }
+
+    // ROL 2: MESA TÉCNICA
+    function setMesaFilter(f) {
+      state.mesaTableFilter = f;
+      document.querySelectorAll('.mesa-filter-chip').forEach(c => {
+        c.className = 'mesa-filter-chip px-2.5 py-1 rounded-lg text-slate-600 cursor-pointer';
+      });
+      const active = document.getElementById(`mfilter-${f}`);
+      if (active) active.className = 'mesa-filter-chip px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs cursor-pointer';
+      renderMesaTable();
+    }
+
+    function renderMesaTable() {
+      const rows = QA_DATA.mesa.triageQueue.filter(r => state.mesaTableFilter === 'ALL' || r.tag === state.mesaTableFilter);
+      document.getElementById('mesaTriageBody').innerHTML = rows.map(row => `
+        <tr class="hover:bg-teal-50/30 transition">
+          <td class="py-3 px-4 font-mono font-bold text-[#0F766E]">${row.folio}</td>
+          <td class="py-3 px-4"><span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-200">${row.estado}</span></td>
+          <td class="py-3 px-4 font-bold text-slate-800">${row.area}</td>
+          <td class="py-3 px-4 font-medium text-slate-700">${row.sede}</td>
+          <td class="py-3 px-4 text-slate-600">${row.evento}</td>
+          <td class="py-3 px-4 text-right font-mono font-bold text-slate-700">${row.tiempo}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderMesaView() {
+      const m = QA_DATA.mesa[state.period];
+      const fcrPct = ((m.fcrClosed / m.fcrCount) * 100).toFixed(1);
+
+      document.getElementById('mesaHeroBento').innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block text-[10px] font-mono uppercase tracking-widest bg-white/15 text-teal-100 px-2.5 py-1 rounded-lg border border-white/15">
+              TI-MT · Triaje y Gobernanza N1
+            </span>
+            <h2 class="text-xl font-black tracking-tight mt-2">Mesa Técnica Nivel 1</h2>
+            <p class="text-xs text-teal-100/90">${QA_DATA.mesa.operator}</p>
+          </div>
+          <div class="text-right tabular-nums">
+            <span class="text-[10px] uppercase font-bold text-teal-200">SLA Nivel 1</span>
+            <p class="text-3xl font-black text-white leading-none mt-1">${m.slaResolve}%</p>
+          </div>
+        </div>
+        <div class="bg-black/15 border border-white/10 rounded-xl p-3.5 space-y-2 text-xs tabular-nums">
+          <div class="flex items-center justify-between text-teal-100">
+            <span>Resolución Primer Contacto (FCR)</span>
+            <span class="font-mono font-bold text-emerald-300">${m.fcrClosed} / ${m.fcrCount} (${fcrPct}%)</span>
+          </div>
+          <p class="text-[11px] text-teal-100/80">${m.directClose} cierres directos en apertura + ${m.detailClose} resoluciones N1 desde detalle.</p>
+        </div>
+      `;
+
+      document.getElementById('mesaKpiMosaic').innerHTML =
+        bentoKpiTile('Demanda Ingresada', m.received, `${m.evaluable} evaluables · ${m.cancelled} cancelados`, 'Recepción Global', 'teal', 95) +
+        bentoKpiTile('SLA Triaje / Despacho', `${m.slaAssign} %`, 'Velocidad de derivación inicial', 'Meta ≥85%', 'emerald', m.slaAssign) +
+        bentoKpiTile('Suplencias y Transf.', `${m.suplencias} / ${m.transferencias}`, 'Suplencias N1 y transferencias auditadas', 'Gobernanza', 'amber', 72) +
+        bentoKpiTile('Reaperturas y Admin.', `${m.reaperturas} / ${m.adminClosures}`, 'Reaperturas validadas y cierres admin.', 'Calidad N1', 'slate', 64);
+
+      createChart('chartMesaFunnel', {
+        type: 'bar',
+        data: {
+          labels: ['Resuelto N1 (TI-MT)', 'Derivado a Soporte (TI-SOP)', 'Derivado a Redes (TI-RED)'],
+          datasets: [{
+            label: 'Volumen de Tickets',
+            data: m.funnel,
+            backgroundColor: ['#10B981', '#0F766E', '#0284C7'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#F1F5F9' } },
+            x: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } }
+          }
+        }
+      });
+
+      createChart('chartMesaDaily', {
+        type: 'bar',
+        data: {
+          labels: m.daily.labels,
+          datasets: [
+            { label: 'Terminales (Cerrados)', data: m.daily.terminales, backgroundColor: '#0F766E', borderRadius: 6 },
+            { label: 'Activos en Bandeja', data: m.daily.activos, backgroundColor: '#F43F5E', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, grid: { color: '#F1F5F9' } }
+          }
+        }
+      });
+
+      renderMesaTable();
+    }
+
+    // ROL 3: GERENTE DE ÁREA
+    function renderGerenteView() {
+      const areaObj = QA_DATA.gerente[state.selectedArea];
+      const m = areaObj[state.period];
+
+      document.getElementById('gerenteHeroBento').innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block text-[10px] font-mono uppercase tracking-widest bg-white/15 text-teal-100 px-2.5 py-1 rounded-lg border border-white/15">
+              ${areaObj.code} · Supervisión de Área
+            </span>
+            <h2 class="text-xl font-black tracking-tight mt-2">${areaObj.name}</h2>
+            <p class="text-xs text-teal-100/90">Aislamiento RBAC verificado · 0 técnicos de otra área</p>
+          </div>
+          <div class="text-right tabular-nums">
+            <span class="text-[10px] uppercase font-bold text-teal-200">SLA Resolución</span>
+            <p class="text-3xl font-black text-white leading-none mt-1">${m.slaResolve}%</p>
+          </div>
+        </div>
+        <div class="bg-black/15 border border-white/10 rounded-xl p-3.5 space-y-2 text-xs tabular-nums">
+          <div class="flex items-center justify-between text-teal-100">
+            <span>Tasa de Cierre Operativo del Área</span>
+            <span class="font-mono font-bold text-emerald-300">${m.closed} / ${m.total} cerrados</span>
+          </div>
+          <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden">
+            <div class="h-full bg-[#10B981] rounded-full" style="width:${((m.closed / m.total) * 100).toFixed(0)}%"></div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('gerenteKpiMosaic').innerHTML =
+        bentoKpiTile(`Carga Total ${areaObj.code}`, m.total, `${m.closed} terminales · ${m.active} activos (${m.unassigned} por asignar)`, areaObj.code, 'teal', (m.closed / m.total) * 100) +
+        bentoKpiTile('SLA Asignación Área', `${m.slaAssign} %`, 'Rapidez de despacho a especialistas', parseFloat(m.slaAssign) >= 75 ? 'Meta ≥75%' : 'Alerta <75%', parseFloat(m.slaAssign) >= 75 ? 'emerald' : 'coral', m.slaAssign) +
+        bentoKpiTile('Conformidad Área', `${m.conformity} %`, 'Validación de usuarios atendidos', 'Calidad', 'emerald', m.conformity) +
+        bentoKpiTile('Transferencias TI-SOP↔RED', m.transfers, 'Con justificación técnica ≥10 caract.', 'Inter-Área', 'slate', 68);
+
+      createChart('chartManagerTeam', {
+        type: 'bar',
+        data: {
+          labels: m.team.map(t => t.name),
+          datasets: [
+            { label: 'Cerrados (Terminales)', data: m.team.map(t => t.closed), backgroundColor: '#0F766E', borderRadius: 7 },
+            { label: 'Activos en Bandeja', data: m.team.map(t => t.active), backgroundColor: '#F59E0B', borderRadius: 7 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#F1F5F9' } },
+            x: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } }
+          }
+        }
+      });
+
+      createChart('chartManagerPauses', {
+        type: 'doughnut',
+        data: {
+          labels: ['Repuesto / Compra', 'Proveedor Externo', 'Usuario No Disponible', 'Esperando Autorización'],
+          datasets: [{
+            data: m.pauses,
+            backgroundColor: ['#0F766E', '#0284C7', '#F59E0B', '#F43F5E'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }
+        }
+      });
+
+      document.getElementById('managerMatrixBody').innerHTML = m.team.map(t => `
+        <tr class="hover:bg-teal-50/30 transition">
+          <td class="py-3.5 px-4 font-bold text-slate-900">${t.name} <span class="font-mono text-xs font-normal text-slate-400">@${t.nick}</span></td>
+          <td class="py-3.5 px-4 font-mono font-bold text-[#0F766E]">${t.area}</td>
+          <td class="py-3.5 px-4 text-right font-extrabold">${t.assigned}</td>
+          <td class="py-3.5 px-4 text-right font-bold text-emerald-700">${t.closed}</td>
+          <td class="py-3.5 px-4 text-right font-bold text-amber-700">${t.active}</td>
+          <td class="py-3.5 px-4 text-right font-semibold">${t.slaA}</td>
+          <td class="py-3.5 px-4 text-right font-extrabold text-slate-900">${t.slaR}</td>
+          <td class="py-3.5 px-4 text-right font-semibold text-slate-700">${t.conf}</td>
+          <td class="py-3.5 px-4 text-center">
+            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-md border ${t.status === 'En Meta' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'}">${t.status}</span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ROL 4: DIRECTOR TIC
+    function renderDirectorView() {
+      const m = QA_DATA.director[state.period];
+      const rows = QA_DATA.director.areasTable[state.period];
+
+      document.getElementById('directorHeroBento').innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block text-[10px] font-mono uppercase tracking-widest bg-white/15 text-teal-100 px-2.5 py-1 rounded-lg border border-white/15">
+              DTIC · Consolidado Ejecutivo
+            </span>
+            <h2 class="text-xl font-black tracking-tight mt-2">Dirección General TIC</h2>
+            <p class="text-xs text-teal-100/90">3 Sub-Gerencias · Red Postal Nacional &amp; CPC</p>
+          </div>
+          <div class="text-right tabular-nums">
+            <span class="text-[10px] uppercase font-bold text-teal-200">SLA Global Res.</span>
+            <p class="text-3xl font-black text-white leading-none mt-1">${m.slaResolve}%</p>
+          </div>
+        </div>
+        <div class="bg-black/15 border border-white/10 rounded-xl p-3.5 space-y-2 text-xs tabular-nums">
+          <div class="flex items-center justify-between text-teal-100">
+            <span>Integridad Transaccional PostgreSQL</span>
+            <span class="font-mono font-bold text-emerald-300">350 IDs · 0 Errores</span>
+          </div>
+          <p class="text-[11px] text-teal-100/80">${m.governance}</p>
+        </div>
+      `;
+
+      document.getElementById('directorKpiMosaic').innerHTML =
+        bentoKpiTile('Volumen Institucional', m.total, `${m.terminales} terminales · ${m.activos} activos (${m.evaluable} eval.)`, 'PostgreSQL', 'teal', (m.terminales / m.total) * 100) +
+        bentoKpiTile('SLA Asignación Global', `${m.slaAssign} %`, 'Ponderado TI-MT, TI-SOP y TI-RED', 'Meta ≥80%', parseFloat(m.slaAssign) >= 80 ? 'emerald' : 'teal', m.slaAssign) +
+        bentoKpiTile('Conformidad Ciudadana', `${m.conformity} %`, 'Cierres certificados por solicitantes', 'Satisfacción', 'emerald', m.conformity) +
+        bentoKpiTile('Base de Soluciones', '235', 'Diagnósticos reutilizables documentados', 'Conocimiento TI', 'slate', 88);
+
+      createChart('chartDirEvolution', {
+        type: 'bar',
+        data: {
+          labels: QA_DATA.director.evolution.labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Tickets Registrados',
+              data: QA_DATA.director.evolution.tickets,
+              backgroundColor: '#0F766E',
+              borderRadius: 8,
+              yAxisID: 'y'
+            },
+            {
+              type: 'line',
+              label: '% SLA Resolución',
+              data: QA_DATA.director.evolution.slaResolve,
+              borderColor: '#10B981',
+              backgroundColor: '#10B981',
+              borderWidth: 2.5,
+              tension: 0.3,
+              yAxisID: 'y1'
+            },
+            {
+              type: 'line',
+              label: '% SLA Asignación',
+              data: QA_DATA.director.evolution.slaAssign,
+              borderColor: '#F43F5E',
+              backgroundColor: '#F43F5E',
+              borderDash: [4, 4],
+              borderWidth: 2,
+              tension: 0.3,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#F1F5F9' }, title: { display: true, text: 'Tickets', font: { size: 10 } } },
+            y1: { min: 60, max: 100, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: '% SLA', font: { size: 10 } } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      createChart('chartDirBenchmark', {
+        type: 'bar',
+        data: {
+          labels: ['TI-MT (Nivel 1)', 'TI-SOP (Soporte)', 'TI-RED (Redes)'],
+          datasets: [
+            { label: 'SLA Asignación (%)', data: m.benchmarkAssign, backgroundColor: '#14B8A6', borderRadius: 6 },
+            { label: 'SLA Resolución (%)', data: m.benchmarkResolve, backgroundColor: '#0F766E', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } },
+          scales: {
+            y: { min: 50, max: 100, grid: { color: '#F1F5F9' } },
+            x: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } }
+          }
+        }
+      });
+
+      createChart('chartDirOffices', {
+        type: 'bar',
+        data: {
+          labels: QA_DATA.director.topOffices.labels,
+          datasets: [{
+            label: 'Incidencias Acumuladas',
+            data: QA_DATA.director.topOffices.values,
+            backgroundColor: ['#0F766E', '#0F766E', '#115E59', '#F43F5E', '#14B8A6', '#F59E0B', '#0D9488'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, grid: { color: '#F1F5F9' } },
+            y: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } }
+          }
+        }
+      });
+
+      document.getElementById('directorSummaryBody').innerHTML = rows.map(a => `
+        <tr class="hover:bg-teal-50/30 transition">
+          <td class="py-3 px-3.5"><span class="font-mono font-bold text-[#0F766E]">${a.code}</span> <span class="text-slate-600 font-medium block text-[11px]">${a.name}</span></td>
+          <td class="py-3 px-3.5 text-right font-semibold">${a.dic}</td>
+          <td class="py-3 px-3.5 text-right font-extrabold text-slate-900">${a.acum}</td>
+          <td class="py-3 px-3.5 text-right text-emerald-700 font-bold">${a.term}</td>
+          <td class="py-3 px-3.5 text-right text-amber-700 font-bold">${a.act}</td>
+          <td class="py-3 px-3.5 text-right font-semibold">${a.slaA}</td>
+          <td class="py-3 px-3.5 text-right font-extrabold text-[#0F766E]">${a.slaR}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderContextHeader();
+      if (state.role === 'tecnico') renderTechnicianView();
+      else if (state.role === 'mesa') renderMesaView();
+      else if (state.role === 'gerente') renderGerenteView();
+      else renderDirectorView();
+    }
+
+    // =========================================================================
+    // EXPORTACIÓN PDF INSTITUCIONAL CON CAPTURA PNG BASE64 DE ALTA NITIDEZ
+    // =========================================================================
+    function capturePdfCharts() {
+      const specsByRole = {
+        tecnico: [
+          { id: 'chartTechStates', title: 'Distribución por Estado de Atención', sub: 'Clasificación auditada entre cierres, pausas y activos', span2: false },
+          { id: 'chartTechDepts', title: 'Top Dependencias y Oficinas Atendidas', sub: 'Focalización operativa del especialista en IPOSTEL', span2: false }
+        ],
+        mesa: [
+          { id: 'chartMesaFunnel', title: 'Embudo de Resolución N1 y Derivación', sub: 'Retención en Primer Contacto (TI-MT) vs. escalamiento técnico', span2: false },
+          { id: 'chartMesaDaily', title: 'Curva Diaria de Ingreso de Solicitudes', sub: 'Volumen diario de tickets terminales y activos en bandeja', span2: false }
+        ],
+        gerente: [
+          { id: 'chartManagerTeam', title: 'Balanceo de Carga por Especialista', sub: 'Comparativa de tickets cerrados vs. activos por técnico', span2: false },
+          { id: 'chartManagerPauses', title: 'Distribución de Motivos de Pausa SLA', sub: 'Cuellos de botella tipificados en la sub-gerencia', span2: false }
+        ],
+        director: [
+          { id: 'chartDirEvolution', title: 'Evolución Trimestral Demanda vs. % SLA', sub: 'Octubre – Noviembre – Diciembre 2026 (350 tickets)', span2: false },
+          { id: 'chartDirBenchmark', title: 'Benchmarking por Sub-Gerencia TI', sub: 'Comparativa oficial TI-MT, TI-SOP y TI-RED', span2: false },
+          { id: 'chartDirOffices', title: 'Top 7 Sedes y Oficinas Postales con Mayor Incidencia', sub: 'Priorización ejecutiva para inversión en hardware y energía', span2: true }
+        ]
+      };
+
+      const specs = specsByRole[state.role] || [];
+      document.getElementById('pdfChartsGrid').innerHTML = specs.map(s => {
+        const ch = state.charts[s.id];
+        if (!ch) return '';
+        ch.resize();
+        ch.update('none');
+        const png = ch.toBase64Image('image/png', 1.0);
+        return `
+          <div class="pdf-chart-card ${s.span2 ? 'sm:col-span-2' : ''} border border-slate-300 rounded-xl p-3 bg-white flex flex-col justify-between">
+            <div class="border-b border-slate-100 pb-1.5 mb-2">
+              <p class="text-[11px] font-extrabold text-slate-900">${s.title}</p>
+              <p class="text-[10px] text-slate-500">${s.sub}</p>
+            </div>
+            <div class="bg-slate-50/50 rounded-lg p-1.5 flex items-center justify-center">
+              <img src="${png}" alt="${s.title}" class="pdf-chart-img w-full ${s.span2 ? 'max-h-48' : 'max-h-44'} object-contain block" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openPdfModal() {
+      const periodText = state.period === 'dic2026'
+        ? 'Diciembre 2026 (178 tickets · Ventana auditada 01/12 al 04/12/2026)'
+        : 'Acumulado 60 Días (350 tickets · 05/10/2026 al 04/12/2026)';
+      document.getElementById('pdfPeriodLabel').textContent = periodText;
+      document.getElementById('pdfDocCode').textContent = `DOC-DTIC-${state.role.toUpperCase()}-${state.period.toUpperCase()}-M1`;
+
+      capturePdfCharts();
+
+      if (state.role === 'tecnico') {
+        const tech = QA_DATA.technicians[state.selectedTech];
+        const m = tech[state.period];
+        document.getElementById('pdfRoleBadge').textContent = `Informe Individual de Gestión Técnica · ${tech.area}`;
+        document.getElementById('pdfReportTitle').textContent = `Reporte de Actividades y SLA — ${tech.name} (@${tech.nick})`;
+        document.getElementById('pdfExecutiveSummary').textContent =
+          `En el corte ${periodText}, el especialista ${tech.name}, adscrito a la ${tech.areaName} (${tech.area}), gestionó ${m.total} tickets asignados (${m.closed} cerrados y ${m.active} activos), registrando un cumplimiento auditado de ${m.slaAssign} % en SLA de Asignación y ${m.slaResolve} % en SLA de Resolución (evaluando tiempo neto promedio de ${m.avgNet} tras descontar ${m.slaBreakdown.paused} pausas justificadas), con ${m.conformity} % de conformidad del usuario solicitante.`;
+
+        document.getElementById('pdfKpiGrid').innerHTML = `
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">Tickets Asignados</span><p class="text-base font-black text-slate-900 mt-0.5">${m.total} (${m.closed} cerr.)</p></div>
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">SLA Asignación</span><p class="text-base font-black text-[#0F766E] mt-0.5">${m.slaAssign} %</p></div>
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">SLA Resolución</span><p class="text-base font-black text-[#10B981] mt-0.5">${m.slaResolve} %</p></div>
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">Conformidad</span><p class="text-base font-black text-slate-900 mt-0.5">${m.conformity} %</p></div>
+        `;
+        document.getElementById('pdfTableHeading').textContent = '4. Bitácora Cronológica de Actividades Ejecutadas';
+        document.getElementById('pdfTableHead').innerHTML = `<tr><th class="py-2 px-2.5">Folio</th><th class="py-2 px-2.5">Fecha</th><th class="py-2 px-2.5">Sede / Departamento</th><th class="py-2 px-2.5">Diagnóstico y Solución Técnica</th><th class="py-2 px-2.5 text-center">Tiempo Neto</th><th class="py-2 px-2.5 text-center">SLA</th></tr>`;
+        document.getElementById('pdfTableBody').innerHTML = tech.activities.map(r => `
+          <tr>
+            <td class="py-2 px-2.5 font-mono font-bold text-[#0F766E] whitespace-nowrap">${r.folio}</td>
+            <td class="py-2 px-2.5 whitespace-nowrap">${r.fecha}</td>
+            <td class="py-2 px-2.5 font-semibold">${r.sede}</td>
+            <td class="py-2 px-2.5">${r.accion}</td>
+            <td class="py-2 px-2.5 text-center font-mono">${r.tiempo}</td>
+            <td class="py-2 px-2.5 text-center font-bold">${r.sla}</td>
+          </tr>
+        `).join('');
+        document.getElementById('pdfFindingsBox').innerHTML = tech.findings.map(f => `<p>• <strong>${f.folio} [${f.prioridad} · ${f.sede}]:</strong> ${f.detalle}</p>`).join('');
+        document.getElementById('pdfSign1Name').textContent = `${tech.name} (@${tech.nick})`;
+        document.getElementById('pdfSign1Role').textContent = `Elaborado por: Especialista ${tech.area}`;
+        document.getElementById('pdfSign2Name').textContent = tech.supervisor;
+        document.getElementById('pdfSign2Role').textContent = `Revisado por: Sub-Gerente ${tech.area}`;
+
+      } else if (state.role === 'mesa') {
+        const m = QA_DATA.mesa[state.period];
+        document.getElementById('pdfRoleBadge').textContent = 'Informe Operativo Nivel 1 · Gobernanza y Triaje';
+        document.getElementById('pdfReportTitle').textContent = 'Reporte de Recepción, Resolución FCR y Control de Calidad (TI-MT)';
+        document.getElementById('pdfExecutiveSummary').textContent =
+          `Durante ${periodText}, la Mesa Técnica Nivel 1 (TI-MT) procesó una demanda institucional de ${m.received} solicitudes (${m.evaluable} evaluables), resolviendo ${m.fcrClosed} de ${m.fcrCount} casos de Nivel 1 en primer contacto (${m.slaResolve} % SLA Resolución y ${m.slaAssign} % SLA Triaje). Se auditaron ${m.suplencias} asignaciones por suplencia, ${m.transferencias} transferencias inter-área, ${m.reaperturas} reaperturas controladas y ${m.adminClosures} cierres administrativos.`;
+
+        document.getElementById('pdfKpiGrid').innerHTML = `
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">Demanda Recibida</span><p class="text-base font-black text-slate-900 mt-0.5">${m.received}</p></div>
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">Resolución FCR N1</span><p class="text-base font-black text-[#10B981] mt-0.5">${m.fcrClosed} / ${m.fcrCount}</p></div>
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">SLA Resolución N1</span><p class="text-base font-black text-[#0F766E] mt-0.5">${m.slaResolve} %</p></div>
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">Suplencias / Reap.</span><p class="text-base font-black text-slate-900 mt-0.5">${m.suplencias} / ${m.reaperturas}</p></div>
+        `;
+        document.getElementById('pdfTableHeading').textContent = '4. Muestra Auditada de Bandeja de Control de Calidad y Gobernanza';
+        document.getElementById('pdfTableHead').innerHTML = `<tr><th class="py-2 px-2.5">Folio</th><th class="py-2 px-2.5">Estado</th><th class="py-2 px-2.5">Área</th><th class="py-2 px-2.5">Sede</th><th class="py-2 px-2.5">Evento de Gobernanza</th><th class="py-2 px-2.5 text-right">Tiempo</th></tr>`;
+        document.getElementById('pdfTableBody').innerHTML = QA_DATA.mesa.triageQueue.map(r => `
+          <tr>
+            <td class="py-2 px-2.5 font-mono font-bold text-[#0F766E]">${r.folio}</td>
+            <td class="py-2 px-2.5 font-semibold">${r.estado}</td>
+            <td class="py-2 px-2.5">${r.area}</td>
+            <td class="py-2 px-2.5">${r.sede}</td>
+            <td class="py-2 px-2.5">${r.evento}</td>
+            <td class="py-2 px-2.5 text-right font-mono">${r.tiempo}</td>
+          </tr>
+        `).join('');
+        document.getElementById('pdfFindingsBox').innerHTML = `
+          <p>• <strong>Gobernanza de Estado N1:</strong> Transición validada Abierto → Resuelto - Por Verificar → Cerrado con 0 violaciones de máquina de estados.</p>
+          <p>• <strong>Control de Cierres Administrativos (${m.adminClosures} casos):</strong> Aplicados tras 3 intentos documentados de contacto a usuarios ilocalizables.</p>
+        `;
+        document.getElementById('pdfSign1Name').textContent = QA_DATA.mesa.operator;
+        document.getElementById('pdfSign1Role').textContent = 'Elaborado por: Especialista Nivel 1 (TI-MT)';
+        document.getElementById('pdfSign2Name').textContent = 'Coordinación de Mesa Técnica';
+        document.getElementById('pdfSign2Role').textContent = 'Revisado por: Jefatura de Atención TI-MT';
+
+      } else if (state.role === 'gerente') {
+        const areaObj = QA_DATA.gerente[state.selectedArea];
+        const m = areaObj[state.period];
+        document.getElementById('pdfRoleBadge').textContent = `Paquete Oficial de Supervisión · ${areaObj.code}`;
+        document.getElementById('pdfReportTitle').textContent = `Informe Gerencial de Desempeño y SLAs — ${areaObj.name}`;
+        document.getElementById('pdfExecutiveSummary').textContent =
+          `En el período ${periodText}, la ${areaObj.name} (${areaObj.code}) gestionó ${m.total} solicitudes (${m.closed} terminales y ${m.active} activas en bandeja), alcanzando un ${m.slaAssign} % en SLA de Asignación, ${m.slaResolve} % en SLA de Resolución y ${m.conformity} % de conformidad verificada. Se auditaron ${m.transfers} transferencias inter-área con justificación técnica completa y 0 fugas de asignación hacia especialistas externos.`;
+
+        document.getElementById('pdfKpiGrid').innerHTML = `
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">Volumen ${areaObj.code}</span><p class="text-base font-black text-slate-900 mt-0.5">${m.total} (${m.closed} cerr.)</p></div>
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">SLA Asignación</span><p class="text-base font-black text-[#0F766E] mt-0.5">${m.slaAssign} %</p></div>
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">SLA Resolución</span><p class="text-base font-black text-[#10B981] mt-0.5">${m.slaResolve} %</p></div>
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">Conformidad Área</span><p class="text-base font-black text-slate-900 mt-0.5">${m.conformity} %</p></div>
+        `;
+        document.getElementById('pdfTableHeading').textContent = `4. Matriz Consolidada de Especialistas (${areaObj.code})`;
+        document.getElementById('pdfTableHead').innerHTML = `<tr><th class="py-2 px-2.5">Especialista</th><th class="py-2 px-2.5 text-right">Asignados</th><th class="py-2 px-2.5 text-right">Terminales</th><th class="py-2 px-2.5 text-right">Activos</th><th class="py-2 px-2.5 text-right">SLA Asig.</th><th class="py-2 px-2.5 text-right">SLA Res.</th><th class="py-2 px-2.5 text-center">Estado</th></tr>`;
+        document.getElementById('pdfTableBody').innerHTML = m.team.map(t => `
+          <tr>
+            <td class="py-2 px-2.5 font-bold">${t.name} (@${t.nick})</td>
+            <td class="py-2 px-2.5 text-right font-mono">${t.assigned}</td>
+            <td class="py-2 px-2.5 text-right font-mono">${t.closed}</td>
+            <td class="py-2 px-2.5 text-right font-mono">${t.active}</td>
+            <td class="py-2 px-2.5 text-right font-mono">${t.slaA}</td>
+            <td class="py-2 px-2.5 text-right font-mono font-bold text-[#0F766E]">${t.slaR}</td>
+            <td class="py-2 px-2.5 text-center font-semibold">${t.status}</td>
+          </tr>
+        `).join('');
+        document.getElementById('pdfFindingsBox').innerHTML = state.selectedArea === 'TI-SOP'
+          ? `<p>• <strong>Déficit de Memoria RAM y Discos SSD (Escuela Postal / Tesorería / Operaciones):</strong> Estaciones críticas con 2 GB RAM bajo Windows 10 Pro y 3 discos mecánicos con riesgo de falla requieren lote de actualización.</p><p>• <strong>Insumos de Impresión (Imprenta / Presidencia / RRHH / Seguridad):</strong> Requeridos fuente de poder, unidad fusora, cartuchos originales y cabezal HP X4E75AL.</p>`
+          : `<p>• <strong>Protección Eléctrica WAN (OPT Plaza Las Américas / OPT Candelaria):</strong> Fluctuaciones eléctricas interrumpen túneles IPS; urgente dotación de unidades UPS.</p><p>• <strong>Infraestructura LAN (Consultoría Jurídica / Piso 2 CPC):</strong> Recableado Cat6 en puntos con falso contacto y ampliación de puertos de switching.</p>`;
+        document.getElementById('pdfSign1Name').textContent = areaObj.managerName;
+        document.getElementById('pdfSign1Role').textContent = `Elaborado por: Jefatura ${areaObj.code}`;
+        document.getElementById('pdfSign2Name').textContent = 'Coordinación Operativa DTIC';
+        document.getElementById('pdfSign2Role').textContent = 'Revisado por: Control de Gestión y SLAs';
+
+      } else {
+        const m = QA_DATA.director[state.period];
+        const rows = QA_DATA.director.areasTable[state.period];
+        document.getElementById('pdfRoleBadge').textContent = 'Informe Ejecutivo Institucional · Dirección General TIC';
+        document.getElementById('pdfReportTitle').textContent = 'Balance Consolidado de Gestión Tecnológica y Cumplimiento SLA — DTIC IPOSTEL';
+        document.getElementById('pdfExecutiveSummary').textContent =
+          `Durante ${periodText}, la Dirección de Tecnología de la Información y Comunicación (DTIC) gestionó un volumen auditado de ${m.total} tickets (${m.evaluable} evaluables, ${m.terminales} terminales y ${m.activos} activos), alcanzando un cumplimiento institucional de ${m.slaAssign} % en SLA de Asignación, ${m.slaResolve} % en SLA de Resolución y ${m.conformity} % de conformidad de usuarios, manteniendo 0 inconsistencias cronológicas en PostgreSQL y 235 soluciones documentadas.`;
+
+        document.getElementById('pdfKpiGrid').innerHTML = `
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">Total Auditado</span><p class="text-base font-black text-slate-900 mt-0.5">${m.total} (${m.evaluable} eval.)</p></div>
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">SLA Asignación</span><p class="text-base font-black text-[#0F766E] mt-0.5">${m.slaAssign} %</p></div>
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">SLA Resolución</span><p class="text-base font-black text-[#10B981] mt-0.5">${m.slaResolve} %</p></div>
+          <div class="border border-slate-300 rounded-lg p-2.5"><span class="text-[10px] text-slate-500 uppercase font-bold">Conformidad Global</span><p class="text-base font-black text-slate-900 mt-0.5">${m.conformity} %</p></div>
+        `;
+        document.getElementById('pdfTableHeading').textContent = '4. Desempeño Comparativo por Sub-Gerencia TI';
+        document.getElementById('pdfTableHead').innerHTML = `<tr><th class="py-2 px-2.5">Código</th><th class="py-2 px-2.5">Sub-Gerencia</th><th class="py-2 px-2.5 text-right">Dic 2026</th><th class="py-2 px-2.5 text-right">Acum. 60d</th><th class="py-2 px-2.5 text-right">Terminales</th><th class="py-2 px-2.5 text-right">Activos</th><th class="py-2 px-2.5 text-right">SLA Asig.</th><th class="py-2 px-2.5 text-right">SLA Res.</th></tr>`;
+        document.getElementById('pdfTableBody').innerHTML = rows.map(a => `
+          <tr>
+            <td class="py-2 px-2.5 font-mono font-bold text-[#0F766E]">${a.code}</td>
+            <td class="py-2 px-2.5 font-bold">${a.name}</td>
+            <td class="py-2 px-2.5 text-right font-mono">${a.dic}</td>
+            <td class="py-2 px-2.5 text-right font-mono font-bold">${a.acum}</td>
+            <td class="py-2 px-2.5 text-right font-mono">${a.term}</td>
+            <td class="py-2 px-2.5 text-right font-mono">${a.act}</td>
+            <td class="py-2 px-2.5 text-right font-mono">${a.slaA}</td>
+            <td class="py-2 px-2.5 text-right font-mono font-bold text-[#0F766E]">${a.slaR}</td>
+          </tr>
+        `).join('');
+        document.getElementById('pdfFindingsBox').innerHTML = `
+          <p>• <strong>Prioridad 1 — Repotenciación RAM/SSD (CPC Operaciones, Escuela Postal, Tesorería):</strong> Sustitución de discos mecánicos fatigados por SSD y ampliación de estaciones con 2 GB RAM a 8 GB RAM.</p>
+          <p>• <strong>Prioridad 2 — Continuidad Eléctrica en Oficinas Postales (OPT Plaza Las Américas, OPT Candelaria):</strong> Adquisición de bancos UPS para estabilizar enlaces WAN y terminales IPS.</p>
+          <p>• <strong>Prioridad 3 — Stock Crítico de Impresión y Fuentes ATX (Imprenta, Presidencia, RRHH):</strong> Reposición de unidades fusoras, fuentes ATX, cabezales HP y consumibles certificados.</p>
+        `;
+        document.getElementById('pdfSign1Name').textContent = 'Desiree A. (@desireeA)';
+        document.getElementById('pdfSign1Role').textContent = 'Consolidado por: Mesa Técnica (TI-MT)';
+        document.getElementById('pdfSign2Name').textContent = 'Sub-Gerencias TI-SOP / TI-RED';
+        document.getElementById('pdfSign2Role').textContent = 'Validado por: Gerencias de Área DTIC';
+      }
+
+      document.getElementById('pdfModal').classList.remove('hidden');
+    }
+
+    function closePdfModal() {
+      document.getElementById('pdfModal').classList.add('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>

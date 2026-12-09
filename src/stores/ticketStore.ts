@@ -10,6 +10,8 @@ import type {
   EstadoTicket,
   FinalizarTicketApoyoPayload,
   FinalizarTicketApoyoResult,
+  InformesGestionFiltrosQuery,
+  InformesGestionResponse,
   MetricasFiltrosQuery,
   MetricasTicketsResponse,
   PatchTicketAlcancePayload,
@@ -571,6 +573,31 @@ export const useTicketStore = defineStore('ticket', {
         }
         throw new Error(
           extraerMensajeErrorApi(err, 'No fue posible cargar los reportes y métricas de SLA.'),
+          { cause: err },
+        );
+      }
+    },
+
+    // 🛡️ [INFORMES DE GESTIÓN POR ROL] Consulta independiente adaptada al rol en sesión (GET /api/tickets/informes-gestion)
+    async cargarInformesGestion(
+      filtros: InformesGestionFiltrosQuery = {},
+      signal?: AbortSignal,
+    ): Promise<InformesGestionResponse> {
+      try {
+        const params = Object.fromEntries(
+          Object.entries(filtros).filter(([, valor]) => valor !== undefined && valor !== ''),
+        );
+        const { data: respuesta } = await api.get<RespuestaApi<InformesGestionResponse>>(
+          '/tickets/informes-gestion',
+          { params, ...(signal ? { signal } : {}) },
+        );
+        return respuesta.data;
+      } catch (err: unknown) {
+        if (esPeticionCancelada(err)) {
+          throw err;
+        }
+        throw new Error(
+          extraerMensajeErrorApi(err, 'No fue posible cargar el Informe de Gestión.'),
           { cause: err },
         );
       }

@@ -106,13 +106,22 @@ const routes: RouteRecordRaw[] = [
           roles: ['TECNICO', 'GERENTE_AREA', 'MESA_TECNICA', 'DIRECTOR', 'ADMINISTRADOR'],
         },
       },
-      // 🛡️ [FASE 3.5 - VISTAS] [RBAC REPORTES-SLA] Reportes y SLAs: Global 360° (DIRECTOR, ADMINISTRADOR) y Departamental (GERENTE_AREA, MESA_TECNICA); bloqueado para TECNICO
+      // 🛡️ [FASE 3.5 - VISTAS] [RBAC REPORTES-SLA] Métricas y SLAs: Global 360° (DIRECTOR, ADMINISTRADOR) y Departamental (GERENTE_AREA, MESA_TECNICA); bloqueado para TECNICO
       {
         path: '/dashboard/reportes',
         component: () => import('@/pages/tickets/ReportesSlaPage.vue'),
         meta: {
           requiresAuth: true,
           roles: ['DIRECTOR', 'ADMINISTRADOR', 'GERENTE_AREA', 'MESA_TECNICA'],
+        },
+      },
+      // 🛡️ [INFORMES DE GESTIÓN POR ROL] Vista adaptativa de auditoría y gestión por rol (oculta/bloqueada a USUARIO)
+      {
+        path: '/informes-gestion',
+        component: () => import('@/pages/tickets/InformesGestionPage.vue'),
+        meta: {
+          requiresAuth: true,
+          roles: ['TECNICO', 'MESA_TECNICA', 'GERENTE_AREA', 'DIRECTOR', 'ADMINISTRADOR'],
         },
       },
       {

@@ -115,12 +115,18 @@ export const MENU_POR_ROL: Record<RolUsuario, readonly MenuItem[]> = {
       icono: 'menu_book',
       ruta: '/tecnico/historial',
     },
-    // 🛡️ [FASE 3.5 - VISTAS] Acceso directo a Reportes y SLAs para Mesa Técnica
+    // 🛡️ [FASE 3.5 - VISTAS] Acceso directo a Métricas y SLAs e Informes de Gestión para Mesa Técnica
     {
       id: 'mesa-reportes',
-      titulo: 'Reportes y SLAs',
-      icono: 'pie_chart_outline',
+      titulo: 'Métricas y SLAs',
+      icono: 'monitoring',
       ruta: '/dashboard/reportes',
+    },
+    {
+      id: 'mesa-informes-gestion',
+      titulo: 'Informes de Gestión',
+      icono: 'description',
+      ruta: '/informes-gestion',
     },
     ...OPCIONES_ADMIN_COMPARTIDAS,
   ],
@@ -144,12 +150,18 @@ export const MENU_POR_ROL: Record<RolUsuario, readonly MenuItem[]> = {
       icono: 'balance',
       ruta: '/gerencia/asignacion',
     },
-    // 🛡️ [RBAC REPORTES-SLA] Acceso departamental a Reportes y SLAs para Gerente de Área
+    // 🛡️ [RBAC REPORTES-SLA] Acceso departamental a Métricas y SLAs e Informes de Gestión para Gerente de Área
     {
       id: 'gerencia-reportes',
-      titulo: 'Reportes y SLAs',
-      icono: 'pie_chart_outline',
+      titulo: 'Métricas y SLAs',
+      icono: 'monitoring',
       ruta: '/dashboard/reportes',
+    },
+    {
+      id: 'gerencia-informes-gestion',
+      titulo: 'Informes de Gestión',
+      icono: 'description',
+      ruta: '/informes-gestion',
     },
   ],
 
@@ -172,6 +184,12 @@ export const MENU_POR_ROL: Record<RolUsuario, readonly MenuItem[]> = {
       icono: 'menu_book',
       ruta: '/tecnico/historial',
     },
+    {
+      id: 'tecnico-informes-gestion',
+      titulo: 'Informes de Gestión',
+      icono: 'description',
+      ruta: '/informes-gestion',
+    },
   ],
 
   DIRECTOR: [
@@ -189,9 +207,15 @@ export const MENU_POR_ROL: Record<RolUsuario, readonly MenuItem[]> = {
     },
     {
       id: 'dashboard-reportes',
-      titulo: 'Reportes y SLAs',
-      icono: 'pie_chart_outline',
+      titulo: 'Métricas y SLAs',
+      icono: 'monitoring',
       ruta: '/dashboard/reportes',
+    },
+    {
+      id: 'director-informes-gestion',
+      titulo: 'Informes de Gestión',
+      icono: 'description',
+      ruta: '/informes-gestion',
     },
   ],
 
@@ -216,12 +240,18 @@ export const MENU_POR_ROL: Record<RolUsuario, readonly MenuItem[]> = {
       icono: 'inbox',
       ruta: '/tickets/recepcion',
     },
-    // 🛡️ [FASE 3.5 - VISTAS] Acceso directo a Reportes y SLAs para Administrador
+    // 🛡️ [FASE 3.5 - VISTAS] Acceso directo a Métricas y SLAs e Informes de Gestión para Administrador
     {
       id: 'admin-reportes',
-      titulo: 'Reportes y SLAs',
-      icono: 'pie_chart_outline',
+      titulo: 'Métricas y SLAs',
+      icono: 'monitoring',
       ruta: '/dashboard/reportes',
+    },
+    {
+      id: 'admin-informes-gestion',
+      titulo: 'Informes de Gestión',
+      icono: 'description',
+      ruta: '/informes-gestion',
     },
     ...OPCIONES_ADMINISTRATIVAS,
   ],

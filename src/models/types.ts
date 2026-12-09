@@ -507,3 +507,326 @@ export interface BaseSolucionItem {
   fecha_resolucion: string | null;
   fecha_cierre: string | null;
 }
+
+// ============================================================================
+// 🛡️ [INFORMES DE GESTIÓN POR ROL] Contratos de GET /api/tickets/informes-gestion
+// ============================================================================
+
+export type VistaInformeGestion = 'TECNICO' | 'MESA_TECNICA' | 'GERENTE_AREA' | 'GLOBAL';
+
+export interface InformesGestionFiltrosQuery {
+  fecha_desde?: string;
+  fecha_hasta?: string;
+  sub_gerencia_id?: number;
+  tecnico_id?: number;
+  oficina_id?: number;
+  estado?: EstadoTicket;
+  prioridad?: string;
+}
+
+export interface InformesGestionMeta {
+  rol_sesion: string;
+  vista: VistaInformeGestion;
+  zona_horaria: 'America/Caracas';
+  generado_en: string;
+  filtros_aplicados: {
+    fecha_desde: string;
+    fecha_hasta: string;
+    sub_gerencia_id: number | null;
+    codigo_sub_gerencia: string | null;
+    tecnico_id: number | null;
+    oficina_id: number | null;
+    estado: EstadoTicket | null;
+    prioridad: string | null;
+  };
+}
+
+export interface InformeGestionTecnicoPayload {
+  kpis: {
+    total_asignados: number;
+    resueltos_cerrados: number;
+    en_atencion_activos: number;
+    en_espera: number;
+    no_resueltos: number;
+    reaperturas: number;
+    pct_sla_resolucion: number;
+    promedio_efectivo_minutos: number;
+    total_efectivo_minutos: number;
+    total_pausa_minutos: number;
+    participaciones_apoyo: number;
+    minutos_efectivos_apoyo: number;
+  };
+  desglose_sla: {
+    en_meta: number;
+    fuera_de_meta: number;
+    pausados_descontados: {
+      tickets_con_pausa: number;
+      total_minutos_descontados: number;
+      por_motivo: Array<{
+        motivo: string;
+        tickets: number;
+        minutos: number;
+      }>;
+    };
+  };
+  graficos: {
+    por_estado: Array<{
+      estado: string;
+      cantidad: number;
+      pct: number;
+    }>;
+    top_departamentos: Array<{
+      id_departamento: number;
+      departamento: string;
+      oficina: string;
+      cantidad: number;
+    }>;
+  };
+  bitacora_tickets: Array<{
+    id: number;
+    folio: string;
+    rol_participacion: 'PRINCIPAL' | 'APOYO';
+    estado: EstadoTicket;
+    prioridad: string;
+    catalogo_incidencia: string;
+    departamento_solicitante: string;
+    oficina_solicitante: string;
+    fecha_creacion: string;
+    fecha_resolucion: string | null;
+    tiempo_efectivo_minutos: number;
+    tiempo_pausa_minutos: number;
+    meta_resolucion_minutos: number;
+    cumple_sla_resolucion: boolean | null;
+    ultimo_motivo_pausa: string | null;
+  }>;
+  hallazgos_repuestos: Array<{
+    id: number;
+    folio: string;
+    tipo_hallazgo: 'PAUSA_REPUESTO_PROVEEDOR' | 'NO_RESUELTO';
+    estado: EstadoTicket;
+    prioridad: string;
+    catalogo_incidencia: string;
+    departamento_solicitante: string;
+    motivo_pausa: string | null;
+    causa_raiz: string | null;
+    observacion: string | null;
+    tiempo_pausa_minutos: number;
+    fecha_referencia: string;
+  }>;
+}
+
+export interface InformeGestionMesaTecnicaPayload {
+  kpis: {
+    total_ingresados_periodo: number;
+    alcance_n1_ti_mt: number;
+    resueltos_fcr_n1: number;
+    pct_fcr_sobre_n1: number;
+    pct_fcr_global: number;
+    promedio_triaje_asignacion_minutos: number;
+    pct_sla_asignacion_n1: number;
+    suplencias_ejecutadas: number;
+    reaperturas: number;
+    tasa_reapertura_pct: number;
+    cierres_confirmados: number;
+    cierres_administrativos: number;
+    pct_conformidad_usuario: number;
+  };
+  embudo_derivacion: {
+    ingresados_totales: number;
+    resueltos_directo_n1: number;
+    en_cola_n1: number;
+    derivados_por_sub_gerencia: Array<{
+      id_departamento: number;
+      codigo: string;
+      sub_gerencia: string;
+      directos_catalogo: number;
+      transferidos_desde_n1: number;
+      total: number;
+    }>;
+    cancelados: number;
+  };
+  curva_diaria: Array<{
+    fecha: string;
+    ingresados: number;
+    fcr_n1: number;
+    derivados: number;
+    cierres_confirmados: number;
+    cierres_administrativos: number;
+    suplencias: number;
+    reaperturas: number;
+  }>;
+  bandeja_control: Array<{
+    id: number;
+    folio: string;
+    categoria_control:
+      | 'POR_VERIFICAR'
+      | 'ABIERTO_N1'
+      | 'REABIERTO'
+      | 'SUPLENCIA'
+      | 'CIERRE_ADMINISTRATIVO';
+    estado: EstadoTicket;
+    codigo_sub_gerencia: string;
+    sub_gerencia: string;
+    prioridad: string;
+    solicitante: string;
+    departamento_solicitante: string;
+    tecnico: string | null;
+    tipo_cierre: TipoCierre | null;
+    tuvo_suplencia: boolean;
+    cantidad_reaperturas: number;
+    minutos_en_estado_actual: number;
+    fecha_creacion: string;
+  }>;
+}
+
+export interface InformeGestionGerenteAreaPayload {
+  kpis: {
+    sub_gerencia_id: number;
+    codigo_sub_gerencia: string;
+    sub_gerencia: string;
+    total_tickets: number;
+    evaluables: number;
+    resueltos_cerrados: number;
+    activos: number;
+    en_espera: number;
+    no_resueltos: number;
+    pct_sla_asignacion: number;
+    pct_sla_resolucion: number;
+    promedio_asignacion_minutos: number;
+    promedio_efectivo_minutos: number;
+    total_pausa_minutos: number;
+    suplencias_recibidas: number;
+    reaperturas: number;
+  };
+  comparativa_tecnicos: Array<{
+    tecnico_id: number;
+    tecnico: string;
+    asignados_principal: number;
+    resueltos_cerrados: number;
+    activos: number;
+    en_espera: number;
+    reabiertos: number;
+    pct_sla_resolucion: number;
+    promedio_efectivo_minutos: number;
+    minutos_efectivos_principal: number;
+    participaciones_apoyo: number;
+    minutos_efectivos_apoyo: number;
+    minutos_efectivos_totales: number;
+    total_pausa_minutos: number;
+  }>;
+  motivos_pausa: Array<{
+    motivo: string;
+    tickets_afectados: number;
+    minutos_totales: number;
+    pct_minutos: number;
+  }>;
+  detalle_equipo: Array<{
+    id: number;
+    folio: string;
+    estado: EstadoTicket;
+    prioridad: string;
+    catalogo_incidencia: string;
+    departamento_solicitante: string;
+    tecnico_id: number | null;
+    tecnico: string | null;
+    cantidad_apoyos: number;
+    tiempo_asignacion_minutos: number;
+    tiempo_efectivo_minutos: number;
+    tiempo_pausa_minutos: number;
+    cumple_sla_asignacion: boolean | null;
+    cumple_sla_resolucion: boolean | null;
+    tuvo_suplencia: boolean;
+    ultimo_motivo_pausa: string | null;
+    fecha_creacion: string;
+  }>;
+}
+
+export interface InformeGestionGlobalPayload {
+  kpis: {
+    total_tickets: number;
+    evaluables: number;
+    resueltos_cerrados: number;
+    activos: number;
+    en_espera: number;
+    no_resueltos: number;
+    cancelados: number;
+    pct_sla_asignacion: number;
+    pct_sla_resolucion: number;
+    pct_fcr_n1: number;
+    promedio_asignacion_minutos: number;
+    promedio_efectivo_minutos: number;
+    total_pausa_minutos: number;
+    pct_conformidad_usuario: number;
+    tasa_reapertura_pct: number;
+    total_suplencias: number;
+  };
+  evolucion_mensual: Array<{
+    periodo: string;
+    total: number;
+    evaluables: number;
+    resueltos_cerrados: number;
+    pct_sla_asignacion: number;
+    pct_sla_resolucion: number;
+    promedio_efectivo_minutos: number;
+    total_pausa_minutos: number;
+  }>;
+  benchmarking_areas: Array<{
+    sub_gerencia_id: number;
+    codigo: string;
+    sub_gerencia: string;
+    total: number;
+    evaluables: number;
+    resueltos_cerrados: number;
+    pct_sla_asignacion: number;
+    pct_sla_resolucion: number;
+    promedio_asignacion_minutos: number;
+    promedio_efectivo_minutos: number;
+    total_pausa_minutos: number;
+    suplencias: number;
+    reaperturas: number;
+    transferencias_salientes: number;
+  }>;
+  top_oficinas_departamentos: {
+    top_oficinas: Array<{
+      oficina_id: number;
+      codigo_oficina: string;
+      oficina: string;
+      total: number;
+      resueltos_cerrados: number;
+      pct_sla_resolucion: number;
+    }>;
+    top_departamentos: Array<{
+      departamento_id: number;
+      departamento: string;
+      oficina: string;
+      total: number;
+      resueltos_cerrados: number;
+      promedio_efectivo_minutos: number;
+    }>;
+  };
+  resumen_sub_gerencias: Array<{
+    sub_gerencia_id: number;
+    codigo: string;
+    sub_gerencia: string;
+    tecnicos_activos: number;
+    carga_activa: number;
+    en_espera: number;
+    resueltos_cerrados: number;
+    no_resueltos: number;
+    cierres_administrativos: number;
+    pct_sla_asignacion: number;
+    pct_sla_resolucion: number;
+    pct_conformidad_usuario: number;
+  }>;
+}
+
+export type InformeGestionPayload =
+  | InformeGestionTecnicoPayload
+  | InformeGestionMesaTecnicaPayload
+  | InformeGestionGerenteAreaPayload
+  | InformeGestionGlobalPayload;
+
+export interface InformesGestionResponse {
+  meta: InformesGestionMeta;
+  payload: InformeGestionPayload;
+}

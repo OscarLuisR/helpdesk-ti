@@ -7,7 +7,7 @@
           <q-icon name="pie_chart_outline" size="14px" />
           Analítica · SLAs y Gobernanza
         </span>
-        <h1 class="page-title">Reportes y Cumplimiento de SLAs</h1>
+        <h1 class="page-title">Métricas y Cumplimiento de SLAs</h1>
         <p class="page-subtitle">
           Métricas reales calculadas desde bitácora: tiempo de asignación, tiempo efectivo en
           progreso, pausas tipificadas y gobernanza operativa.
