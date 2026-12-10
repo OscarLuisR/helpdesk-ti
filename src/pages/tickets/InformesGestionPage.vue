@@ -1,4 +1,4 @@
-<!-- 🛡️ [INFORMES DE GESTIÓN POR ROL] Expediente Narrativo, Medidores SLA y Trazabilidad Cronológica (/informes-gestion) -->
+<!-- 🛡️ [INFORMES DE GESTIÓN POR ROL] Expediente Narrativo, Medidores SLA, Chart.js HD y PDF Institucional (/informes-gestion) -->
 <template>
   <q-page class="q-pa-md q-pa-sm-lg informes-page">
     <!-- CABECERA PRINCIPAL -->
@@ -7,11 +7,11 @@
         <div class="row items-center q-gutter-xs q-mb-xs">
           <span class="page-eyebrow q-mb-none">
             <q-icon name="description" size="14px" />
-            Auditoría y Trazabilidad · Informes de Gestión
+            IPOSTEL · Libro de Auditoría y Trazabilidad SLA
           </span>
           <span class="soft-badge soft-badge--ok">
             <span class="soft-badge__dot" />
-            America/Caracas · 0 Duraciones Negativas
+            America/Caracas · Cadena Cronológica Verificada
           </span>
         </div>
         <h1 class="page-title">{{ encabezadoVista.titulo }}</h1>
@@ -36,10 +36,10 @@
             no-caps
             color="primary"
             icon="picture_as_pdf"
-            label="Vista Previa PDF"
+            label="Vista Previa PDF Institucional"
             :class="{ 'col-grow': $q.screen.xs }"
             :disable="cargando || !informe"
-            @click="modalPdfAbierto = true"
+            @click="abrirVistaPreviaPdf"
           />
         </div>
       </div>
@@ -175,14 +175,7 @@
           <q-icon name="error_outline" size="20px" color="negative" />
           <span class="text-body2 text-weight-medium">{{ errorCarga }}</span>
         </div>
-        <q-btn
-          flat
-          dense
-          no-caps
-          color="negative"
-          label="Reintentar"
-          @click="cargarInforme"
-        />
+        <q-btn flat dense no-caps color="negative" label="Reintentar" @click="cargarInforme" />
       </div>
     </q-card>
 
@@ -192,26 +185,24 @@
         <q-skeleton type="text" width="28%" class="q-mb-sm" />
         <q-skeleton type="text" width="60%" height="28px" class="q-mb-md" />
         <q-skeleton type="rect" height="72px" class="q-mb-md" />
-        <div class="row q-col-gutter-md">
-          <div v-for="n in 4" :key="n" class="col-12 col-sm-6 col-lg-3">
-            <q-skeleton type="rect" height="82px" />
-          </div>
+        <div class="informes-kpi-grid">
+          <q-skeleton v-for="n in 4" :key="n" type="rect" height="118px" />
         </div>
       </q-card>
       <div class="row q-col-gutter-md">
         <div class="col-12 col-lg-5">
-          <q-skeleton type="rect" height="260px" />
+          <q-skeleton type="rect" height="270px" />
         </div>
         <div class="col-12 col-lg-7">
-          <q-skeleton type="rect" height="260px" />
+          <q-skeleton type="rect" height="270px" />
         </div>
       </div>
     </div>
 
-    <!-- CONTENIDO PRINCIPAL ADAPTADO AL ROL EN SESIÓN -->
+    <!-- CONTENIDO PRINCIPAL ADAPTADO AL ROL EN SESIÓN (MODELO 3) -->
     <div v-else-if="informe" class="q-gutter-y-lg no-print">
       <!-- =================================================================== -->
-      <!-- 1. HOJA DE NARRATIVA EJECUTIVA AUTOMÁTICA + 4 KPIs TABULARES        -->
+      <!-- 1. HOJA DE NARRATIVA EJECUTIVA + COMPARATIVA WORD + 4 KpiSlaCard    -->
       <!-- =================================================================== -->
       <q-card flat bordered class="modern-card narrative-sheet q-pa-md q-pa-sm-lg">
         <div class="row items-start justify-between q-col-gutter-sm q-mb-md">
@@ -222,83 +213,179 @@
               <h2 class="narrative-headline">{{ narrativaActual.titulo }}</h2>
             </div>
           </div>
-          <div class="col-12 col-sm-auto">
-            <span class="soft-badge soft-badge--slate tabular-nums">
-              Corte {{ etiquetaMesLargo }}
-            </span>
+          <div class="col-12 col-sm-auto row items-center q-gutter-xs">
+            <q-btn
+              outline
+              dense
+              no-caps
+              size="sm"
+              color="primary"
+              :icon="comparativaWordAbierta ? 'expand_less' : 'compare_arrows'"
+              label="Comparar vs. Antiguo Word (.docx)"
+              class="docx-compare-btn"
+              @click="comparativaWordAbierta = !comparativaWordAbierta"
+            />
           </div>
         </div>
 
+        <!-- Texto Narrativo Auto-Generado con Pills Resaltados -->
         <div class="narrative-body q-pa-md q-mb-md">
-          <p class="q-ma-none text-body2">{{ narrativaActual.parrafos[0] }}</p>
-          <p v-if="narrativaActual.parrafos[1]" class="q-mt-xs q-mb-none text-caption muted">
-            {{ narrativaActual.parrafos[1] }}
+          <p
+            v-for="(parrafo, pIdx) in narrativaActual.segmentos"
+            :key="`nar-p-${pIdx}`"
+            :class="pIdx === 0 ? 'q-ma-none text-body2' : 'q-mt-xs q-mb-none text-caption muted'"
+          >
+            <template v-for="(seg, sIdx) in parrafo" :key="`nar-s-${pIdx}-${sIdx}`">
+              <span
+                v-if="seg.tono"
+                class="narrative-pill tabular-nums"
+                :class="`narrative-pill--${seg.tono}`"
+              >
+                {{ seg.texto }}
+              </span>
+              <template v-else>{{ seg.texto }}</template>
+            </template>
           </p>
         </div>
 
-        <div class="row q-col-gutter-sm tabular-nums">
-          <div
-            v-for="kpi in tarjetasKpiPrincipales"
-            :key="kpi.etiqueta"
-            class="col-12 col-sm-6 col-lg-3"
-          >
-            <div class="kpi-pill-card" :class="`kpi-pill-card--${kpi.tono}`">
-              <span class="kpi-pill-card__label">{{ kpi.etiqueta }}</span>
-              <div class="kpi-pill-card__value">{{ kpi.valor }}</div>
-              <span class="kpi-pill-card__sub">{{ kpi.detalle }}</span>
+        <!-- Drawer Comparativo Antes (.docx) vs Ahora (PostgreSQL) -->
+        <div v-if="comparativaWordAbierta" class="row q-col-gutter-sm q-mb-md">
+          <div class="col-12 col-md-6">
+            <div class="docx-diff-box docx-diff-box--before q-pa-md">
+              <div class="docx-diff-box__title docx-diff-box__title--before">
+                Antes · Informes Word Manuales (.docx)
+              </div>
+              <ul class="docx-diff-list q-my-xs q-pl-md">
+                <li>
+                  Textos genéricos sin editar:
+                  <code>"se completaron con un xx% de Efectividad"</code> y
+                  <code>"XX estaciones"</code>.
+                </li>
+                <li>
+                  Errores de copia y pega: informes de noviembre citando
+                  <code>"mes de agosto"</code> o <code>"mes de julio"</code> con fechas desfasadas.
+                </li>
+                <li>
+                  Cuadros de repuestos y logros vacíos sin vínculo con el reloj real de atención.
+                </li>
+              </ul>
             </div>
           </div>
+          <div class="col-12 col-md-6">
+            <div class="docx-diff-box docx-diff-box--after q-pa-md">
+              <div class="docx-diff-box__title docx-diff-box__title--after">
+                Ahora · Auditoría Automática db_helpdesk_ti
+              </div>
+              <ul class="docx-diff-list q-my-xs q-pl-md">
+                <li>
+                  Indicadores exactos desde PostgreSQL sin edición humana y con
+                  <code>0 duraciones negativas</code>.
+                </li>
+                <li>
+                  Cadena estricta
+                  <code>creación ≤ asignación ≤ inicio ≤ resolución ≤ cierre</code> verificada.
+                </li>
+                <li>
+                  Rescate automático de sedes reales, servicios e inventario de repuestos desde
+                  tickets pausados.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 tarjetas KPI con borde semáforo y sparklines (KpiSlaCard) -->
+        <div class="informes-kpi-grid">
+          <KpiSlaCard
+            v-for="kpi in tarjetasKpiSla"
+            :key="kpi.titulo"
+            :titulo="kpi.titulo"
+            :valor="kpi.valor"
+            :valor-sufijo="kpi.valorSufijo"
+            :valor-compacto="kpi.valorCompacto"
+            :subtitulo="kpi.subtitulo"
+            :estado="kpi.estado"
+            :estado-valor="kpi.estadoValor"
+            :pildora="kpi.pildora"
+            :pildora-destacada="kpi.pildoraDestacada"
+            :serie="kpi.serie"
+            :sparkline-tipo="kpi.sparklineTipo"
+            :sparkline-ancho-completo="kpi.sparklineAnchoCompleto"
+          />
         </div>
       </q-card>
 
       <!-- =================================================================== -->
-      <!-- 2. BLOQUE DIDÁCTICO SLA / PULSO OPERATIVO SEGÚN ROL                 -->
+      <!-- 2. AUDITORÍA DIDÁCTICA DE FÓRMULA SLA / PULSO OPERATIVO POR ROL     -->
       <!-- =================================================================== -->
 
-      <!-- 2.A TECNICO: Barra interactiva de desglose SLA + motivos de pausa descontados -->
-      <q-card
-        v-if="payloadTecnico"
-        flat
-        bordered
-        class="modern-card q-pa-md q-pa-sm-lg"
-      >
-        <div class="row items-center justify-between q-col-gutter-xs q-mb-sm">
-          <div class="col-12 col-sm">
-            <div class="section-kicker">Desglose Auditado del Reloj SLA</div>
-            <h3 class="section-title">
-              Comportamiento de Meta de Resolución ({{ payloadTecnico.kpis.total_asignados }}
-              tickets evaluables)
-            </h3>
+      <!-- 2.A TECNICO: Auditoría Didáctica de tu Fórmula SLA (exacta a Modelo 3, sin cards extra) -->
+      <q-card v-if="payloadTecnico" flat bordered class="modern-card q-pa-md q-pa-sm-lg">
+        <div class="row items-start justify-between q-col-gutter-sm q-mb-md">
+          <div class="col-12 col-lg">
+            <div class="row items-center q-gutter-xs">
+              <h3 class="sla-audit-title">Auditoría Didáctica de tu Fórmula SLA:</h3>
+              <code class="sla-formula-pill">
+                Tiempo Neto = Tiempo Total − Pausas Justificadas
+              </code>
+            </div>
+            <p class="text-caption muted q-mt-xs q-mb-none">
+              Selecciona cada tramo para auditar cómo se evaluaron tus
+              {{ payloadTecnico.kpis.total_asignados }} tickets asignados
+            </p>
           </div>
-          <div class="col-12 col-sm-auto">
-            <span class="text-caption muted">
-              Haz clic en cada segmento para inspeccionar el criterio aplicado
-            </span>
+
+          <div class="col-12 col-lg-auto">
+            <div class="row items-center q-gutter-xs tabular-nums" role="tablist">
+              <button
+                type="button"
+                class="sla-tab-pill sla-tab-pill--ok"
+                :class="{ 'sla-tab-pill--active': segmentoSlaActivo === 'en_meta' }"
+                @click="segmentoSlaActivo = 'en_meta'"
+              >
+                En Meta ({{ payloadTecnico.desglose_sla.en_meta }})
+              </button>
+              <button
+                type="button"
+                class="sla-tab-pill sla-tab-pill--warn"
+                :class="{ 'sla-tab-pill--active': segmentoSlaActivo === 'pausados' }"
+                @click="segmentoSlaActivo = 'pausados'"
+              >
+                Pausados ({{ payloadTecnico.desglose_sla.pausados_descontados.tickets_con_pausa }})
+              </button>
+              <button
+                type="button"
+                class="sla-tab-pill sla-tab-pill--bad"
+                :class="{ 'sla-tab-pill--active': segmentoSlaActivo === 'fuera_meta' }"
+                @click="segmentoSlaActivo = 'fuera_meta'"
+              >
+                Fuera ({{ payloadTecnico.desglose_sla.fuera_de_meta }})
+              </button>
+            </div>
           </div>
         </div>
 
         <div
           v-if="segmentosSlaTecnico.total > 0"
-          class="sla-segmented-bar q-mb-md tabular-nums"
+          class="sla-bar-track q-mb-md tabular-nums"
           role="group"
           aria-label="Segmentos de cumplimiento SLA"
         >
           <button
-            v-if="segmentosSlaTecnico.enMetaSinPausa > 0"
+            v-if="payloadTecnico.desglose_sla.en_meta > 0"
             type="button"
-            class="sla-seg sla-seg--ok"
-            :class="{ 'sla-seg--active': segmentoSlaActivo === 'en_meta' }"
-            :style="{ flexGrow: Math.max(1, segmentosSlaTecnico.enMetaSinPausa) }"
+            class="sla-bar-seg sla-bar-seg--ok"
+            :class="{ 'sla-bar-seg--dim': segmentoSlaActivo !== 'en_meta' }"
+            :style="{ flexGrow: Math.max(1, segmentosSlaTecnico.pesoEnMeta) }"
             @click="segmentoSlaActivo = 'en_meta'"
           >
-            En meta: {{ payloadTecnico.desglose_sla.en_meta }}
-            ({{ segmentosSlaTecnico.pctMeta }}%)
+            {{ payloadTecnico.desglose_sla.en_meta }} ({{ segmentosSlaTecnico.pctMeta }}%)
           </button>
           <button
             v-if="payloadTecnico.desglose_sla.pausados_descontados.tickets_con_pausa > 0"
             type="button"
-            class="sla-seg sla-seg--warn"
-            :class="{ 'sla-seg--active': segmentoSlaActivo === 'pausados' }"
+            class="sla-bar-seg sla-bar-seg--warn"
+            :class="{ 'sla-bar-seg--dim': segmentoSlaActivo !== 'pausados' }"
             :style="{
               flexGrow: Math.max(
                 1,
@@ -307,48 +394,34 @@
             }"
             @click="segmentoSlaActivo = 'pausados'"
           >
-            Con pausa: {{ payloadTecnico.desglose_sla.pausados_descontados.tickets_con_pausa }}
+            {{ payloadTecnico.desglose_sla.pausados_descontados.tickets_con_pausa }}
           </button>
           <button
             v-if="payloadTecnico.desglose_sla.fuera_de_meta > 0"
             type="button"
-            class="sla-seg sla-seg--bad"
-            :class="{ 'sla-seg--active': segmentoSlaActivo === 'fuera_meta' }"
+            class="sla-bar-seg sla-bar-seg--bad"
+            :class="{ 'sla-bar-seg--dim': segmentoSlaActivo !== 'fuera_meta' }"
             :style="{ flexGrow: Math.max(1, payloadTecnico.desglose_sla.fuera_de_meta) }"
             @click="segmentoSlaActivo = 'fuera_meta'"
           >
-            Fuera de meta: {{ payloadTecnico.desglose_sla.fuera_de_meta }}
+            {{ payloadTecnico.desglose_sla.fuera_de_meta }}
           </button>
         </div>
 
-        <div class="pulse-detail-box q-pa-sm q-mb-md text-body2">
-          {{ detalleSegmentoSlaTecnico }}
-        </div>
-
-        <div class="row q-col-gutter-sm tabular-nums">
-          <div
-            v-for="m in payloadTecnico.desglose_sla.pausados_descontados.por_motivo"
-            :key="m.motivo"
-            class="col-12 col-sm-6 col-md-3"
-          >
-            <div class="mini-stat-box">
-              <span class="mini-stat-box__title">{{ m.motivo }}</span>
-              <div class="row items-baseline justify-between q-mt-xs">
-                <strong class="text-ink">{{ formatearMinutos(m.minutos) }}</strong>
-                <span class="text-caption muted">{{ m.tickets }} tickets</span>
-              </div>
-            </div>
-          </div>
+        <div
+          class="pulse-detail-box q-pa-sm text-body2 row items-center no-wrap q-gutter-x-sm"
+          :class="`pulse-detail-box--${segmentoSlaActivo}`"
+        >
+          <q-icon :name="iconoSegmentoSlaTecnico" size="18px" class="shrink-0" />
+          <span>
+            <strong>{{ detalleSegmentoSlaTecnico.encabezado }}</strong>
+            {{ detalleSegmentoSlaTecnico.cuerpo }}
+          </span>
         </div>
       </q-card>
 
       <!-- 2.B MESA_TECNICA: Embudo de Derivación Nivel 1 -> Sub-Gerencias N2 -->
-      <q-card
-        v-else-if="payloadMesa"
-        flat
-        bordered
-        class="modern-card q-pa-md q-pa-sm-lg"
-      >
+      <q-card v-else-if="payloadMesa" flat bordered class="modern-card q-pa-md q-pa-sm-lg">
         <div class="row items-center justify-between q-col-gutter-xs q-mb-md">
           <div class="col-12 col-sm">
             <div class="section-kicker">Embudo de Recepción y Derivación N1</div>
@@ -385,9 +458,7 @@
           >
             <div class="mini-stat-box">
               <span class="mini-stat-box__title">{{ sg.codigo }} · {{ sg.sub_gerencia }}</span>
-              <div class="text-h6 text-weight-bold text-ink q-mt-xs">
-                {{ sg.total }} derivados
-              </div>
+              <div class="text-h6 text-weight-bold text-ink q-mt-xs">{{ sg.total }} derivados</div>
               <span class="text-caption muted">
                 {{ sg.directos_catalogo }} catálogo · {{ sg.transferidos_desde_n1 }} transf. N1
               </span>
@@ -396,62 +467,37 @@
         </div>
       </q-card>
 
-      <!-- 2.C GERENTE_AREA: Motivos de pausa y cuellos de botella de la sub-gerencia -->
-      <q-card
-        v-else-if="payloadGerente"
-        flat
-        bordered
-        class="modern-card q-pa-md q-pa-sm-lg"
-      >
-        <div class="row items-center justify-between q-col-gutter-xs q-mb-md">
-          <div class="col-12 col-sm">
-            <div class="section-kicker">
-              Control de Jurisdicción · {{ payloadGerente.kpis.codigo_sub_gerencia }}
-            </div>
+      <!-- 2.C GERENTE_AREA: Control de Jurisdicción y Paquete de Sub-Gerencia -->
+      <q-card v-else-if="payloadGerente" flat bordered class="modern-card q-pa-md q-pa-sm-lg">
+        <div class="row items-center justify-between q-col-gutter-sm">
+          <div class="col-12 col-md">
             <h3 class="section-title">
-              Tiempo Detenido por Motivo Tipificado ({{
-                formatearMinutos(payloadGerente.kpis.total_pausa_minutos)
-              }}
-              acumulados)
+              Control de Jurisdicción y Paquete Oficial de Sub-Gerencia ({{
+                payloadGerente.kpis.codigo_sub_gerencia
+              }})
             </h3>
+            <p class="text-caption muted q-mt-xs q-mb-none">
+              Todos los tickets de {{ payloadGerente.kpis.codigo_sub_gerencia }} fueron atendidos
+              por especialistas adscritos · Tiempo detenido acumulado:
+              {{ formatearMinutos(payloadGerente.kpis.total_pausa_minutos) }} · Suplencias N1:
+              {{ payloadGerente.kpis.suplencias_recibidas }}
+            </p>
           </div>
-          <div class="col-12 col-sm-auto">
-            <span class="soft-badge soft-badge--amber tabular-nums">
-              Suplencias N1: {{ payloadGerente.kpis.suplencias_recibidas }} · Reaperturas:
-              {{ payloadGerente.kpis.reaperturas }}
-            </span>
-          </div>
-        </div>
-
-        <div class="row q-col-gutter-sm tabular-nums">
-          <div
-            v-for="mp in payloadGerente.motivos_pausa"
-            :key="mp.motivo"
-            class="col-12 col-sm-6 col-md-3"
-          >
-            <div class="mini-stat-box">
-              <div class="row items-center justify-between q-mb-xs">
-                <span class="mini-stat-box__title">{{ mp.motivo }}</span>
-                <span class="soft-badge soft-badge--neutral">{{ mp.pct_minutos }}%</span>
-              </div>
-              <div class="text-subtitle1 text-weight-bold text-ink">
-                {{ formatearMinutos(mp.minutos_totales) }}
-              </div>
-              <span class="text-caption muted">
-                {{ mp.tickets_afectados }} tickets afectados
-              </span>
-            </div>
+          <div class="col-12 col-md-auto">
+            <q-btn
+              unelevated
+              no-caps
+              color="primary"
+              icon-right="arrow_forward"
+              label="Exportar Paquete de Sub-Gerencia"
+              @click="abrirVistaPreviaPdf"
+            />
           </div>
         </div>
       </q-card>
 
-      <!-- 2.D GLOBAL (DIRECTOR / ADMINISTRADOR): Hitos de Evolución Mensual (6 meses) -->
-      <q-card
-        v-else-if="payloadGlobal"
-        flat
-        bordered
-        class="modern-card q-pa-md q-pa-sm-lg"
-      >
+      <!-- 2.D GLOBAL (DIRECTOR / ADMINISTRADOR): Hitos de Evolución Mensual -->
+      <q-card v-else-if="payloadGlobal" flat bordered class="modern-card q-pa-md q-pa-sm-lg">
         <div class="row items-center justify-between q-col-gutter-xs q-mb-md">
           <div class="col-12 col-sm">
             <div class="section-kicker">Pulso Histórico Institucional</div>
@@ -494,10 +540,10 @@
       </q-card>
 
       <!-- =================================================================== -->
-      <!-- 3. MEDIDORES HORIZONTALES CON META + GRÁFICOS VECTORIALES SVG       -->
+      <!-- 3. MEDIDORES HORIZONTALES (5 COLS) + 2 GRÁFICOS CHART.JS (7 COLS)   -->
       <!-- =================================================================== -->
       <div class="row q-col-gutter-md">
-        <!-- Medidores Horizontales (Bullet Meters) -->
+        <!-- Medidores Horizontales con Línea de Meta Institucional -->
         <div class="col-12 col-lg-5">
           <q-card flat bordered class="modern-card q-pa-md full-height column justify-between">
             <div class="q-mb-md">
@@ -516,21 +562,17 @@
             </div>
 
             <div v-else class="q-gutter-y-md q-my-auto tabular-nums">
-              <div
-                v-for="med in bloqueMedidores.items"
-                :key="med.id"
-                class="bullet-meter"
-              >
+              <div v-for="med in bloqueMedidores.items" :key="med.id" class="bullet-meter">
                 <div class="row items-baseline justify-between q-gutter-xs q-mb-xs">
-                  <div class="min-w-0 col">
-                    <span class="text-body2 text-weight-medium text-ink ellipsis block">
+                  <div class="min-w-0 col row items-baseline no-wrap q-gutter-x-xs">
+                    <span class="text-body2 text-weight-bold text-ink ellipsis">
                       {{ med.etiqueta }}
                     </span>
-                    <span class="text-caption muted">{{ med.auxiliar }}</span>
+                    <span class="text-caption muted shrink-0">({{ med.auxiliar }})</span>
                   </div>
                   <span
-                    class="chip"
-                    :class="med.tonoChip"
+                    class="bullet-meter__val text-weight-bold shrink-0"
+                    :class="`bullet-meter__val--${med.tonoChip}`"
                   >
                     {{ med.valorTexto }}
                   </span>
@@ -546,7 +588,7 @@
                     v-if="med.metaPct !== null"
                     class="bullet-meter__target"
                     :style="{ left: `${med.metaPct}%` }"
-                    :title="`Meta: ${med.metaPct}%`"
+                    :title="`Meta SLA: ${med.metaPct}%`"
                   />
                 </div>
               </div>
@@ -554,7 +596,7 @@
           </q-card>
         </div>
 
-        <!-- Gráficos Estadísticos Auditados (SVG Nativos Responsivos) -->
+        <!-- Panel de Gráficos Auditados (Chart.js PNG 2x) -->
         <div class="col-12 col-lg-7">
           <div class="row q-col-gutter-md full-height">
             <!-- Gráfico 1 -->
@@ -565,206 +607,18 @@
                   <p class="text-caption muted q-ma-none">{{ titulosGraficos.g1Sub }}</p>
                 </div>
 
-                <!-- TECNICO G1: Donut por Estado -->
-                <div
-                  v-if="payloadTecnico"
-                  class="col column items-center justify-center q-py-xs"
-                >
-                  <template v-if="donutTecnicoEstados.segmentos.length > 0">
-                    <svg viewBox="0 0 180 180" class="chart-donut-svg" aria-hidden="true">
-                      <circle
-                        cx="90"
-                        cy="90"
-                        r="60"
-                        fill="none"
-                        stroke="var(--surface-subtle)"
-                        stroke-width="22"
-                      />
-                      <circle
-                        v-for="seg in donutTecnicoEstados.segmentos"
-                        :key="seg.etiqueta"
-                        cx="90"
-                        cy="90"
-                        r="60"
-                        fill="none"
-                        :stroke="seg.color"
-                        stroke-width="22"
-                        :stroke-dasharray="`${seg.longitud} ${donutTecnicoEstados.circunferencia}`"
-                        :stroke-dashoffset="-seg.offset"
-                        transform="rotate(-90 90 90)"
-                      />
-                      <text x="90" y="86" text-anchor="middle" class="donut-center-total">
-                        {{ donutTecnicoEstados.total }}
-                      </text>
-                      <text x="90" y="104" text-anchor="middle" class="donut-center-caption">
-                        tickets
-                      </text>
-                    </svg>
-                    <div class="row justify-center q-gutter-xs q-mt-sm">
-                      <span
-                        v-for="seg in donutTecnicoEstados.segmentos"
-                        :key="seg.etiqueta"
-                        class="chart-legend-item tabular-nums"
-                      >
-                        <span class="chart-legend-dot" :style="{ background: seg.color }" />
-                        {{ seg.etiqueta }} ({{ seg.valor }})
-                      </span>
-                    </div>
-                  </template>
-                  <div v-else class="text-caption muted">Sin tickets en el período</div>
-                </div>
-
-                <!-- MESA_TECNICA G1: Barras verticales de Embudo por Área TI -->
-                <div
-                  v-else-if="payloadMesa"
-                  class="col column justify-end q-pt-sm"
-                >
-                  <svg viewBox="0 0 320 185" class="chart-svg-wide" aria-hidden="true">
-                    <line x1="28" y1="150" x2="308" y2="150" class="chart-axis-line" />
-                    <g v-for="(b, idx) in barrasEmbudoMesa" :key="b.codigo">
-                      <rect
-                        :x="b.x"
-                        :y="150 - b.h"
-                        :width="b.w"
-                        :height="Math.max(2, b.h)"
-                        rx="5"
-                        :fill="idx === 0 ? 'var(--success)' : 'var(--brand-primary)'"
-                      />
-                      <text
-                        :x="b.x + b.w / 2"
-                        :y="Math.max(14, 145 - b.h)"
-                        text-anchor="middle"
-                        class="chart-value-label"
-                      >
-                        {{ b.valor }}
-                      </text>
-                      <text
-                        :x="b.x + b.w / 2"
-                        y="168"
-                        text-anchor="middle"
-                        class="chart-tick-label"
-                      >
-                        {{ b.codigo }}
-                      </text>
-                    </g>
-                  </svg>
-                </div>
-
-                <!-- GERENTE_AREA G1: Barras agrupadas Resueltos vs Activos por Especialista -->
-                <div
-                  v-else-if="payloadGerente"
-                  class="col column justify-between q-pt-xs"
-                >
-                  <template v-if="barrasEquipoGerente.length > 0">
-                    <svg viewBox="0 0 320 175" class="chart-svg-wide" aria-hidden="true">
-                      <line x1="20" y1="142" x2="308" y2="142" class="chart-axis-line" />
-                      <g v-for="item in barrasEquipoGerente" :key="item.id">
-                        <rect
-                          :x="item.x"
-                          :y="142 - item.hResueltos"
-                          :width="item.barW"
-                          :height="Math.max(2, item.hResueltos)"
-                          rx="4"
-                          fill="var(--brand-primary)"
-                        />
-                        <rect
-                          :x="item.x + item.barW + 3"
-                          :y="142 - item.hActivos"
-                          :width="item.barW"
-                          :height="Math.max(2, item.hActivos)"
-                          rx="4"
-                          fill="var(--warning)"
-                        />
-                        <text
-                          :x="item.x + item.barW + 1.5"
-                          y="160"
-                          text-anchor="middle"
-                          class="chart-tick-label"
-                        >
-                          {{ item.nombreCorto }}
-                        </text>
-                      </g>
-                    </svg>
-                    <div class="row justify-center q-gutter-md q-mt-xs">
-                      <span class="chart-legend-item">
-                        <span class="chart-legend-dot" style="background: var(--brand-primary)" />
-                        Resueltos/Cerrados
-                      </span>
-                      <span class="chart-legend-item">
-                        <span class="chart-legend-dot" style="background: var(--warning)" />
-                        Activos/Pausa
-                      </span>
-                    </div>
-                  </template>
-                  <div v-else class="col row items-center justify-center text-caption muted">
-                    Sin actividad registrada
-                  </div>
-                </div>
-
-                <!-- GLOBAL G1: Evolución Mensual (Barras Volumen + Línea % SLA) -->
-                <div
-                  v-else-if="payloadGlobal"
-                  class="col column justify-between q-pt-xs"
-                >
-                  <svg viewBox="0 0 320 175" class="chart-svg-wide" aria-hidden="true">
-                    <line x1="20" y1="142" x2="306" y2="142" class="chart-axis-line" />
-                    <g v-for="pt in graficoEvolucionGlobal.puntos" :key="pt.periodo">
-                      <rect
-                        :x="pt.x - 14"
-                        :y="142 - pt.hVolumen"
-                        width="28"
-                        :height="Math.max(2, pt.hVolumen)"
-                        rx="4"
-                        fill="var(--brand-primary-soft)"
-                        stroke="var(--brand-primary)"
-                        stroke-width="1"
-                      />
-                      <text
-                        :x="pt.x"
-                        y="160"
-                        text-anchor="middle"
-                        class="chart-tick-label"
-                      >
-                        {{ pt.etiqueta }}
-                      </text>
-                    </g>
-                    <polyline
-                      v-if="graficoEvolucionGlobal.polyline"
-                      :points="graficoEvolucionGlobal.polyline"
-                      fill="none"
-                      stroke="var(--brand-ink)"
-                      stroke-width="2.4"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                    <g v-for="pt in graficoEvolucionGlobal.puntos" :key="`dot-${pt.periodo}`">
-                      <circle
-                        :cx="pt.x"
-                        :cy="pt.ySla"
-                        r="3.6"
-                        fill="var(--surface-card)"
-                        stroke="var(--brand-ink)"
-                        stroke-width="2.2"
-                      />
-                      <text
-                        :x="pt.x"
-                        :y="Math.max(12, pt.ySla - 7)"
-                        text-anchor="middle"
-                        class="chart-value-label"
-                      >
-                        {{ pt.pctSla }}%
-                      </text>
-                    </g>
-                  </svg>
-                  <div class="row justify-center q-gutter-md q-mt-xs">
-                    <span class="chart-legend-item">
-                      <span class="chart-legend-dot" style="background: var(--brand-primary)" />
-                      Volumen mensual
-                    </span>
-                    <span class="chart-legend-item">
-                      <span class="chart-legend-dot" style="background: var(--brand-ink)" />
-                      % SLA Resolución
-                    </span>
+                <div class="col column justify-center">
+                  <InformesChartCanvas
+                    v-if="chart1Config"
+                    ref="chart1Ref"
+                    :config="chart1Config"
+                    :height="230"
+                    :center-total="centroGrafico1.total"
+                    :center-caption="centroGrafico1.caption"
+                    :aria-label="titulosGraficos.g1Titulo"
+                  />
+                  <div v-else class="empty-box q-pa-lg text-center">
+                    <span class="text-caption muted">Sin datos suficientes en el período</span>
                   </div>
                 </div>
               </q-card>
@@ -778,236 +632,40 @@
                   <p class="text-caption muted q-ma-none">{{ titulosGraficos.g2Sub }}</p>
                 </div>
 
-                <!-- TECNICO G2: Barras horizontales Top Departamentos -->
-                <div
-                  v-if="payloadTecnico"
-                  class="col column justify-center q-gutter-y-sm tabular-nums"
-                >
-                  <template v-if="payloadTecnico.graficos.top_departamentos.length > 0">
-                    <div
-                      v-for="dep in topDepartamentosTecnicoChart"
-                      :key="dep.id_departamento"
-                      class="hbar-row"
-                    >
-                      <div class="row items-center justify-between text-caption q-mb-xs">
-                        <span class="text-ink text-weight-medium ellipsis col">
-                          {{ dep.departamento }}
-                        </span>
-                        <strong class="text-ink q-ml-sm">{{ dep.cantidad }}</strong>
-                      </div>
-                      <div class="hbar-track">
-                        <div class="hbar-fill" :style="{ width: `${dep.pct}%` }" />
-                      </div>
-                    </div>
-                  </template>
-                  <div v-else class="text-center text-caption muted">
-                    Sin departamentos atendidos en el corte
-                  </div>
-                </div>
-
-                <!-- MESA_TECNICA G2: Curva Diaria Apilada (FCR N1 + Derivados) -->
-                <div
-                  v-else-if="payloadMesa"
-                  class="col column justify-between q-pt-xs"
-                >
-                  <template v-if="barrasCurvaDiariaMesa.length > 0">
-                    <svg viewBox="0 0 320 175" class="chart-svg-wide" aria-hidden="true">
-                      <line x1="16" y1="142" x2="308" y2="142" class="chart-axis-line" />
-                      <g v-for="d in barrasCurvaDiariaMesa" :key="d.fecha">
-                        <rect
-                          :x="d.x"
-                          :y="142 - d.hDerivados"
-                          :width="d.w"
-                          :height="Math.max(0, d.hDerivados)"
-                          rx="2"
-                          fill="var(--brand-primary)"
-                        />
-                        <rect
-                          :x="d.x"
-                          :y="142 - d.hDerivados - d.hFcr"
-                          :width="d.w"
-                          :height="Math.max(0, d.hFcr)"
-                          rx="2"
-                          fill="var(--success)"
-                        />
-                        <text
-                          v-if="d.mostrarEtiqueta"
-                          :x="d.x + d.w / 2"
-                          y="160"
-                          text-anchor="middle"
-                          class="chart-tick-label"
-                        >
-                          {{ d.diaCorto }}
-                        </text>
-                      </g>
-                    </svg>
-                    <div class="row justify-center q-gutter-md q-mt-xs">
-                      <span class="chart-legend-item">
-                        <span class="chart-legend-dot" style="background: var(--success)" />
-                        FCR Nivel 1
-                      </span>
-                      <span class="chart-legend-item">
-                        <span class="chart-legend-dot" style="background: var(--brand-primary)" />
-                        Derivados N2
-                      </span>
-                    </div>
-                  </template>
-                  <div v-else class="col row items-center justify-center text-caption muted">
-                    Sin curva diaria en el período
-                  </div>
-                </div>
-
-                <!-- GERENTE_AREA G2: Donut Motivos de Pausa SLA -->
-                <div
-                  v-else-if="payloadGerente"
-                  class="col column items-center justify-center q-py-xs"
-                >
-                  <template v-if="donutGerentePausas.total > 0">
-                    <svg viewBox="0 0 180 180" class="chart-donut-svg" aria-hidden="true">
-                      <circle
-                        cx="90"
-                        cy="90"
-                        r="60"
-                        fill="none"
-                        stroke="var(--surface-subtle)"
-                        stroke-width="22"
-                      />
-                      <circle
-                        v-for="seg in donutGerentePausas.segmentos"
-                        :key="seg.etiqueta"
-                        cx="90"
-                        cy="90"
-                        r="60"
-                        fill="none"
-                        :stroke="seg.color"
-                        stroke-width="22"
-                        :stroke-dasharray="`${seg.longitud} ${donutGerentePausas.circunferencia}`"
-                        :stroke-dashoffset="-seg.offset"
-                        transform="rotate(-90 90 90)"
-                      />
-                      <text x="90" y="86" text-anchor="middle" class="donut-center-total">
-                        {{ formatearMinutos(donutGerentePausas.total) }}
-                      </text>
-                      <text x="90" y="104" text-anchor="middle" class="donut-center-caption">
-                        en pausa
-                      </text>
-                    </svg>
-                    <div class="row justify-center q-gutter-xs q-mt-sm">
-                      <span
-                        v-for="seg in donutGerentePausas.segmentos"
-                        :key="seg.etiqueta"
-                        class="chart-legend-item tabular-nums"
-                      >
-                        <span class="chart-legend-dot" :style="{ background: seg.color }" />
-                        {{ seg.etiqueta }} ({{ seg.pct }}%)
-                      </span>
-                    </div>
-                  </template>
-                  <div v-else class="text-caption muted">0 minutos en pausa en el período</div>
-                </div>
-
-                <!-- GLOBAL G2: Benchmarking TI-MT vs TI-SOP vs TI-RED -->
-                <div
-                  v-else-if="payloadGlobal"
-                  class="col column justify-between q-pt-xs"
-                >
-                  <svg viewBox="0 0 320 175" class="chart-svg-wide" aria-hidden="true">
-                    <line x1="20" y1="142" x2="306" y2="142" class="chart-axis-line" />
-                    <g v-for="b in barrasBenchmarkingGlobal" :key="b.codigo">
-                      <rect
-                        :x="b.x"
-                        :y="142 - b.hAsig"
-                        width="24"
-                        :height="Math.max(2, b.hAsig)"
-                        rx="4"
-                        fill="var(--info)"
-                      />
-                      <rect
-                        :x="b.x + 28"
-                        :y="142 - b.hResol"
-                        width="24"
-                        :height="Math.max(2, b.hResol)"
-                        rx="4"
-                        fill="var(--brand-primary)"
-                      />
-                      <text
-                        :x="b.x + 12"
-                        :y="Math.max(13, 137 - b.hAsig)"
-                        text-anchor="middle"
-                        class="chart-value-label"
-                      >
-                        {{ Math.round(b.pctAsig) }}%
-                      </text>
-                      <text
-                        :x="b.x + 40"
-                        :y="Math.max(13, 137 - b.hResol)"
-                        text-anchor="middle"
-                        class="chart-value-label"
-                      >
-                        {{ Math.round(b.pctResol) }}%
-                      </text>
-                      <text
-                        :x="b.x + 26"
-                        y="160"
-                        text-anchor="middle"
-                        class="chart-tick-label"
-                      >
-                        {{ b.codigo }} ({{ b.total }})
-                      </text>
-                    </g>
-                  </svg>
-                  <div class="row justify-center q-gutter-md q-mt-xs">
-                    <span class="chart-legend-item">
-                      <span class="chart-legend-dot" style="background: var(--info)" />
-                      % SLA Asignación
-                    </span>
-                    <span class="chart-legend-item">
-                      <span class="chart-legend-dot" style="background: var(--brand-primary)" />
-                      % SLA Resolución
-                    </span>
+                <div class="col column justify-center">
+                  <InformesChartCanvas
+                    v-if="chart2Config"
+                    ref="chart2Ref"
+                    :config="chart2Config"
+                    :height="230"
+                    :center-total="centroGrafico2.total"
+                    :center-caption="centroGrafico2.caption"
+                    :aria-label="titulosGraficos.g2Titulo"
+                  />
+                  <div v-else class="empty-box q-pa-lg text-center">
+                    <span class="text-caption muted">Sin datos suficientes en el período</span>
                   </div>
                 </div>
               </q-card>
             </div>
 
-            <!-- Gráfico 3 (Ancho completo): exclusivo GLOBAL Top Departamentos Usuarias -->
-            <div
-              v-if="payloadGlobal && topDepartamentosGlobalChart.length > 0"
-              class="col-12"
-            >
+            <!-- Gráfico 3 (Ancho completo): exclusivo GLOBAL Top Departamentos Solicitantes -->
+            <div v-if="payloadGlobal && chart3Config" class="col-12">
               <q-card flat bordered class="modern-card q-pa-md">
-                <div class="row items-center justify-between q-mb-sm">
-                  <div>
-                    <h3 class="section-title">
-                      Top Unidades y Departamentos Solicitantes con Mayor Demanda
-                    </h3>
-                    <p class="text-caption muted q-ma-none">
-                      Focalización de soporte preventivo, renovación de equipos y capacitación
-                    </p>
-                  </div>
+                <div class="q-mb-sm">
+                  <h3 class="section-title">
+                    Top Unidades y Departamentos Solicitantes con Mayor Incidencia
+                  </h3>
+                  <p class="text-caption muted q-ma-none">
+                    Focalización de recursos para renovación de estaciones y respaldo eléctrico
+                  </p>
                 </div>
-                <div class="row q-col-gutter-sm tabular-nums">
-                  <div
-                    v-for="dep in topDepartamentosGlobalChart"
-                    :key="dep.departamento_id"
-                    class="col-12 col-sm-6"
-                  >
-                    <div class="hbar-row">
-                      <div class="row items-center justify-between text-caption q-mb-xs">
-                        <span class="text-ink text-weight-medium ellipsis col">
-                          {{ dep.departamento }} ·
-                          <span class="muted">{{ dep.oficina }}</span>
-                        </span>
-                        <strong class="text-ink q-ml-sm">
-                          {{ dep.total }} ({{ formatearMinutos(dep.promedio_efectivo_minutos) }})
-                        </strong>
-                      </div>
-                      <div class="hbar-track">
-                        <div class="hbar-fill" :style="{ width: `${dep.pct}%` }" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <InformesChartCanvas
+                  ref="chart3Ref"
+                  :config="chart3Config"
+                  :height="210"
+                  aria-label="Top Unidades y Departamentos Solicitantes con Mayor Incidencia"
+                />
               </q-card>
             </div>
           </div>
@@ -1034,7 +692,7 @@
                   dense
                   clearable
                   debounce="150"
-                  placeholder="Filtrar folio, área o incidencia..."
+                  placeholder="Buscar folio, sede o sistema..."
                   class="trazabilidad-search"
                 >
                   <template #prepend>
@@ -1074,15 +732,8 @@
           </div>
 
           <div v-else class="timeline-spine q-gutter-y-md tabular-nums">
-            <div
-              v-for="nodo in nodosTimelinePaginados"
-              :key="nodo.key"
-              class="timeline-node"
-            >
-              <span
-                class="timeline-node__dot"
-                :class="`timeline-node__dot--${nodo.semaforo}`"
-              />
+            <div v-for="nodo in nodosTimelinePaginados" :key="nodo.key" class="timeline-node">
+              <span class="timeline-node__dot" :class="`timeline-node__dot--${nodo.semaforo}`" />
               <div class="timeline-node__card q-pa-md">
                 <div class="row items-center justify-between q-col-gutter-xs q-mb-xs">
                   <div class="col-12 col-sm row items-center q-gutter-xs">
@@ -1090,16 +741,16 @@
                     <span class="text-body2 text-weight-bold text-ink">
                       {{ nodo.titulo }}
                     </span>
-                    <span v-if="nodo.subtitulo" class="text-caption muted">
-                      · {{ nodo.subtitulo }}
+                    <span v-if="nodo.servicio" class="text-caption muted">
+                      · {{ nodo.servicio }}
                     </span>
                   </div>
 
                   <div class="col-12 col-sm-auto row items-center q-gutter-xs">
-                    <PrioridadBadge v-if="nodo.prioridad" :prioridad="nodo.prioridad" compacto />
-                    <span v-if="nodo.estadoTicket" class="chip" :class="claseEstado(nodo.estadoTicket)">
-                      {{ nodo.estadoTicket }}
+                    <span v-if="nodo.fechaTexto" class="text-caption muted">
+                      {{ nodo.fechaTexto }}
                     </span>
+                    <PrioridadBadge v-if="nodo.prioridad" :prioridad="nodo.prioridad" compacto />
                     <span class="chip" :class="nodo.semaforo">
                       {{ nodo.etiquetaSemaforo }}
                     </span>
@@ -1108,16 +759,17 @@
 
                 <p class="text-body2 text-ink q-my-xs">{{ nodo.descripcion }}</p>
 
-                <div class="timeline-node__footer row items-center justify-between q-col-gutter-xs q-pt-xs q-mt-xs">
-                  <div class="col-12 col-sm-auto row items-center q-gutter-md text-caption muted">
+                <div
+                  class="timeline-node__footer row items-center justify-between q-col-gutter-xs q-pt-xs q-mt-xs"
+                >
+                  <div class="col-12 col-sm-auto row items-center q-gutter-sm text-caption muted">
                     <span>
                       {{ nodo.metricaPrimariaLabel }}:
                       <strong class="text-ink">{{ nodo.metricaPrimariaValor }}</strong>
                     </span>
-                    <span v-if="nodo.metricaSecundaria">
-                      {{ nodo.metricaSecundaria }}
+                    <span v-if="nodo.pausaDescontadaTexto" class="text-warning text-weight-bold">
+                      (Pausa descontada: −{{ nodo.pausaDescontadaTexto }})
                     </span>
-                    <span v-if="nodo.fechaTexto">{{ nodo.fechaTexto }}</span>
                   </div>
 
                   <div class="col-12 col-sm-4 col-md-3 row items-center no-wrap q-gutter-x-xs">
@@ -1130,7 +782,7 @@
                       />
                     </div>
                     <span class="text-caption text-weight-bold text-ink shrink-0">
-                      {{ Math.round(nodo.pctBarra) }}%
+                      {{ nodo.estadoCorto }}
                     </span>
                   </div>
                 </div>
@@ -1170,6 +822,13 @@
                 <span class="folio-pill tabular-nums">{{ props.row.codigo }}</span>
               </q-td>
             </template>
+            <template #body-cell-fechaTexto="props">
+              <q-td :props="props">
+                <span class="text-caption muted tabular-nums">{{
+                  props.row.fechaTexto || '—'
+                }}</span>
+              </q-td>
+            </template>
             <template #body-cell-titulo="props">
               <q-td :props="props" class="celda-wrap">
                 <div class="text-weight-bold text-ink">{{ props.row.titulo }}</div>
@@ -1178,33 +837,28 @@
                 </div>
               </q-td>
             </template>
+            <template #body-cell-servicio="props">
+              <q-td :props="props" class="celda-wrap">
+                <span class="text-caption text-ink">{{ props.row.servicio || '—' }}</span>
+              </q-td>
+            </template>
             <template #body-cell-descripcion="props">
               <q-td :props="props" class="celda-wrap">
                 <span class="text-body2 text-ink">{{ props.row.descripcion }}</span>
               </q-td>
             </template>
-            <template #body-cell-metrica="props">
+            <template #body-cell-metricaPrimariaValor="props">
               <q-td :props="props">
-                <div class="tabular-nums text-weight-medium text-ink">
+                <span class="tabular-nums text-weight-medium text-ink">
                   {{ props.row.metricaPrimariaValor }}
-                </div>
-                <div v-if="props.row.metricaSecundaria" class="text-caption muted tabular-nums">
-                  {{ props.row.metricaSecundaria }}
-                </div>
+                </span>
               </q-td>
             </template>
             <template #body-cell-semaforo="props">
               <q-td :props="props">
-                <div class="row items-center justify-end q-gutter-xs">
-                  <PrioridadBadge
-                    v-if="props.row.prioridad"
-                    :prioridad="props.row.prioridad"
-                    compacto
-                  />
-                  <span class="chip" :class="props.row.semaforo">
-                    {{ props.row.etiquetaSemaforo }}
-                  </span>
-                </div>
+                <span class="chip" :class="props.row.semaforo">
+                  {{ props.row.etiquetaSemaforo }}
+                </span>
               </q-td>
             </template>
           </q-table>
@@ -1212,20 +866,24 @@
       </q-card>
 
       <!-- =================================================================== -->
-      <!-- 5. ANEXO TÉCNICO / MATRIZ COMPLEMENTARIA SEGÚN ROL                  -->
+      <!-- 5. ANEXO TÉCNICO AUTOMATIZADO / MATRIZ COMPLEMENTARIA SEGÚN ROL     -->
       <!-- =================================================================== -->
 
-      <!-- 5.A TECNICO: Libro Automatizado de Hallazgos, Repuestos y No Resueltos -->
+      <!-- 5.A TECNICO: Libro de Hallazgos de Infraestructura, Seriales y Repuestos Requeridos -->
       <q-card v-if="payloadTecnico" flat bordered class="modern-card overflow-hidden">
         <div class="section-header q-pa-md row items-center justify-between q-gutter-xs">
           <div>
             <span class="section-kicker section-kicker--warn">Anexo Técnico Automatizado</span>
             <h3 class="section-title">
-              Libro de Hallazgos, Pausas por Repuesto/Proveedor y Casos No Resueltos
+              Libro de Hallazgos de Infraestructura, Seriales y Repuestos Requeridos
             </h3>
+            <p class="text-caption muted q-ma-none">
+              Generado sin llenado manual a partir de tickets <code>En Espera</code> y
+              <code>No Resuelto</code>
+            </p>
           </div>
           <span class="soft-badge soft-badge--amber tabular-nums">
-            {{ payloadTecnico.hallazgos_repuestos.length }} hallazgos en el período
+            Priorización de Compras TI ({{ payloadTecnico.hallazgos_repuestos.length }})
           </span>
         </div>
 
@@ -1250,7 +908,11 @@
                 {{ props.row.causa_raiz || props.row.observacion || props.row.catalogo_incidencia }}
               </div>
               <div class="text-caption muted">
-                {{ props.row.motivo_pausa ? `Motivo pausa: ${props.row.motivo_pausa}` : 'Dictamen técnico con causa raíz' }}
+                {{
+                  props.row.motivo_pausa
+                    ? `Motivo pausa: ${props.row.motivo_pausa}`
+                    : 'Dictamen técnico con causa raíz'
+                }}
               </div>
             </q-td>
           </template>
@@ -1295,7 +957,12 @@
         >
           <template #body-cell-pct_sla_resolucion="props">
             <q-td :props="props">
-              <span class="chip tabular-nums" :class="claseSemaforoPct(props.row.pct_sla_resolucion, props.row.asignados_principal)">
+              <span
+                class="chip tabular-nums"
+                :class="
+                  claseSemaforoPct(props.row.pct_sla_resolucion, props.row.asignados_principal)
+                "
+              >
                 {{ props.row.pct_sla_resolucion }}%
               </span>
             </q-td>
@@ -1308,9 +975,7 @@
         <div class="section-header q-pa-md row items-center justify-between q-gutter-xs">
           <div>
             <span class="section-kicker">Demanda Territorial</span>
-            <h3 class="section-title">
-              Top Oficinas Postales Solicitantes y Cumplimiento SLA
-            </h3>
+            <h3 class="section-title">Top Oficinas Postales Solicitantes y Cumplimiento SLA</h3>
           </div>
           <span class="soft-badge soft-badge--slate tabular-nums">
             {{ payloadGlobal.top_oficinas_departamentos.top_oficinas.length }} oficinas con demanda
@@ -1330,7 +995,10 @@
         >
           <template #body-cell-pct_sla_resolucion="props">
             <q-td :props="props">
-              <span class="chip tabular-nums" :class="claseSemaforoPct(props.row.pct_sla_resolucion, props.row.total)">
+              <span
+                class="chip tabular-nums"
+                :class="claseSemaforoPct(props.row.pct_sla_resolucion, props.row.total)"
+              >
                 {{ props.row.pct_sla_resolucion }}%
               </span>
             </q-td>
@@ -1340,183 +1008,56 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL DE VISTA PREVIA / IMPRESIÓN PDF INSTITUCIONAL                   -->
+    <!-- MODAL DE VISTA PREVIA / IMPRESIÓN PDF INSTITUCIONAL (BLOQUE 3)        -->
     <!-- ===================================================================== -->
-    <q-dialog v-model="modalPdfAbierto" maximized transition-show="fade" transition-hide="fade">
-      <div class="pdf-dialog-backdrop q-pa-sm q-pa-md-lg">
-        <div class="pdf-sheet-wrapper">
-          <!-- Barra superior del visor (no imprimible) -->
-          <div class="pdf-toolbar row items-center justify-between q-pa-md no-print">
-            <div class="row items-center q-gutter-sm">
-              <span class="soft-badge soft-badge--ok">
-                <span class="soft-badge__dot" />
-                Expediente Institucional Listo
-              </span>
-              <span class="text-body2 text-weight-bold text-ink">
-                {{ encabezadoVista.titulo }} · {{ etiquetaMesLargo }}
-              </span>
-            </div>
-            <div class="row items-center q-gutter-sm">
-              <q-btn
-                unelevated
-                no-caps
-                color="primary"
-                icon="print"
-                label="Imprimir / Guardar PDF"
-                @click="imprimirDocumentoPdf"
-              />
-              <q-btn
-                outline
-                unelevated
-                no-caps
-                color="secondary"
-                icon="close"
-                label="Cerrar"
-                @click="modalPdfAbierto = false"
-              />
-            </div>
-          </div>
-
-          <!-- Hoja imprimible -->
-          <div v-if="informe" id="areaImprimibleInforme" class="pdf-printable-sheet q-pa-md q-pa-sm-xl">
-            <div class="pdf-cintillo row items-center justify-between q-col-gutter-sm q-pa-md q-mb-md">
-              <div class="col-12 col-sm-7 row items-center no-wrap q-gutter-x-md">
-                <div class="pdf-logo-badge">
-                  <span>MPPT</span>
-                  <strong>IPOSTEL</strong>
-                </div>
-                <div>
-                  <div class="text-caption muted text-uppercase text-weight-bold">
-                    República Bolivariana de Venezuela · MPPT
-                  </div>
-                  <div class="text-body2 text-weight-bold text-ink">
-                    Instituto Postal Telegráfico de Venezuela · Dirección TIC
-                  </div>
-                  <div class="text-caption text-primary text-weight-bold">
-                    Sistema HelpDesk TI · Auditoría Automática SLA
-                  </div>
-                </div>
-              </div>
-              <div class="col-12 col-sm-5 text-left text-sm-right tabular-nums">
-                <div class="text-caption text-weight-bold text-ink">{{ codigoDocumentoPdf }}</div>
-                <div class="text-caption muted">Período: {{ rangoMesCorto }}</div>
-                <div class="text-caption muted">
-                  Zona horaria: {{ informe.meta.zona_horaria }}
-                </div>
-              </div>
-            </div>
-
-            <div class="q-pb-sm q-mb-md pdf-title-divider">
-              <div class="section-kicker">{{ narrativaActual.kicker }}</div>
-              <h2 class="text-h6 q-ma-none text-ink">{{ narrativaActual.titulo }}</h2>
-            </div>
-
-            <!-- 1. Narrativa -->
-            <div class="q-mb-md">
-              <div class="text-caption text-uppercase text-weight-bold text-ink q-mb-xs">
-                1. Síntesis Ejecutiva Auditada
-              </div>
-              <div class="narrative-body q-pa-sm text-body2">
-                {{ narrativaActual.parrafos.join(' ') }}
-              </div>
-            </div>
-
-            <!-- 2. Cuadro KPIs -->
-            <div class="q-mb-md">
-              <div class="text-caption text-uppercase text-weight-bold text-ink q-mb-xs">
-                2. Indicadores Oficiales del Período
-              </div>
-              <div class="row q-col-gutter-sm tabular-nums">
-                <div
-                  v-for="kpi in tarjetasKpiPrincipales"
-                  :key="`pdf-${kpi.etiqueta}`"
-                  class="col-6 col-sm-3"
-                >
-                  <div class="kpi-pill-card">
-                    <span class="kpi-pill-card__label">{{ kpi.etiqueta }}</span>
-                    <div class="kpi-pill-card__value">{{ kpi.valor }}</div>
-                    <span class="kpi-pill-card__sub">{{ kpi.detalle }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 3. Trazabilidad tabular (primeros 25 registros) -->
-            <div class="q-mb-lg">
-              <div class="text-caption text-uppercase text-weight-bold text-ink q-mb-xs">
-                3. {{ encabezadoTrazabilidad.titulo }}
-              </div>
-              <table class="pdf-formal-table tabular-nums">
-                <thead>
-                  <tr>
-                    <th>Código</th>
-                    <th>Unidad / Responsable</th>
-                    <th>Detalle Operativo</th>
-                    <th>Métrica SLA</th>
-                    <th>Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="fila in nodosTimelineFiltrados.slice(0, 25)" :key="`pdf-row-${fila.key}`">
-                    <td class="text-weight-bold">{{ fila.codigo }}</td>
-                    <td>
-                      <div>{{ fila.titulo }}</div>
-                      <div v-if="fila.subtitulo" class="muted">{{ fila.subtitulo }}</div>
-                    </td>
-                    <td>{{ fila.descripcion }}</td>
-                    <td>{{ fila.metricaPrimariaValor }}</td>
-                    <td>{{ fila.etiquetaSemaforo }}</td>
-                  </tr>
-                  <tr v-if="nodosTimelineFiltrados.length === 0">
-                    <td colspan="5" class="text-center muted">
-                      Sin registros en el período seleccionado.
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <!-- 4. Firmas -->
-            <div class="row q-col-gutter-lg q-pt-lg text-center pdf-signatures">
-              <div class="col-4">
-                <div class="pdf-sign-line q-pt-xs">
-                  <div class="text-caption text-weight-bold text-ink">
-                    {{ authStore.usuario?.nombre ?? 'Responsable TI' }}
-                  </div>
-                  <div class="text-caption muted">
-                    Elaborado por · {{ etiquetaAlcanceSesion }}
-                  </div>
-                </div>
-              </div>
-              <div class="col-4">
-                <div class="pdf-sign-line q-pt-xs">
-                  <div class="text-caption text-weight-bold text-ink">
-                    Supervisión de Gestión TI
-                  </div>
-                  <div class="text-caption muted">Revisado y Validado SLA</div>
-                </div>
-              </div>
-              <div class="col-4">
-                <div class="pdf-sign-line q-pt-xs">
-                  <div class="text-caption text-weight-bold text-ink">
-                    Dirección General TIC
-                  </div>
-                  <div class="text-caption muted">Conformidad Institucional IPOSTEL</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </q-dialog>
+    <InformesPdfPreviewDialog
+      v-if="informe"
+      v-model="modalPdfAbierto"
+      :titulo-documento="encabezadoVista.titulo"
+      :etiqueta-mes-largo="etiquetaMesLargo"
+      :rango-mes-corto="rangoMesCorto"
+      :codigo-documento="codigoDocumentoPdf"
+      :zona-horaria="informe.meta.zona_horaria"
+      :generado-en="informe.meta.generado_en"
+      :alcance-sesion="etiquetaAlcanceSesion"
+      :responsable-nombre="authStore.usuario?.nombre ?? 'Responsable TI'"
+      :rol-sesion="informe.meta.rol_sesion"
+      :kicker="narrativaActual.kicker"
+      :titulo-expediente="narrativaActual.titulo"
+      :parrafos-narrativa="narrativaTextoPlano"
+      :kpis="kpisParaPdf"
+      :graficos="graficosCapturadosPdf"
+      :titulo-trazabilidad="encabezadoTrazabilidad.titulo"
+      :filas-trazabilidad="nodosTimelineFiltrados"
+      :anexo="anexoParaPdf"
+    />
   </q-page>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useQuasar, type QTableColumn } from 'quasar';
+import type { ChartConfiguration } from 'chart.js';
+import KpiSlaCard, {
+  evaluarSemaforoConformidad,
+  evaluarSemaforoPausa,
+  evaluarSemaforoReapertura,
+  evaluarSemaforoSla,
+  evaluarSemaforoSuplencias,
+  peorEstadoSemaforo,
+} from '@/components/analytics/KpiSlaCard.vue';
 import PrioridadBadge from '@/components/common/PrioridadBadge.vue';
 import SelectorMesCalendario from '@/components/common/SelectorMesCalendario.vue';
+import InformesChartCanvas from '@/components/informes/InformesChartCanvas.vue';
+import InformesPdfPreviewDialog from '@/components/informes/InformesPdfPreviewDialog.vue';
+import type {
+  ConfigGraficoInforme,
+  EstadoSemaforoInforme,
+  InformesChartCanvasExpose,
+  PdfAnexoTabla,
+  PdfGraficoItem,
+  PdfKpiItem,
+} from '@/components/informes/informesTypes';
 import {
   ESTADOS_DISPONIBLES,
   ESTADO_CLASS,
@@ -1559,8 +1100,14 @@ const filtroPrioridad = ref<Prioridad | null>(null);
 const busquedaLocal = ref('');
 const modoAuditoria = ref<'timeline' | 'tabla'>('timeline');
 const segmentoSlaActivo = ref<'en_meta' | 'pausados' | 'fuera_meta'>('en_meta');
+const comparativaWordAbierta = ref(false);
 const limiteTimelineVisible = ref(15);
 const modalPdfAbierto = ref(false);
+
+const chart1Ref = ref<InformesChartCanvasExpose | null>(null);
+const chart2Ref = ref<InformesChartCanvasExpose | null>(null);
+const chart3Ref = ref<InformesChartCanvasExpose | null>(null);
+const graficosCapturadosPdf = ref<PdfGraficoItem[]>([]);
 
 const cargando = ref(false);
 const errorCarga = ref<string | null>(null);
@@ -1593,7 +1140,6 @@ const esVistaGlobal = computed(
 );
 const esVistaGerente = computed(() => authStore.role === 'GERENTE_AREA');
 
-// Type guards reactivos por vista retornada desde el backend
 const payloadTecnico = computed<InformeGestionTecnicoPayload | null>(() =>
   informe.value?.meta.vista === 'TECNICO'
     ? (informe.value.payload as InformeGestionTecnicoPayload)
@@ -1695,9 +1241,9 @@ const encabezadoVista = computed(() => {
   const rol = authStore.role;
   if (rol === 'TECNICO') {
     return {
-      titulo: 'Informe Personal de Gestión y Trazabilidad SLA',
+      titulo: 'Expediente Narrativo y Cronológico de Gestión Tecnológica',
       subtitulo:
-        'Expediente individual auditado desde bitácora: cumplimiento SLA neto, pausas descontadas, dependencias atendidas y hallazgos.',
+        'Auditoría individual desde bitácora: cumplimiento SLA neto, pausas descontadas, dependencias atendidas y hallazgos.',
     };
   }
   if (rol === 'MESA_TECNICA') {
@@ -1748,41 +1294,101 @@ function formatearPeriodoCorto(periodoYm: string): string {
   return `${mes} ${aStr}`;
 }
 
+function abreviarOficina(nombreOficina: string): string {
+  const limpio = nombreOficina.trim();
+  if (/centro postal caracas/i.test(limpio)) return 'CPC';
+  return limpio.length > 18 ? `${limpio.slice(0, 16)}…` : limpio;
+}
+
 function claseEstado(estado: EstadoTicket): string {
   return ESTADO_CLASS[estado] ?? 'neutral';
 }
 
-function claseSemaforoPct(pct: number, muestra: number, meta = 85): 'ok' | 'warn' | 'bad' | 'neutral' {
+function claseSemaforoPct(
+  pct: number,
+  muestra: number,
+  meta = 90,
+): 'ok' | 'warn' | 'bad' | 'neutral' {
   if (muestra <= 0) return 'neutral';
   if (pct >= meta) return 'ok';
-  if (pct >= meta - 12) return 'warn';
+  if (pct >= meta - 15) return 'warn';
   return 'bad';
 }
 
 function claseTextoSla(pct: number, muestra: number): string {
   if (muestra <= 0) return 'muted';
-  if (pct >= 85) return 'text-positive';
-  if (pct >= 73) return 'text-warning';
+  if (pct >= 90) return 'text-positive';
+  if (pct >= 75) return 'text-warning';
   return 'text-negative';
 }
 
+function tonoPillSla(pct: number): 'ok' | 'warn' | 'bad' {
+  if (pct >= 90) return 'ok';
+  if (pct >= 75) return 'warn';
+  return 'bad';
+}
+
 // ============================================================================
-// 1. NARRATIVA EJECUTIVA AUTOMÁTICA Y 4 TARJETAS KPI POR ROL
+// 1. NARRATIVA RESALTADA CON PILLS + 4 TARJETAS KpiSlaCard CON SPARKLINES
 // ============================================================================
 
-const narrativaActual = computed(() => {
+interface SegmentoNarrativa {
+  texto: string;
+  tono?: 'teal' | 'ok' | 'warn' | 'bad';
+}
+
+const narrativaActual = computed<{
+  kicker: string;
+  titulo: string;
+  segmentos: SegmentoNarrativa[][];
+}>(() => {
   const periodo = etiquetaMesLargo.value;
 
   if (payloadTecnico.value) {
     const k = payloadTecnico.value.kpis;
     const d = payloadTecnico.value.desglose_sla;
     const nombre = authStore.usuario?.nombre ?? 'el especialista en sesión';
+    const codArea = informe.value?.meta.filtros_aplicados.codigo_sub_gerencia ?? 'TI';
+
+    const segP2: SegmentoNarrativa[] = [
+      { texto: 'El motor de auditoría protegió automáticamente el indicador del técnico en ' },
+      {
+        texto: `${d.pausados_descontados.tickets_con_pausa} tickets con pausa justificada`,
+        tono: 'warn',
+      },
+      {
+        texto: ` (${formatearMinutos(d.pausados_descontados.total_minutos_descontados)} descontados del reloj SLA)`,
+      },
+    ];
+    if (k.participaciones_apoyo > 0) {
+      segP2.push({
+        texto: ` y registró ${formatearMinutos(k.minutos_efectivos_apoyo)} adicionales en ${k.participaciones_apoyo} colaboraciones de apoyo.`,
+      });
+    } else {
+      segP2.push({ texto: '.' });
+    }
+
     return {
-      kicker: `Expediente Técnico Individual · ${informe.value?.meta.filtros_aplicados.codigo_sub_gerencia ?? 'TI'}`,
-      titulo: `Resumen Cronológico de Intervenciones — ${nombre}`,
-      parrafos: [
-        `Durante ${periodo}, ${nombre} gestionó ${k.total_asignados} tickets principales evaluables (${k.resueltos_cerrados} resueltos/cerrados, ${k.en_atencion_activos} en atención activa y ${k.en_espera} en espera), registrando un cumplimiento de ${k.pct_sla_resolucion}% en SLA de Resolución con un promedio neto de ${formatearMinutos(k.promedio_efectivo_minutos)} por caso.`,
-        `Se descontaron ${formatearMinutos(d.pausados_descontados.total_minutos_descontados)} de pausa justificada en ${d.pausados_descontados.tickets_con_pausa} tickets${k.participaciones_apoyo > 0 ? ` y se aportaron ${formatearMinutos(k.minutos_efectivos_apoyo)} adicionales en ${k.participaciones_apoyo} colaboraciones como técnico de apoyo` : ''}.`,
+      kicker: `Expediente Individual Auditado · Alcance RBAC: ${codArea}`,
+      titulo: `Síntesis de Gestión Operativa — ${nombre}`,
+      segmentos: [
+        [
+          {
+            texto: `En el corte ${periodo}, el especialista ${nombre} atendió un total auditado de `,
+          },
+          { texto: `${k.total_asignados} solicitudes`, tono: 'teal' },
+          {
+            texto: ` (${k.resueltos_cerrados} cerradas, ${k.en_atencion_activos} activas y ${k.en_espera} en espera), registrando una efectividad neta de `,
+          },
+          {
+            texto: `${k.pct_sla_resolucion}% en SLA de Resolución`,
+            tono: tonoPillSla(k.pct_sla_resolucion),
+          },
+          {
+            texto: ` con un promedio neto de ${formatearMinutos(k.promedio_efectivo_minutos)} por caso.`,
+          },
+        ],
+        segP2,
       ],
     };
   }
@@ -1792,9 +1398,28 @@ const narrativaActual = computed(() => {
     return {
       kicker: 'Expediente de Triaje y Gobernanza · Nivel 1 (TI-MT)',
       titulo: 'Auditoría de Recepción Global, Resolución FCR y Control de Calidad',
-      parrafos: [
-        `En ${periodo}, Mesa Técnica recibió ${k.total_ingresados_periodo} solicitudes y contuvo en Nivel 1 un total de ${k.resueltos_fcr_n1} sobre ${k.alcance_n1_ti_mt} casos TI-MT (${k.pct_fcr_sobre_n1}% FCR Nivel 1 · ${k.pct_fcr_global}% sobre la demanda global), con un tiempo promedio de triaje/asignación de ${formatearMinutos(k.promedio_triaje_asignacion_minutos)}.`,
-        `En funciones de gobernanza operativa se auditaron ${k.suplencias_ejecutadas} asignaciones en suplencia, ${k.reaperturas} reaperturas (${k.tasa_reapertura_pct}%), ${k.cierres_confirmados} cierres confirmados (${k.pct_conformidad_usuario}% conformidad) y ${k.cierres_administrativos} cierres administrativos.`,
+      segmentos: [
+        [
+          { texto: `En ${periodo}, Mesa Técnica recibió ` },
+          { texto: `${k.total_ingresados_periodo} solicitudes`, tono: 'teal' },
+          {
+            texto: ` y contuvo en Nivel 1 un total de ${k.resueltos_fcr_n1} sobre ${k.alcance_n1_ti_mt} casos TI-MT (`,
+          },
+          { texto: `${k.pct_fcr_sobre_n1}% FCR Nivel 1`, tono: tonoPillSla(k.pct_fcr_sobre_n1) },
+          {
+            texto: ` · ${k.pct_fcr_global}% global), con promedio de triaje de ${formatearMinutos(k.promedio_triaje_asignacion_minutos)}.`,
+          },
+        ],
+        [
+          { texto: `En gobernanza operativa se auditaron ${k.suplencias_ejecutadas} suplencias, ` },
+          {
+            texto: `${k.reaperturas} reaperturas (${k.tasa_reapertura_pct}%)`,
+            tono: k.tasa_reapertura_pct > 5 ? 'bad' : 'ok',
+          },
+          {
+            texto: `, ${k.cierres_confirmados} cierres confirmados (${k.pct_conformidad_usuario}% conformidad) y ${k.cierres_administrativos} cierres administrativos.`,
+          },
+        ],
       ],
     };
   }
@@ -1803,189 +1428,463 @@ const narrativaActual = computed(() => {
     const k = payloadGerente.value.kpis;
     return {
       kicker: `Expediente de Supervisión Departamental · ${k.codigo_sub_gerencia}`,
-      titulo: `Balance Auditado de Equipo y SLAs — ${k.sub_gerencia}`,
-      parrafos: [
-        `En el corte ${periodo}, la unidad ${k.sub_gerencia} (${k.codigo_sub_gerencia}) procesó ${k.total_tickets} solicitudes (${k.evaluables} evaluables, ${k.resueltos_cerrados} resueltas/cerradas, ${k.activos} activas y ${k.en_espera} en pausa), alcanzando ${k.pct_sla_asignacion}% en SLA de Asignación y ${k.pct_sla_resolucion}% en SLA de Resolución.`,
-        `El tiempo efectivo promedio se ubicó en ${formatearMinutos(k.promedio_efectivo_minutos)}, acumulando ${formatearMinutos(k.total_pausa_minutos)} de reloj detenido tipificado, ${k.suplencias_recibidas} suplencias desde Nivel 1 y ${k.reaperturas} reaperturas.`,
+      titulo: `Balance Auditado de Equipo y Cuellos de Botella — ${k.sub_gerencia}`,
+      segmentos: [
+        [
+          {
+            texto: `Durante ${periodo}, la unidad ${k.sub_gerencia} (${k.codigo_sub_gerencia}) procesó `,
+          },
+          { texto: `${k.evaluables} solicitudes evaluables`, tono: 'teal' },
+          {
+            texto: ` (${k.resueltos_cerrados} cerradas, ${k.activos} activas y ${k.en_espera} en espera), alcanzando `,
+          },
+          {
+            texto: `${k.pct_sla_asignacion}% en SLA Asignación`,
+            tono: tonoPillSla(k.pct_sla_asignacion),
+          },
+          { texto: ' y ' },
+          {
+            texto: `${k.pct_sla_resolucion}% en SLA Resolución`,
+            tono: tonoPillSla(k.pct_sla_resolucion),
+          },
+          { texto: '.' },
+        ],
+        [
+          {
+            texto: `El tiempo efectivo promedio se ubicó en ${formatearMinutos(k.promedio_efectivo_minutos)}, acumulando `,
+          },
+          { texto: `${formatearMinutos(k.total_pausa_minutos)} en pausa tipificada`, tono: 'warn' },
+          {
+            texto: `, ${k.suplencias_recibidas} suplencias desde Nivel 1 y ${k.reaperturas} reaperturas.`,
+          },
+        ],
       ],
     };
   }
 
   const k = payloadGlobal.value?.kpis;
   return {
-    kicker: 'Expediente Maestro Institucional · Dirección TIC',
-    titulo: 'Memoria Auditada de Gestión Tecnológica y Cumplimiento SLA',
-    parrafos: [
-      `Durante ${periodo}, la gestión tecnológica consolidó ${k?.total_tickets ?? 0} tickets registrados (${k?.evaluables ?? 0} evaluables, ${k?.resueltos_cerrados ?? 0} resueltos/cerrados, ${k?.activos ?? 0} activos y ${k?.en_espera ?? 0} en espera), alcanzando ${k?.pct_sla_asignacion ?? 0}% en SLA de Asignación y ${k?.pct_sla_resolucion ?? 0}% en SLA de Resolución Efectiva.`,
-      `La contención en primer nivel se situó en ${k?.pct_fcr_n1 ?? 0}%, con ${k?.pct_conformidad_usuario ?? 0}% de conformidad usuaria, ${k?.tasa_reapertura_pct ?? 0}% de tasa de reapertura y ${k?.total_suplencias ?? 0} actuaciones por suplencia.`,
+    kicker: 'Expediente Maestro Institucional · Dirección General TIC',
+    titulo: 'Memoria y Cuenta Auditada de Gestión Tecnológica y SLAs — IPOSTEL',
+    segmentos: [
+      [
+        { texto: `En el corte ${periodo}, la Dirección TIC consolidó ` },
+        { texto: `${k?.evaluables ?? 0} tickets evaluables`, tono: 'teal' },
+        {
+          texto: ` (${k?.resueltos_cerrados ?? 0} terminales, ${k?.activos ?? 0} activos y ${k?.en_espera ?? 0} en espera), logrando `,
+        },
+        {
+          texto: `${k?.pct_sla_asignacion ?? 0}% en SLA Asignación`,
+          tono: tonoPillSla(k?.pct_sla_asignacion ?? 0),
+        },
+        { texto: ' y ' },
+        {
+          texto: `${k?.pct_sla_resolucion ?? 0}% en SLA Resolución`,
+          tono: tonoPillSla(k?.pct_sla_resolucion ?? 0),
+        },
+        { texto: '.' },
+      ],
+      [
+        { texto: `La contención Nivel 1 alcanzó ${k?.pct_fcr_n1 ?? 0}%, con ` },
+        {
+          texto: `${k?.pct_conformidad_usuario ?? 0}% de conformidad usuaria`,
+          tono: tonoPillSla(k?.pct_conformidad_usuario ?? 0),
+        },
+        {
+          texto: `, ${k?.tasa_reapertura_pct ?? 0}% de reapertura y ${k?.total_suplencias ?? 0} suplencias.`,
+        },
+      ],
     ],
   };
 });
 
-interface TarjetaKpiVista {
-  etiqueta: string;
+const narrativaTextoPlano = computed(() =>
+  narrativaActual.value.segmentos.map((p) => p.map((s) => s.texto).join('')),
+);
+
+const seriesDiariasTecnico = computed(() => {
+  const bitacora = (payloadTecnico.value?.bitacora_tickets ?? []).filter(
+    (t) => t.rol_participacion === 'PRINCIPAL' && t.estado !== 'Cancelado',
+  );
+  const mapa = new Map<
+    string,
+    { total: number; enMeta: number; evaluadosSla: number; pausaMin: number; resueltos: number }
+  >();
+
+  for (const t of bitacora) {
+    const dia = (t.fecha_creacion ?? '').slice(0, 10);
+    if (!dia) continue;
+    const actual = mapa.get(dia) ?? {
+      total: 0,
+      enMeta: 0,
+      evaluadosSla: 0,
+      pausaMin: 0,
+      resueltos: 0,
+    };
+    actual.total += 1;
+    actual.pausaMin += Math.max(0, t.tiempo_pausa_minutos);
+    if (t.cumple_sla_resolucion !== null) {
+      actual.evaluadosSla += 1;
+      if (t.cumple_sla_resolucion) actual.enMeta += 1;
+    }
+    if (t.estado === 'Cerrado' || t.estado === 'Resuelto - Por Verificar') {
+      actual.resueltos += 1;
+    }
+    mapa.set(dia, actual);
+  }
+
+  const dias = Array.from(mapa.entries()).sort(([a], [b]) => a.localeCompare(b));
+  return {
+    volumen: dias.map(([, v]) => v.total),
+    slaResolucion: dias.map(([, v]) =>
+      v.evaluadosSla > 0 ? Math.round((v.enMeta * 1000) / v.evaluadosSla) / 10 : null,
+    ),
+    pausa: dias.map(([, v]) => v.pausaMin),
+    resueltos: dias.map(([, v]) => v.resueltos),
+  };
+});
+
+const seriesDiariasGerente = computed(() => {
+  const detalle = (payloadGerente.value?.detalle_equipo ?? []).filter(
+    (t) => t.estado !== 'Cancelado',
+  );
+  const mapa = new Map<
+    string,
+    {
+      total: number;
+      asigOk: number;
+      asigEval: number;
+      resOk: number;
+      resEval: number;
+      pausaMin: number;
+    }
+  >();
+
+  for (const t of detalle) {
+    const dia = (t.fecha_creacion ?? '').slice(0, 10);
+    if (!dia) continue;
+    const actual = mapa.get(dia) ?? {
+      total: 0,
+      asigOk: 0,
+      asigEval: 0,
+      resOk: 0,
+      resEval: 0,
+      pausaMin: 0,
+    };
+    actual.total += 1;
+    actual.pausaMin += Math.max(0, t.tiempo_pausa_minutos);
+    if (t.cumple_sla_asignacion !== null) {
+      actual.asigEval += 1;
+      if (t.cumple_sla_asignacion) actual.asigOk += 1;
+    }
+    if (t.cumple_sla_resolucion !== null) {
+      actual.resEval += 1;
+      if (t.cumple_sla_resolucion) actual.resOk += 1;
+    }
+    mapa.set(dia, actual);
+  }
+
+  const dias = Array.from(mapa.entries()).sort(([a], [b]) => a.localeCompare(b));
+  return {
+    volumen: dias.map(([, v]) => v.total),
+    slaAsig: dias.map(([, v]) =>
+      v.asigEval > 0 ? Math.round((v.asigOk * 1000) / v.asigEval) / 10 : null,
+    ),
+    slaRes: dias.map(([, v]) =>
+      v.resEval > 0 ? Math.round((v.resOk * 1000) / v.resEval) / 10 : null,
+    ),
+    pausa: dias.map(([, v]) => v.pausaMin),
+  };
+});
+
+interface TarjetaKpiSlaConfig {
+  titulo: string;
   valor: string;
-  detalle: string;
-  tono: 'primary' | 'ok' | 'warn' | 'neutral';
+  valorSufijo: string;
+  valorCompacto: boolean;
+  subtitulo: string;
+  estado: EstadoSemaforoInforme;
+  estadoValor: EstadoSemaforoInforme;
+  pildora: string;
+  pildoraDestacada: boolean;
+  serie: Array<number | null>;
+  sparklineTipo: 'area' | 'step';
+  sparklineAnchoCompleto: boolean;
 }
 
-const tarjetasKpiPrincipales = computed<TarjetaKpiVista[]>(() => {
+function crearTarjetaKpi(
+  cfg: Partial<TarjetaKpiSlaConfig> &
+    Pick<TarjetaKpiSlaConfig, 'titulo' | 'valor' | 'estado' | 'serie'>,
+): TarjetaKpiSlaConfig {
+  return {
+    titulo: cfg.titulo,
+    valor: cfg.valor,
+    valorSufijo: cfg.valorSufijo ?? '',
+    valorCompacto: cfg.valorCompacto ?? false,
+    subtitulo: cfg.subtitulo ?? '',
+    estado: cfg.estado,
+    estadoValor: cfg.estadoValor ?? cfg.estado,
+    pildora: cfg.pildora ?? '',
+    pildoraDestacada: cfg.pildoraDestacada ?? false,
+    serie: cfg.serie,
+    sparklineTipo: cfg.sparklineTipo ?? 'area',
+    sparklineAnchoCompleto: cfg.sparklineAnchoCompleto ?? false,
+  };
+}
+
+const tarjetasKpiSla = computed<TarjetaKpiSlaConfig[]>(() => {
   if (payloadTecnico.value) {
     const k = payloadTecnico.value.kpis;
+    const nombreCorto = authStore.usuario?.nombre ?? 'Especialista';
+    const promedioPausa = k.total_asignados > 0 ? k.total_pausa_minutos / k.total_asignados : 0;
+    const tasaReapertura =
+      k.total_asignados > 0 ? Math.round((k.reaperturas * 1000) / k.total_asignados) / 10 : 0;
+
     return [
-      {
-        etiqueta: 'Tickets Asignados',
-        valor: `${k.total_asignados}`,
-        detalle: `${k.resueltos_cerrados} resueltos · ${k.en_atencion_activos} activos`,
-        tono: 'neutral',
-      },
-      {
-        etiqueta: 'SLA Resolución Neta',
+      crearTarjetaKpi({
+        titulo: 'Alcance del Corte',
+        valor: `${nombreCorto} · ${k.total_asignados}`,
+        valorCompacto: true,
+        subtitulo: `Evaluables · ${rangoMesCorto.value}`,
+        estado: 'neutral',
+        serie: seriesDiariasTecnico.value.volumen,
+      }),
+      crearTarjetaKpi({
+        titulo: 'SLA Resolución Neta',
         valor: `${k.pct_sla_resolucion}%`,
-        detalle: `Prom. efectivo: ${formatearMinutos(k.promedio_efectivo_minutos)}`,
-        tono: k.pct_sla_resolucion >= 85 ? 'ok' : 'warn',
-      },
-      {
-        etiqueta: 'Pausas Descontadas',
-        valor: formatearMinutos(k.total_pausa_minutos),
-        detalle: `${k.en_espera} en espera actualmente`,
-        tono: 'primary',
-      },
-      {
-        etiqueta: 'Colaboración Apoyo',
-        valor: `${k.participaciones_apoyo} casos`,
-        detalle: `${formatearMinutos(k.minutos_efectivos_apoyo)} efectivos aportados`,
-        tono: 'neutral',
-      },
+        subtitulo: `Prom. efectivo: ${formatearMinutos(k.promedio_efectivo_minutos)}`,
+        pildora: 'Meta ≥ 90%',
+        estado: evaluarSemaforoSla(k.pct_sla_resolucion, k.total_asignados),
+        serie: seriesDiariasTecnico.value.slaResolucion,
+      }),
+      crearTarjetaKpi({
+        titulo: 'Pausa Promedio',
+        valor: formatearMinutos(promedioPausa),
+        subtitulo: `Total desc.: ${formatearMinutos(k.total_pausa_minutos)} · ${k.en_espera} en espera`,
+        estado: evaluarSemaforoPausa(promedioPausa, k.promedio_efectivo_minutos, k.total_asignados),
+        serie: seriesDiariasTecnico.value.pausa,
+        sparklineTipo: 'step',
+        sparklineAnchoCompleto: true,
+      }),
+      crearTarjetaKpi({
+        titulo: 'Resueltos y Apoyo',
+        valor: `${k.resueltos_cerrados}/${k.total_asignados}`,
+        valorSufijo: 'cerrados',
+        subtitulo: `Apoyos: ${k.participaciones_apoyo} (${formatearMinutos(k.minutos_efectivos_apoyo)})`,
+        pildora:
+          k.reaperturas === 0 ? '0 reaperturas' : `${k.reaperturas} reap. (${tasaReapertura}%)`,
+        estado: evaluarSemaforoReapertura(tasaReapertura, k.total_asignados),
+        serie: seriesDiariasTecnico.value.resueltos,
+      }),
     ];
   }
 
   if (payloadMesa.value) {
     const k = payloadMesa.value.kpis;
+    const curva = payloadMesa.value.curva_diaria;
+    const tieneCierres = k.cierres_confirmados + k.cierres_administrativos > 0;
+    const estConf = evaluarSemaforoConformidad(
+      k.pct_conformidad_usuario,
+      k.total_ingresados_periodo,
+      tieneCierres,
+    );
+    const estReap = evaluarSemaforoReapertura(k.tasa_reapertura_pct, k.total_ingresados_periodo);
+    const estSupl = evaluarSemaforoSuplencias(k.suplencias_ejecutadas, k.total_ingresados_periodo);
+
     return [
-      {
-        etiqueta: 'Demanda Ingresada',
-        valor: `${k.total_ingresados_periodo}`,
-        detalle: `${k.alcance_n1_ti_mt} en alcance Nivel 1 (TI-MT)`,
-        tono: 'neutral',
-      },
-      {
-        etiqueta: 'Resolución FCR N1',
-        valor: `${k.resueltos_fcr_n1} (${k.pct_fcr_sobre_n1}%)`,
-        detalle: `${k.pct_fcr_global}% del volumen total TI`,
-        tono: k.pct_fcr_sobre_n1 >= 80 ? 'ok' : 'primary',
-      },
-      {
-        etiqueta: 'SLA Triaje / Asignación',
+      crearTarjetaKpi({
+        titulo: 'Alcance del Corte',
+        valor: `TI-MT · ${k.total_ingresados_periodo}`,
+        valorCompacto: true,
+        subtitulo: `Alcance N1: ${k.alcance_n1_ti_mt} · ${rangoMesCorto.value}`,
+        estado: 'neutral',
+        serie: curva.map((d) => d.ingresados),
+      }),
+      crearTarjetaKpi({
+        titulo: 'Resolución FCR N1',
+        valor: `${k.pct_fcr_sobre_n1}%`,
+        subtitulo: `${k.resueltos_fcr_n1} directos N1 · ${k.pct_fcr_global}% global`,
+        pildora: 'Meta ≥ 85%',
+        estado: evaluarSemaforoSla(k.pct_fcr_sobre_n1, k.alcance_n1_ti_mt),
+        serie: curva.map((d) => d.fcr_n1),
+      }),
+      crearTarjetaKpi({
+        titulo: 'SLA Triaje / Asignación',
         valor: `${k.pct_sla_asignacion_n1}%`,
-        detalle: `Prom. despacho: ${formatearMinutos(k.promedio_triaje_asignacion_minutos)}`,
-        tono: k.pct_sla_asignacion_n1 >= 85 ? 'ok' : 'warn',
-      },
-      {
-        etiqueta: 'Gobernanza y Cierres',
-        valor: `${k.pct_conformidad_usuario}% conf.`,
-        detalle: `${k.suplencias_ejecutadas} supl. · ${k.reaperturas} reap. · ${k.cierres_administrativos} admin.`,
-        tono: 'primary',
-      },
+        subtitulo: `Prom. despacho: ${formatearMinutos(k.promedio_triaje_asignacion_minutos)}`,
+        pildora: 'Meta ≥ 90%',
+        estado: evaluarSemaforoSla(k.pct_sla_asignacion_n1, k.total_ingresados_periodo),
+        serie: curva.map((d) => d.derivados),
+      }),
+      crearTarjetaKpi({
+        titulo: 'Gobernanza y Cierres',
+        valor: `${k.pct_conformidad_usuario}%`,
+        valorSufijo: 'conformidad',
+        pildora: `Reap.: ${k.tasa_reapertura_pct}% · Supl.: ${k.suplencias_ejecutadas}`,
+        pildoraDestacada: true,
+        estado: peorEstadoSemaforo(estConf, estReap, estSupl),
+        estadoValor: estConf,
+        serie: curva.map((d) => d.cierres_confirmados),
+      }),
     ];
   }
 
   if (payloadGerente.value) {
     const k = payloadGerente.value.kpis;
+    const promedioPausa = k.evaluables > 0 ? k.total_pausa_minutos / k.evaluables : 0;
+
     return [
-      {
-        etiqueta: `Volumen ${k.codigo_sub_gerencia}`,
-        valor: `${k.total_tickets}`,
-        detalle: `${k.resueltos_cerrados} resueltos · ${k.activos} activos · ${k.en_espera} espera`,
-        tono: 'neutral',
-      },
-      {
-        etiqueta: 'SLA Asignación Área',
+      crearTarjetaKpi({
+        titulo: 'Alcance del Corte',
+        valor: `${k.codigo_sub_gerencia} · ${k.evaluables}`,
+        valorCompacto: true,
+        subtitulo: `${k.resueltos_cerrados} res. · ${k.activos} act. · ${rangoMesCorto.value}`,
+        estado: 'neutral',
+        serie: seriesDiariasGerente.value.volumen,
+      }),
+      crearTarjetaKpi({
+        titulo: 'SLA Asignación Área',
         valor: `${k.pct_sla_asignacion}%`,
-        detalle: `Prom.: ${formatearMinutos(k.promedio_asignacion_minutos)}`,
-        tono: k.pct_sla_asignacion >= 85 ? 'ok' : 'warn',
-      },
-      {
-        etiqueta: 'SLA Resolución Área',
+        subtitulo: `Prom. ${formatearMinutos(k.promedio_asignacion_minutos)}`,
+        pildora: 'Meta ≥ 90%',
+        estado: evaluarSemaforoSla(k.pct_sla_asignacion, k.evaluables),
+        serie: seriesDiariasGerente.value.slaAsig,
+      }),
+      crearTarjetaKpi({
+        titulo: 'SLA Resolución Área',
         valor: `${k.pct_sla_resolucion}%`,
-        detalle: `Prom. efectivo: ${formatearMinutos(k.promedio_efectivo_minutos)}`,
-        tono: k.pct_sla_resolucion >= 85 ? 'ok' : 'warn',
-      },
-      {
-        etiqueta: 'Pausa Acumulada',
-        valor: formatearMinutos(k.total_pausa_minutos),
-        detalle: `${k.suplencias_recibidas} suplencias · ${k.reaperturas} reaperturas`,
-        tono: 'primary',
-      },
+        subtitulo: `Prom. efectivo: ${formatearMinutos(k.promedio_efectivo_minutos)}`,
+        pildora: 'Meta ≥ 90%',
+        estado: evaluarSemaforoSla(k.pct_sla_resolucion, k.evaluables),
+        serie: seriesDiariasGerente.value.slaRes,
+      }),
+      crearTarjetaKpi({
+        titulo: 'Pausa Promedio',
+        valor: formatearMinutos(promedioPausa),
+        subtitulo: `Total: ${formatearMinutos(k.total_pausa_minutos)} · ${k.suplencias_recibidas} supl.`,
+        estado: evaluarSemaforoPausa(promedioPausa, k.promedio_efectivo_minutos, k.evaluables),
+        serie: seriesDiariasGerente.value.pausa,
+        sparklineTipo: 'step',
+        sparklineAnchoCompleto: true,
+      }),
     ];
   }
 
   const k = payloadGlobal.value?.kpis;
+  const evol = payloadGlobal.value?.evolucion_mensual ?? [];
+  const evaluables = k?.evaluables ?? 0;
+  const estConf = evaluarSemaforoConformidad(k?.pct_conformidad_usuario ?? 0, evaluables, true);
+  const estReap = evaluarSemaforoReapertura(k?.tasa_reapertura_pct ?? 0, evaluables);
+  const estSupl = evaluarSemaforoSuplencias(k?.total_suplencias ?? 0, evaluables);
+
   return [
-    {
-      etiqueta: 'Total Auditado',
-      valor: `${k?.total_tickets ?? 0}`,
-      detalle: `${k?.evaluables ?? 0} evaluables · ${k?.resueltos_cerrados ?? 0} resueltos`,
-      tono: 'neutral',
-    },
-    {
-      etiqueta: 'SLA Asignación Global',
+    crearTarjetaKpi({
+      titulo: 'Alcance del Corte',
+      valor: `Global TI · ${evaluables}`,
+      valorCompacto: true,
+      subtitulo: `${k?.resueltos_cerrados ?? 0} res. · ${rangoMesCorto.value}`,
+      estado: 'neutral',
+      serie: evol.map((m) => m.evaluables),
+    }),
+    crearTarjetaKpi({
+      titulo: 'SLA Asignación Global',
       valor: `${k?.pct_sla_asignacion ?? 0}%`,
-      detalle: `Prom.: ${formatearMinutos(k?.promedio_asignacion_minutos ?? 0)}`,
-      tono: (k?.pct_sla_asignacion ?? 0) >= 85 ? 'ok' : 'warn',
-    },
-    {
-      etiqueta: 'SLA Resolución Global',
+      subtitulo: `Prom. ${formatearMinutos(k?.promedio_asignacion_minutos ?? 0)}`,
+      pildora: 'Meta ≥ 90%',
+      estado: evaluarSemaforoSla(k?.pct_sla_asignacion ?? 0, evaluables),
+      serie: evol.map((m) => m.pct_sla_asignacion),
+    }),
+    crearTarjetaKpi({
+      titulo: 'SLA Resolución Global',
       valor: `${k?.pct_sla_resolucion ?? 0}%`,
-      detalle: `Prom. efectivo: ${formatearMinutos(k?.promedio_efectivo_minutos ?? 0)}`,
-      tono: (k?.pct_sla_resolucion ?? 0) >= 85 ? 'ok' : 'warn',
-    },
-    {
-      etiqueta: 'Calidad y Conformidad',
+      subtitulo: `Prom. efectivo: ${formatearMinutos(k?.promedio_efectivo_minutos ?? 0)}`,
+      pildora: 'Meta ≥ 90%',
+      estado: evaluarSemaforoSla(k?.pct_sla_resolucion ?? 0, evaluables),
+      serie: evol.map((m) => m.pct_sla_resolucion),
+    }),
+    crearTarjetaKpi({
+      titulo: 'Gobernanza y Calidad',
       valor: `${k?.pct_conformidad_usuario ?? 0}%`,
-      detalle: `Reapertura: ${k?.tasa_reapertura_pct ?? 0}% · Supl.: ${k?.total_suplencias ?? 0}`,
-      tono: 'primary',
-    },
+      valorSufijo: 'conformidad',
+      pildora: `Reap.: ${k?.tasa_reapertura_pct ?? 0}% · Supl.: ${k?.total_suplencias ?? 0}`,
+      pildoraDestacada: true,
+      estado: peorEstadoSemaforo(estConf, estReap, estSupl),
+      estadoValor: estConf,
+      serie: evol.map((m) => m.resueltos_cerrados),
+    }),
   ];
 });
 
+const kpisParaPdf = computed<PdfKpiItem[]>(() =>
+  tarjetasKpiSla.value.map((k) => ({
+    titulo: k.titulo,
+    valor: k.valorSufijo ? `${k.valor} ${k.valorSufijo}` : k.valor,
+    subtitulo: k.subtitulo,
+    ...(k.pildora ? { pildora: k.pildora } : {}),
+    estado: k.estado,
+  })),
+);
+
 // ============================================================================
-// 2. SEGMENTOS SLA INTERACTIVOS (TECNICO)
+// 2. AUDITORÍA DIDÁCTICA DE FÓRMULA SLA (TECNICO)
 // ============================================================================
 
 const segmentosSlaTecnico = computed(() => {
   const d = payloadTecnico.value?.desglose_sla;
   const total = payloadTecnico.value?.kpis.total_asignados ?? 0;
   if (!d || total <= 0) {
-    return { total: 0, enMetaSinPausa: 0, pctMeta: 0 };
+    return { total: 0, pesoEnMeta: 0, pctMeta: 0, pctPausados: 0, pctFuera: 0 };
   }
   const pctMeta = Math.round((d.en_meta * 1000) / total) / 10;
-  const enMetaSinPausa = Math.max(
+  const pctPausados = Math.round((d.pausados_descontados.tickets_con_pausa * 1000) / total) / 10;
+  const pctFuera = Math.round((d.fuera_de_meta * 1000) / total) / 10;
+  const pesoEnMeta = Math.max(
     1,
     d.en_meta - Math.min(d.en_meta, d.pausados_descontados.tickets_con_pausa),
   );
-  return { total, enMetaSinPausa, pctMeta };
+  return { total, pesoEnMeta, pctMeta, pctPausados, pctFuera };
 });
 
-const detalleSegmentoSlaTecnico = computed(() => {
+const iconoSegmentoSlaTecnico = computed(() => {
+  if (segmentoSlaActivo.value === 'pausados') return 'pause_circle_outline';
+  if (segmentoSlaActivo.value === 'fuera_meta') return 'warning_amber';
+  return 'check_circle_outline';
+});
+
+const detalleSegmentoSlaTecnico = computed<{ encabezado: string; cuerpo: string }>(() => {
   const d = payloadTecnico.value?.desglose_sla;
-  if (!d) return '';
+  if (!d) return { encabezado: '', cuerpo: '' };
+  const codArea = informe.value?.meta.filtros_aplicados.codigo_sub_gerencia ?? 'TI';
+
   if (segmentoSlaActivo.value === 'pausados') {
     const activos = d.pausados_descontados.por_motivo
       .filter((m) => m.tickets > 0 || m.minutos > 0)
-      .map((m) => `${m.motivo}: ${m.tickets} tickets (${formatearMinutos(m.minutos)})`);
-    return activos.length > 0
-      ? `Pausas justificadas descontadas del reloj SLA → ${activos.join(' · ')}.`
-      : 'No se registraron minutos de pausa en los tickets principales del período.';
+      .map((m) => `${m.tickets} por ${m.motivo} (${formatearMinutos(m.minutos)})`);
+    return {
+      encabezado: `⏸ ${d.pausados_descontados.tickets_con_pausa} Tickets con Reloj Pausado (${segmentosSlaTecnico.value.pctPausados}%):`,
+      cuerpo:
+        activos.length > 0
+          ? `${activos.join(' · ')}. Descontados íntegramente de la fórmula SLA (${formatearMinutos(d.pausados_descontados.total_minutos_descontados)}).`
+          : 'No se registraron minutos de pausa en los tickets principales del período.',
+    };
   }
+
   if (segmentoSlaActivo.value === 'fuera_meta') {
-    return `${d.fuera_de_meta} tickets superaron la ventana neta de resolución (tiempo efectivo en estado En Progreso mayor a la meta de su prioridad).`;
+    return {
+      encabezado: `⚠ ${d.fuera_de_meta} Tickets Excedidos (${segmentosSlaTecnico.value.pctFuera}%):`,
+      cuerpo:
+        'Superaron la ventana neta de resolución (tiempo efectivo en estado En Progreso mayor a la meta de su prioridad SLA).',
+    };
   }
-  return `${d.en_meta} tickets se mantienen o cerraron dentro de la ventana meta neta de resolución de su prioridad SLA.`;
+
+  return {
+    encabezado: `✓ ${d.en_meta} Tickets Cumplidos en Meta (${segmentosSlaTecnico.value.pctMeta}%):`,
+    cuerpo: `Tiempo neto dentro del parámetro oficial de ${codArea}.`,
+  };
 });
 
 // ============================================================================
-// 3. MEDIDORES HORIZONTALES Y GRÁFICOS VECTORIALES SVG
+// 3. MEDIDORES HORIZONTALES SLA + CONFIGURACIONES CHART.JS POR ROL
 // ============================================================================
 
 interface ItemMedidorHorizontal {
@@ -2005,21 +1904,50 @@ const bloqueMedidores = computed<{
   items: ItemMedidorHorizontal[];
 }>(() => {
   if (payloadTecnico.value) {
-    const lista = payloadTecnico.value.graficos.top_departamentos.slice(0, 6);
-    const maxCant = Math.max(1, ...lista.map((d) => d.cantidad));
+    const grupos = new Map<
+      string,
+      { etiqueta: string; total: number; evaluados: number; enMeta: number }
+    >();
+
+    for (const t of payloadTecnico.value.bitacora_tickets) {
+      if (t.rol_participacion !== 'PRINCIPAL' || t.estado === 'Cancelado') continue;
+      const sedeCorta = abreviarOficina(t.oficina_solicitante);
+      const clave = `${sedeCorta} · ${t.departamento_solicitante}`;
+      const actual = grupos.get(clave) ?? {
+        etiqueta: clave,
+        total: 0,
+        evaluados: 0,
+        enMeta: 0,
+      };
+      actual.total += 1;
+      if (t.cumple_sla_resolucion !== null) {
+        actual.evaluados += 1;
+        if (t.cumple_sla_resolucion) actual.enMeta += 1;
+      }
+      grupos.set(clave, actual);
+    }
+
+    const topSedes = Array.from(grupos.entries())
+      .sort(([, a], [, b]) => b.total - a.total)
+      .slice(0, 5);
+
     return {
-      titulo: 'Principales Dependencias Atendidas',
-      subtitulo: 'Concentración operativa del especialista por unidad solicitante',
-      etiquetaMeta: 'Distribución relativa',
-      items: lista.map((d) => ({
-        id: `dep-${d.id_departamento}`,
-        etiqueta: d.departamento,
-        auxiliar: d.oficina,
-        valorTexto: `${d.cantidad} casos`,
-        porcentajeBarra: (d.cantidad * 100) / maxCant,
-        metaPct: null,
-        tonoChip: 'info',
-      })),
+      titulo: 'Cumplimiento SLA por Sede / Departamento Atendido',
+      subtitulo: `Efectividad neta del especialista en sus ${topSedes.length} principales dependencias`,
+      etiquetaMeta: 'Línea Negra = Meta 90%',
+      items: topSedes.map(([clave, g]) => {
+        const base = g.evaluados > 0 ? g.evaluados : g.total;
+        const pct = base > 0 ? Math.round((g.enMeta * 1000) / base) / 10 : 0;
+        return {
+          id: `sla-dep-${clave}`,
+          etiqueta: g.etiqueta,
+          auxiliar: `${g.total} tickets`,
+          valorTexto: `${pct}%`,
+          porcentajeBarra: pct,
+          metaPct: 90,
+          tonoChip: claseSemaforoPct(pct, base, 90),
+        };
+      }),
     };
   }
 
@@ -2028,13 +1956,13 @@ const bloqueMedidores = computed<{
     const estabilidad = Math.max(0, Math.round((100 - k.tasa_reapertura_pct) * 100) / 100);
     return {
       titulo: 'Indicadores de Eficiencia Nivel 1 (TI-MT)',
-      subtitulo: 'Desempeño frente a meta institucional del 85%',
-      etiquetaMeta: 'Marca vertical = Meta 85%',
+      subtitulo: 'Cumplimiento frente a estándares operativos de Mesa Técnica',
+      etiquetaMeta: 'Línea Negra = Meta 90%',
       items: [
         {
           id: 'mt-fcr',
           etiqueta: 'Contención FCR sobre Alcance N1',
-          auxiliar: `${k.resueltos_fcr_n1} de ${k.alcance_n1_ti_mt} casos TI-MT`,
+          auxiliar: `${k.resueltos_fcr_n1}/${k.alcance_n1_ti_mt} cerrados`,
           valorTexto: `${k.pct_fcr_sobre_n1}%`,
           porcentajeBarra: k.pct_fcr_sobre_n1,
           metaPct: 85,
@@ -2042,26 +1970,26 @@ const bloqueMedidores = computed<{
         },
         {
           id: 'mt-asig',
-          etiqueta: 'Cumplimiento SLA Triaje y Asignación',
+          etiqueta: 'SLA Triaje y Derivación',
           auxiliar: `Prom. ${formatearMinutos(k.promedio_triaje_asignacion_minutos)}`,
           valorTexto: `${k.pct_sla_asignacion_n1}%`,
           porcentajeBarra: k.pct_sla_asignacion_n1,
-          metaPct: 85,
-          tonoChip: claseSemaforoPct(k.pct_sla_asignacion_n1, k.total_ingresados_periodo, 85),
+          metaPct: 90,
+          tonoChip: claseSemaforoPct(k.pct_sla_asignacion_n1, k.total_ingresados_periodo, 90),
         },
         {
           id: 'mt-conf',
           etiqueta: 'Conformidad Usuaria en Cierres',
-          auxiliar: `${k.cierres_confirmados} confirmados · ${k.cierres_administrativos} admin.`,
+          auxiliar: `${k.cierres_confirmados} confirmados`,
           valorTexto: `${k.pct_conformidad_usuario}%`,
           porcentajeBarra: k.pct_conformidad_usuario,
-          metaPct: 85,
-          tonoChip: claseSemaforoPct(k.pct_conformidad_usuario, k.cierres_confirmados, 85),
+          metaPct: 90,
+          tonoChip: claseSemaforoPct(k.pct_conformidad_usuario, k.cierres_confirmados, 90),
         },
         {
           id: 'mt-calidad',
           etiqueta: 'Estabilidad sin Reapertura',
-          auxiliar: `${k.reaperturas} reaperturas en el período`,
+          auxiliar: `${k.reaperturas} reaperturas`,
           valorTexto: `${estabilidad}%`,
           porcentajeBarra: estabilidad,
           metaPct: 90,
@@ -2075,246 +2003,550 @@ const bloqueMedidores = computed<{
     const lista = payloadGerente.value.comparativa_tecnicos.slice(0, 6);
     return {
       titulo: `Cumplimiento SLA por Especialista (${payloadGerente.value.kpis.codigo_sub_gerencia})`,
-      subtitulo: 'Efectividad individual de resolución neta frente a meta del 85%',
-      etiquetaMeta: 'Marca vertical = Meta 85%',
+      subtitulo: 'Efectividad individual de resolución neta frente a meta institucional',
+      etiquetaMeta: 'Línea Negra = Meta 90%',
       items: lista.map((t) => ({
         id: `tec-${t.tecnico_id}`,
         etiqueta: t.tecnico,
-        auxiliar: `${t.resueltos_cerrados}/${t.asignados_principal} resueltos · ${formatearMinutos(t.minutos_efectivos_totales)} totales`,
+        auxiliar: `${t.resueltos_cerrados}/${t.asignados_principal} cerr.`,
         valorTexto: `${t.pct_sla_resolucion}%`,
         porcentajeBarra: t.pct_sla_resolucion,
-        metaPct: 85,
-        tonoChip: claseSemaforoPct(t.pct_sla_resolucion, t.asignados_principal, 85),
+        metaPct: 90,
+        tonoChip: claseSemaforoPct(t.pct_sla_resolucion, t.asignados_principal, 90),
       })),
     };
   }
 
-  const oficinas = payloadGlobal.value?.top_oficinas_departamentos.top_oficinas.slice(0, 6) ?? [];
+  const oficinas = payloadGlobal.value?.top_oficinas_departamentos.top_oficinas.slice(0, 7) ?? [];
   return {
-    titulo: 'Salud SLA en Principales Oficinas Postales',
-    subtitulo: 'Cumplimiento de resolución en las sedes con mayor demanda del corte',
-    etiquetaMeta: 'Marca vertical = Meta 85%',
+    titulo: 'Salud SLA en Top 7 Sedes y Oficinas Postales',
+    subtitulo: 'Identificación inmediata de oficinas con rezago por déficit de hardware o energía',
+    etiquetaMeta: 'Línea Negra = Meta 90%',
     items: oficinas.map((o) => ({
       id: `ofi-${o.oficina_id}`,
       etiqueta: `${o.codigo_oficina} · ${o.oficina}`,
-      auxiliar: `${o.total} tickets (${o.resueltos_cerrados} resueltos)`,
+      auxiliar: `${o.total} inc.`,
       valorTexto: `${o.pct_sla_resolucion}%`,
       porcentajeBarra: o.pct_sla_resolucion,
-      metaPct: 85,
-      tonoChip: claseSemaforoPct(o.pct_sla_resolucion, o.total, 85),
+      metaPct: 90,
+      tonoChip: claseSemaforoPct(o.pct_sla_resolucion, o.total, 90),
     })),
   };
 });
 
+const COLOR_POR_ESTADO: Record<string, string> = {
+  Cerrado: '#0F766E',
+  'Resuelto - Por Verificar': '#14B8A6',
+  'En Progreso': '#0284C7',
+  Asignado: '#3B82F6',
+  'En Espera': '#F59E0B',
+  'No Resuelto': '#F97316',
+  Reabierto: '#F43F5E',
+  Abierto: '#8B5CF6',
+  Cancelado: '#94A3B8',
+};
+
+const PALETA_PAUSAS = ['#0F766E', '#0284C7', '#F59E0B', '#F43F5E', '#8B5CF6'];
+
+const totalEstadosTecnico = computed(() =>
+  (payloadTecnico.value?.graficos.por_estado ?? []).reduce((acc, e) => acc + e.cantidad, 0),
+);
+
 const titulosGraficos = computed(() => {
   if (payloadTecnico.value) {
+    const tot = totalEstadosTecnico.value;
+    const evals = payloadTecnico.value.kpis.total_asignados;
     return {
       g1Titulo: 'Distribución por Estado',
-      g1Sub: 'Composición actual de la bitácora del especialista',
+      g1Sub:
+        tot !== evals
+          ? `${tot} en bitácora · ${evals} evaluables`
+          : 'Cierres confirmados, admin., pausas y activos',
       g2Titulo: 'Volumen por Dependencia',
-      g2Sub: 'Unidades solicitantes con más atenciones',
+      g2Sub: 'Top oficinas atendidas por el técnico',
     };
   }
   if (payloadMesa.value) {
     return {
-      g1Titulo: 'Embudo por Sub-Gerencia TI',
-      g1Sub: 'Contención TI-MT vs. derivación especializada',
+      g1Titulo: 'Embudo de Derivación',
+      g1Sub: 'TI-MT vs. Sub-Gerencias N2',
       g2Titulo: 'Curva Diaria de Recepción',
-      g2Sub: 'FCR Nivel 1 vs. casos derivados por jornada',
+      g2Sub: 'FCR Nivel 1 vs. Derivados por jornada',
     };
   }
   if (payloadGerente.value) {
     return {
       g1Titulo: 'Carga por Especialista',
-      g1Sub: 'Resueltos/Cerrados vs. Activos y En Espera',
-      g2Titulo: 'Peso por Motivo de Pausa',
-      g2Sub: 'Distribución de minutos detenidos en el área',
+      g1Sub: 'Cerrados vs. Activos en bandeja',
+      g2Titulo: 'Motivos de Pausa SLA',
+      g2Sub: 'Cuellos de botella del área',
     };
   }
   return {
     g1Titulo: 'Evolución Mensual (6 Meses)',
-    g1Sub: 'Volumen de tickets vs. % SLA Resolución',
-    g2Titulo: 'Benchmarking TI-MT · TI-SOP · TI-RED',
-    g2Sub: '% SLA Asignación vs. % SLA Resolución',
+    g1Sub: 'Volumen vs. % SLA Resolución',
+    g2Titulo: 'Benchmarking Áreas TI',
+    g2Sub: 'Asignación vs. Resolución (%)',
   };
 });
 
-const PALETA_DONUT_TOKENS = [
-  'var(--brand-primary)',
-  'var(--info)',
-  'var(--success)',
-  'var(--warning)',
-  'var(--danger)',
-  'var(--st-cerrado)',
-];
+const centroGrafico1 = computed(() => {
+  if (payloadTecnico.value && totalEstadosTecnico.value > 0) {
+    return { total: `${totalEstadosTecnico.value}`, caption: 'tickets' };
+  }
+  return { total: '', caption: '' };
+});
 
-function construirSegmentosDonut(
-  entradas: Array<{ etiqueta: string; valor: number }>,
-  radio = 60,
-) {
-  const circunferencia = 2 * Math.PI * radio;
-  const filtradas = entradas.filter((e) => e.valor > 0);
-  const total = filtradas.reduce((acc, e) => acc + e.valor, 0);
-  let acumulado = 0;
-  const segmentos = filtradas.map((e, idx) => {
-    const longitud = total > 0 ? (e.valor / total) * circunferencia : 0;
-    const pct = total > 0 ? Math.round((e.valor * 1000) / total) / 10 : 0;
-    const seg = {
-      etiqueta: e.etiqueta,
-      valor: e.valor,
-      pct,
-      longitud,
-      offset: acumulado,
-      color: PALETA_DONUT_TOKENS[idx % PALETA_DONUT_TOKENS.length] ?? 'var(--brand-primary)',
+const centroGrafico2 = computed(() => {
+  if (payloadGerente.value) {
+    const tot = payloadGerente.value.motivos_pausa.reduce((a, m) => a + m.minutos_totales, 0);
+    if (tot > 0) {
+      return { total: formatearMinutos(tot), caption: 'en pausa' };
+    }
+  }
+  return { total: '', caption: '' };
+});
+
+const chart1Config = computed<ConfigGraficoInforme | null>(() => {
+  if (payloadTecnico.value) {
+    const items = payloadTecnico.value.graficos.por_estado.filter((e) => e.cantidad > 0);
+    if (items.length === 0) return null;
+
+    const cfg: ChartConfiguration<'doughnut', number[], string> = {
+      type: 'doughnut',
+      data: {
+        labels: items.map((e) => `${e.estado} (${e.cantidad})`),
+        datasets: [
+          {
+            data: items.map((e) => e.cantidad),
+            backgroundColor: items.map((e) => COLOR_POR_ESTADO[e.estado] ?? '#0F766E'),
+            borderColor: '#FFFFFF',
+            borderWidth: 2,
+            hoverOffset: 4,
+          },
+        ],
+      },
+      options: {
+        cutout: '62%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              boxWidth: 9,
+              boxHeight: 9,
+              usePointStyle: true,
+              pointStyle: 'circle',
+              padding: 10,
+              font: { family: 'Inter, sans-serif', size: 10.5 },
+              color: '#475569',
+            },
+          },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const val = Number(ctx.raw ?? 0);
+                const pct =
+                  totalEstadosTecnico.value > 0
+                    ? Math.round((val * 1000) / totalEstadosTecnico.value) / 10
+                    : 0;
+                return ` ${val} tickets (${pct}%)`;
+              },
+            },
+          },
+        },
+      },
     };
-    acumulado += longitud;
-    return seg;
-  });
-  return { circunferencia, total, segmentos };
-}
+    return cfg;
+  }
 
-const donutTecnicoEstados = computed(() =>
-  construirSegmentosDonut(
-    (payloadTecnico.value?.graficos.por_estado ?? []).map((e) => ({
-      etiqueta: e.estado,
-      valor: e.cantidad,
-    })),
-  ),
-);
+  if (payloadMesa.value) {
+    const emb = payloadMesa.value.embudo_derivacion;
+    const datos = [
+      { codigo: 'TI-MT', valor: emb.resueltos_directo_n1 + emb.en_cola_n1 },
+      ...emb.derivados_por_sub_gerencia.slice(0, 4).map((d) => ({
+        codigo: d.codigo,
+        valor: d.total,
+      })),
+    ];
+    if (datos.every((d) => d.valor === 0)) return null;
 
-const topDepartamentosTecnicoChart = computed(() => {
-  const lista = (payloadTecnico.value?.graficos.top_departamentos ?? []).slice(0, 5);
-  const max = Math.max(1, ...lista.map((d) => d.cantidad));
-  return lista.map((d) => ({
-    ...d,
-    pct: Math.round((d.cantidad * 100) / max),
-  }));
-});
-
-const barrasEmbudoMesa = computed(() => {
-  if (!payloadMesa.value) return [];
-  const emb = payloadMesa.value.embudo_derivacion;
-  const datos = [
-    { codigo: 'TI-MT', valor: emb.resueltos_directo_n1 + emb.en_cola_n1 },
-    ...emb.derivados_por_sub_gerencia.slice(0, 4).map((d) => ({
-      codigo: d.codigo,
-      valor: d.total,
-    })),
-  ];
-  const max = Math.max(1, ...datos.map((d) => d.valor));
-  const anchoDisponible = 260;
-  const paso = anchoDisponible / Math.max(1, datos.length);
-  const w = Math.min(38, Math.max(22, paso - 14));
-  return datos.map((d, idx) => ({
-    ...d,
-    x: 34 + idx * paso + (paso - w) / 2,
-    w,
-    h: (d.valor / max) * 118,
-  }));
-});
-
-const barrasCurvaDiariaMesa = computed(() => {
-  const serie = payloadMesa.value?.curva_diaria ?? [];
-  if (serie.length === 0) return [];
-  const max = Math.max(1, ...serie.map((d) => d.fcr_n1 + d.derivados));
-  const anchoDisponible = 286;
-  const paso = anchoDisponible / serie.length;
-  const w = Math.max(4, Math.min(18, paso - 3));
-  const saltoEtiqueta = serie.length > 16 ? 4 : serie.length > 9 ? 2 : 1;
-  return serie.map((d, idx) => ({
-    fecha: d.fecha,
-    diaCorto: d.fecha.slice(8, 10),
-    x: 20 + idx * paso,
-    w,
-    hFcr: (d.fcr_n1 / max) * 118,
-    hDerivados: (d.derivados / max) * 118,
-    mostrarEtiqueta: idx % saltoEtiqueta === 0 || idx === serie.length - 1,
-  }));
-});
-
-const barrasEquipoGerente = computed(() => {
-  const lista = (payloadGerente.value?.comparativa_tecnicos ?? []).slice(0, 6);
-  if (lista.length === 0) return [];
-  const max = Math.max(
-    1,
-    ...lista.map((t) => Math.max(t.resueltos_cerrados, t.activos + t.en_espera)),
-  );
-  const anchoDisponible = 276;
-  const paso = anchoDisponible / lista.length;
-  const barW = Math.max(8, Math.min(16, (paso - 12) / 2));
-  return lista.map((t, idx) => ({
-    id: t.tecnico_id,
-    nombreCorto: (t.tecnico.split(' ')[0] ?? t.tecnico).slice(0, 10),
-    x: 26 + idx * paso + (paso - (barW * 2 + 3)) / 2,
-    barW,
-    hResueltos: (t.resueltos_cerrados / max) * 112,
-    hActivos: ((t.activos + t.en_espera) / max) * 112,
-  }));
-});
-
-const donutGerentePausas = computed(() =>
-  construirSegmentosDonut(
-    (payloadGerente.value?.motivos_pausa ?? []).map((m) => ({
-      etiqueta: m.motivo.split(' ')[0] ?? m.motivo,
-      valor: Math.round(m.minutos_totales),
-    })),
-  ),
-);
-
-const graficoEvolucionGlobal = computed(() => {
-  const lista = payloadGlobal.value?.evolucion_mensual ?? [];
-  if (lista.length === 0) return { puntos: [], polyline: '' };
-  const maxVol = Math.max(1, ...lista.map((m) => m.total));
-  const anchoDisponible = 264;
-  const paso = lista.length > 1 ? anchoDisponible / (lista.length - 1) : 0;
-  const puntos = lista.map((m, idx) => {
-    const x = lista.length > 1 ? 32 + idx * paso : 160;
-    const hVolumen = (m.total / maxVol) * 108;
-    const ySla = 136 - (Math.min(100, Math.max(0, m.pct_sla_resolucion)) / 100) * 108;
-    return {
-      periodo: m.periodo,
-      etiqueta: formatearPeriodoCorto(m.periodo).split(' ')[0] ?? m.periodo,
-      x,
-      hVolumen,
-      ySla,
-      pctSla: Math.round(m.pct_sla_resolucion),
+    const cfg: ChartConfiguration<'bar', number[], string> = {
+      type: 'bar',
+      data: {
+        labels: datos.map((d) => d.codigo),
+        datasets: [
+          {
+            label: 'Tickets',
+            data: datos.map((d) => d.valor),
+            backgroundColor: datos.map((_, idx) => (idx === 0 ? '#10B981' : '#0F766E')),
+            borderRadius: 6,
+            maxBarThickness: 42,
+          },
+        ],
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#475569', font: { size: 11 } } },
+          y: {
+            beginAtZero: true,
+            ticks: { precision: 0, color: '#64748B', font: { size: 11 } },
+            grid: { color: '#F1F5F9' },
+          },
+        },
+      },
     };
-  });
-  return {
-    puntos,
-    polyline: puntos.map((p) => `${p.x},${p.ySla}`).join(' '),
-  };
+    return cfg;
+  }
+
+  if (payloadGerente.value) {
+    const lista = payloadGerente.value.comparativa_tecnicos.slice(0, 6);
+    if (lista.length === 0) return null;
+
+    const cfg: ChartConfiguration<'bar', number[], string> = {
+      type: 'bar',
+      data: {
+        labels: lista.map((t) => (t.tecnico.split(' ')[0] ?? t.tecnico).slice(0, 12)),
+        datasets: [
+          {
+            label: 'Cerrados',
+            data: lista.map((t) => t.resueltos_cerrados),
+            backgroundColor: '#0F766E',
+            borderRadius: 6,
+          },
+          {
+            label: 'Activos',
+            data: lista.map((t) => t.activos + t.en_espera),
+            backgroundColor: '#F59E0B',
+            borderRadius: 6,
+          },
+        ],
+      },
+      options: {
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              usePointStyle: true,
+              boxWidth: 9,
+              font: { family: 'Inter, sans-serif', size: 10.5 },
+              color: '#475569',
+            },
+          },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#475569', font: { size: 11 } } },
+          y: {
+            beginAtZero: true,
+            ticks: { precision: 0, color: '#64748B', font: { size: 11 } },
+            grid: { color: '#F1F5F9' },
+          },
+        },
+      },
+    };
+    return cfg;
+  }
+
+  if (payloadGlobal.value) {
+    const lista = payloadGlobal.value.evolucion_mensual;
+    if (lista.length === 0) return null;
+
+    const cfg: ChartConfiguration<'bar' | 'line', number[], string> = {
+      type: 'bar',
+      data: {
+        labels: lista.map((m) => formatearPeriodoCorto(m.periodo).split(' ')[0] ?? m.periodo),
+        datasets: [
+          {
+            type: 'bar',
+            label: 'Tickets',
+            data: lista.map((m) => m.total),
+            backgroundColor: '#0F766E',
+            borderRadius: 6,
+            yAxisID: 'y',
+          },
+          {
+            type: 'line',
+            label: '% SLA',
+            data: lista.map((m) => Math.round(m.pct_sla_resolucion)),
+            borderColor: '#F43F5E',
+            backgroundColor: '#F43F5E',
+            borderWidth: 2,
+            pointRadius: 3.5,
+            tension: 0.25,
+            yAxisID: 'y1',
+          },
+        ],
+      },
+      options: {
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              usePointStyle: true,
+              boxWidth: 9,
+              font: { family: 'Inter, sans-serif', size: 10.5 },
+              color: '#475569',
+            },
+          },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#475569', font: { size: 11 } } },
+          y: {
+            beginAtZero: true,
+            position: 'left',
+            ticks: { precision: 0, color: '#64748B', font: { size: 10 } },
+            grid: { color: '#F1F5F9' },
+          },
+          y1: {
+            beginAtZero: true,
+            max: 100,
+            position: 'right',
+            ticks: { color: '#F43F5E', font: { size: 10 }, callback: (v) => `${v}%` },
+            grid: { drawOnChartArea: false },
+          },
+        },
+      },
+    };
+    return cfg;
+  }
+
+  return null;
 });
 
-const barrasBenchmarkingGlobal = computed(() => {
-  const lista = payloadGlobal.value?.benchmarking_areas ?? [];
-  if (lista.length === 0) return [];
-  const paso = 276 / lista.length;
-  return lista.map((b, idx) => ({
-    codigo: b.codigo,
-    total: b.total,
-    pctAsig: b.pct_sla_asignacion,
-    pctResol: b.pct_sla_resolucion,
-    x: 24 + idx * paso + (paso - 52) / 2,
-    hAsig: (Math.min(100, Math.max(0, b.pct_sla_asignacion)) / 100) * 112,
-    hResol: (Math.min(100, Math.max(0, b.pct_sla_resolucion)) / 100) * 112,
-  }));
+const chart2Config = computed<ConfigGraficoInforme | null>(() => {
+  if (payloadTecnico.value) {
+    const lista = payloadTecnico.value.graficos.top_departamentos.slice(0, 5);
+    if (lista.length === 0) return null;
+
+    const conteoNombres = new Map<string, number>();
+    for (const d of lista) {
+      conteoNombres.set(d.departamento, (conteoNombres.get(d.departamento) ?? 0) + 1);
+    }
+
+    const etiquetas = lista.map((d) => {
+      const repetido = (conteoNombres.get(d.departamento) ?? 0) > 1;
+      const base = repetido ? `${abreviarOficina(d.oficina)} · ${d.departamento}` : d.departamento;
+      return base.length > 26 ? `${base.slice(0, 24)}…` : base;
+    });
+
+    const cfg: ChartConfiguration<'bar', number[], string> = {
+      type: 'bar',
+      data: {
+        labels: etiquetas,
+        datasets: [
+          {
+            label: 'Tickets',
+            data: lista.map((d) => d.cantidad),
+            backgroundColor: '#0F766E',
+            borderRadius: 6,
+            maxBarThickness: 28,
+          },
+        ],
+      },
+      options: {
+        indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        scales: {
+          x: {
+            beginAtZero: true,
+            ticks: { precision: 0, color: '#64748B', font: { size: 11 } },
+            grid: { color: '#F1F5F9' },
+          },
+          y: {
+            grid: { display: false },
+            ticks: { color: '#334155', font: { family: 'Inter, sans-serif', size: 11 } },
+          },
+        },
+      },
+    };
+    return cfg;
+  }
+
+  if (payloadMesa.value) {
+    const serie = payloadMesa.value.curva_diaria;
+    if (serie.length === 0) return null;
+
+    const cfg: ChartConfiguration<'bar', number[], string> = {
+      type: 'bar',
+      data: {
+        labels: serie.map((d) => d.fecha.slice(8, 10)),
+        datasets: [
+          {
+            label: 'FCR Nivel 1',
+            data: serie.map((d) => d.fcr_n1),
+            backgroundColor: '#0F766E',
+            borderRadius: 5,
+          },
+          {
+            label: 'Derivados N2',
+            data: serie.map((d) => d.derivados),
+            backgroundColor: '#F43F5E',
+            borderRadius: 5,
+          },
+        ],
+      },
+      options: {
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              usePointStyle: true,
+              boxWidth: 9,
+              font: { family: 'Inter, sans-serif', size: 10.5 },
+              color: '#475569',
+            },
+          },
+        },
+        scales: {
+          x: {
+            stacked: true,
+            grid: { display: false },
+            ticks: { color: '#64748B', font: { size: 10 } },
+          },
+          y: {
+            stacked: true,
+            beginAtZero: true,
+            ticks: { precision: 0, color: '#64748B', font: { size: 10 } },
+            grid: { color: '#F1F5F9' },
+          },
+        },
+      },
+    };
+    return cfg;
+  }
+
+  if (payloadGerente.value) {
+    const items = payloadGerente.value.motivos_pausa.filter((m) => m.minutos_totales > 0);
+    if (items.length === 0) return null;
+
+    const cfg: ChartConfiguration<'doughnut', number[], string> = {
+      type: 'doughnut',
+      data: {
+        labels: items.map((m) => `${m.motivo} (${m.pct_minutos}%)`),
+        datasets: [
+          {
+            data: items.map((m) => Math.round(m.minutos_totales)),
+            backgroundColor: items.map(
+              (_, idx) => PALETA_PAUSAS[idx % PALETA_PAUSAS.length] ?? '#0F766E',
+            ),
+            borderColor: '#FFFFFF',
+            borderWidth: 2,
+          },
+        ],
+      },
+      options: {
+        cutout: '60%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              usePointStyle: true,
+              pointStyle: 'circle',
+              boxWidth: 9,
+              font: { family: 'Inter, sans-serif', size: 10.5 },
+              color: '#475569',
+            },
+          },
+        },
+      },
+    };
+    return cfg;
+  }
+
+  if (payloadGlobal.value) {
+    const lista = payloadGlobal.value.benchmarking_areas;
+    if (lista.length === 0) return null;
+
+    const cfg: ChartConfiguration<'bar', number[], string> = {
+      type: 'bar',
+      data: {
+        labels: lista.map((b) => `${b.codigo} (${b.total})`),
+        datasets: [
+          {
+            label: 'Asignación',
+            data: lista.map((b) => Math.round(b.pct_sla_asignacion)),
+            backgroundColor: '#14B8A6',
+            borderRadius: 5,
+          },
+          {
+            label: 'Resolución',
+            data: lista.map((b) => Math.round(b.pct_sla_resolucion)),
+            backgroundColor: '#0F766E',
+            borderRadius: 5,
+          },
+        ],
+      },
+      options: {
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              usePointStyle: true,
+              boxWidth: 9,
+              font: { family: 'Inter, sans-serif', size: 10.5 },
+              color: '#475569',
+            },
+          },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#475569', font: { size: 11 } } },
+          y: {
+            beginAtZero: true,
+            max: 100,
+            ticks: { color: '#64748B', font: { size: 10 }, callback: (v) => `${v}%` },
+            grid: { color: '#F1F5F9' },
+          },
+        },
+      },
+    };
+    return cfg;
+  }
+
+  return null;
 });
 
-const topDepartamentosGlobalChart = computed(() => {
+const chart3Config = computed<ConfigGraficoInforme | null>(() => {
   const lista = (payloadGlobal.value?.top_oficinas_departamentos.top_departamentos ?? []).slice(
     0,
-    6,
+    7,
   );
-  const max = Math.max(1, ...lista.map((d) => d.total));
-  return lista.map((d) => ({
-    ...d,
-    pct: Math.round((d.total * 100) / max),
-  }));
+  if (lista.length === 0) return null;
+
+  const cfg: ChartConfiguration<'bar', number[], string> = {
+    type: 'bar',
+    data: {
+      labels: lista.map((d) => `${abreviarOficina(d.oficina)} · ${d.departamento}`),
+      datasets: [
+        {
+          label: 'Incidencias',
+          data: lista.map((d) => d.total),
+          backgroundColor: '#0F766E',
+          borderRadius: 6,
+          maxBarThickness: 24,
+        },
+      ],
+    },
+    options: {
+      indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          beginAtZero: true,
+          ticks: { precision: 0, color: '#64748B', font: { size: 11 } },
+          grid: { color: '#F1F5F9' },
+        },
+        y: {
+          grid: { display: false },
+          ticks: { color: '#334155', font: { family: 'Inter, sans-serif', size: 11 } },
+        },
+      },
+    },
+  };
+  return cfg;
 });
 
 // ============================================================================
-// 4. NODOS UNIFICADOS PARA LÍNEA DE TIEMPO Y TABLA FORMAL SEGÚN ROL
+// 4. NODOS UNIFICADOS PARA LÍNEA DE TIEMPO Y TABLA FORMAL
 // ============================================================================
 
 interface NodoTrazabilidad {
@@ -2322,54 +2554,53 @@ interface NodoTrazabilidad {
   codigo: string;
   titulo: string;
   subtitulo: string;
+  servicio: string;
   descripcion: string;
-  estadoTicket?: EstadoTicket;
   prioridad?: string;
   metricaPrimariaLabel: string;
   metricaPrimariaValor: string;
   metricaSecundaria: string;
+  pausaDescontadaTexto: string;
   fechaTexto: string;
   barraLabel: string;
   pctBarra: number;
+  estadoCorto: string;
   semaforo: 'ok' | 'warn' | 'bad' | 'info';
   etiquetaSemaforo: string;
 }
 
 const encabezadoTrazabilidad = computed(() => {
+  const nombre = authStore.usuario?.nombre ?? '';
   if (payloadTecnico.value) {
     return {
-      titulo: 'Cronología Auditada de Tickets Atendidos',
-      subtitulo:
-        'Cada registro refleja participación Principal o Apoyo, consumo neto de ventana SLA y pausas descontadas',
+      titulo: `Línea de Tiempo Cronológica de Intervenciones${nombre ? ` — ${nombre}` : ''}`,
+      subtitulo: 'Cada nodo muestra consumo de ventana SLA neta, pausas descontadas y conformidad',
     };
   }
   if (payloadMesa.value) {
     return {
-      titulo: 'Bandeja de Control y Actuaciones de Gobernanza Nivel 1',
-      subtitulo:
-        'Tickets por verificar, cola TI-MT, reaperturas, suplencias ejecutadas y cierres administrativos',
+      titulo: 'Cronología de Eventos de Triaje, Suplencias y Control de Calidad',
+      subtitulo: 'Trazabilidad de actuaciones de Mesa Técnica Nivel 1',
     };
   }
   if (payloadGerente.value) {
     return {
-      titulo: `Detalle Operativo de Tickets del Equipo (${payloadGerente.value.kpis.codigo_sub_gerencia})`,
-      subtitulo:
-        'Trazabilidad de tiempos de asignación, atención efectiva, apoyos activos y pausas por ticket',
+      titulo: `Intervenciones Recientes Auditadas en ${payloadGerente.value.kpis.codigo_sub_gerencia}`,
+      subtitulo: 'Consolidado cronológico de los especialistas del área',
     };
   }
   return {
-    titulo: 'Consolidado Ejecutivo por Sub-Gerencia TI',
-    subtitulo:
-      'Plantilla operativa, carga activa, backlog en espera, cierres y cumplimiento SLA por unidad',
+    titulo: 'Auditoría Consolidada de Sub-Gerencias e Intervenciones Destacadas',
+    subtitulo: 'Trazabilidad transversal TI-MT · TI-SOP · TI-RED',
   };
 });
 
 const ETIQUETA_CONTROL_MESA: Record<string, string> = {
-  POR_VERIFICAR: 'Por Verificar Cierre',
-  ABIERTO_N1: 'En Cola Nivel 1',
-  REABIERTO: 'Ticket Reabierto',
-  SUPLENCIA: 'Asignado en Suplencia',
-  CIERRE_ADMINISTRATIVO: 'Cierre Administrativo',
+  POR_VERIFICAR: 'Por Verificar',
+  ABIERTO_N1: 'Abierto N1',
+  REABIERTO: 'Reabierto',
+  SUPLENCIA: 'Suplencia',
+  CIERRE_ADMINISTRATIVO: 'Admin.',
 };
 
 const nodosTimelineBase = computed<NodoTrazabilidad[]>(() => {
@@ -2378,24 +2609,28 @@ const nodosTimelineBase = computed<NodoTrazabilidad[]>(() => {
       const metaMin = Math.max(1, t.meta_resolucion_minutos);
       const pctVentana = Math.min(100, (t.tiempo_efectivo_minutos * 100) / metaMin);
       const semaforo: 'ok' | 'warn' | 'bad' =
-        t.estado === 'En Espera'
-          ? 'warn'
-          : t.cumple_sla_resolucion === false
-            ? 'bad'
-            : 'ok';
+        t.estado === 'En Espera' ? 'warn' : t.cumple_sla_resolucion === false ? 'bad' : 'ok';
       const etiquetaSemaforo =
         t.estado === 'En Espera'
-          ? 'EN PAUSA'
+          ? 'PAUSA'
           : t.cumple_sla_resolucion === false
             ? 'EXCEDIDO'
-            : 'EN META';
+            : 'CUMPLE';
+      const estadoCorto =
+        t.estado === 'Cerrado'
+          ? 'Confirmado'
+          : t.estado === 'Resuelto - Por Verificar'
+            ? 'Por Verificar'
+            : t.estado;
+
       return {
         key: `tec-${t.rol_participacion}-${t.id}`,
         codigo: t.folio,
-        titulo: `${t.oficina_solicitante} · ${t.departamento_solicitante}`,
-        subtitulo: t.rol_participacion === 'APOYO' ? 'Colaboración de Apoyo' : 'Responsable Principal',
-        descripcion: `${t.catalogo_incidencia}${t.ultimo_motivo_pausa ? ` · Última pausa: ${t.ultimo_motivo_pausa}` : ''}`,
-        estadoTicket: t.estado,
+        titulo: `${abreviarOficina(t.oficina_solicitante)} · ${t.departamento_solicitante}`,
+        subtitulo:
+          t.rol_participacion === 'APOYO' ? 'Colaboración de Apoyo' : 'Responsable Principal',
+        servicio: t.catalogo_incidencia,
+        descripcion: `${t.catalogo_incidencia}${t.ultimo_motivo_pausa ? ` · Pausa registrada: ${t.ultimo_motivo_pausa}.` : '.'}`,
         prioridad: t.prioridad,
         metricaPrimariaLabel: 'Tiempo Neto',
         metricaPrimariaValor: formatearMinutos(t.tiempo_efectivo_minutos),
@@ -2403,9 +2638,12 @@ const nodosTimelineBase = computed<NodoTrazabilidad[]>(() => {
           t.tiempo_pausa_minutos > 0
             ? `Pausa desc.: ${formatearMinutos(t.tiempo_pausa_minutos)}`
             : `Meta: ${formatearMinutos(t.meta_resolucion_minutos)}`,
+        pausaDescontadaTexto:
+          t.tiempo_pausa_minutos > 0 ? formatearMinutos(t.tiempo_pausa_minutos) : '',
         fechaTexto: formatearFechaHoraCorta(t.fecha_creacion),
         barraLabel: 'Ventana SLA',
         pctBarra: pctVentana,
+        estadoCorto,
         semaforo,
         etiquetaSemaforo,
       };
@@ -2420,27 +2658,30 @@ const nodosTimelineBase = computed<NodoTrazabilidad[]>(() => {
           : b.categoria_control === 'POR_VERIFICAR' || b.categoria_control === 'SUPLENCIA'
             ? 'warn'
             : 'info';
+      const etiquetaCorto = ETIQUETA_CONTROL_MESA[b.categoria_control] ?? b.categoria_control;
       return {
         key: `mt-${b.id}`,
         codigo: b.folio,
         titulo: `${b.departamento_solicitante} · ${b.solicitante}`,
         subtitulo: `${b.codigo_sub_gerencia} (${b.tecnico ?? 'Sin técnico asignado'})`,
-        descripcion: `${ETIQUETA_CONTROL_MESA[b.categoria_control] ?? b.categoria_control}${b.cantidad_reaperturas > 0 ? ` · ${b.cantidad_reaperturas} reapertura(s)` : ''}${b.tuvo_suplencia ? ' · Suplencia N1 registrada' : ''}`,
-        estadoTicket: b.estado,
+        servicio: etiquetaCorto,
+        descripcion: `${etiquetaCorto}${b.cantidad_reaperturas > 0 ? ` · ${b.cantidad_reaperturas} reapertura(s)` : ''}${b.tuvo_suplencia ? ' · Suplencia N1 registrada' : ''}`,
         prioridad: b.prioridad,
         metricaPrimariaLabel: 'En estado actual',
         metricaPrimariaValor: formatearMinutos(b.minutos_en_estado_actual),
         metricaSecundaria: b.tipo_cierre ? `Cierre: ${b.tipo_cierre}` : '',
+        pausaDescontadaTexto: '',
         fechaTexto: formatearFechaHoraCorta(b.fecha_creacion),
-        barraLabel: 'Prioridad control',
+        barraLabel: 'Ventana SLA',
         pctBarra:
           b.categoria_control === 'POR_VERIFICAR'
             ? 85
             : b.categoria_control === 'REABIERTO'
               ? 100
               : 55,
+        estadoCorto: etiquetaCorto,
         semaforo,
-        etiquetaSemaforo: ETIQUETA_CONTROL_MESA[b.categoria_control] ?? b.categoria_control,
+        etiquetaSemaforo: b.categoria_control === 'REABIERTO' ? 'PAUSA' : 'CUMPLE',
       };
     });
   }
@@ -2448,33 +2689,32 @@ const nodosTimelineBase = computed<NodoTrazabilidad[]>(() => {
   if (payloadGerente.value) {
     return payloadGerente.value.detalle_equipo.map((t) => {
       const semaforo: 'ok' | 'warn' | 'bad' =
-        t.estado === 'En Espera'
-          ? 'warn'
-          : t.cumple_sla_resolucion === false
-            ? 'bad'
-            : 'ok';
+        t.estado === 'En Espera' ? 'warn' : t.cumple_sla_resolucion === false ? 'bad' : 'ok';
       return {
         key: `ga-${t.id}`,
         codigo: t.folio,
         titulo: t.tecnico ?? 'Sin especialista asignado',
         subtitulo: `${t.departamento_solicitante}${t.cantidad_apoyos > 0 ? ` · +${t.cantidad_apoyos} apoyo(s)` : ''}`,
+        servicio: t.catalogo_incidencia,
         descripcion: `${t.catalogo_incidencia}${t.ultimo_motivo_pausa ? ` · Pausa: ${t.ultimo_motivo_pausa}` : ''}${t.tuvo_suplencia ? ' · Asignado en suplencia N1' : ''}`,
-        estadoTicket: t.estado,
         prioridad: t.prioridad,
-        metricaPrimariaLabel: 'Efectivo',
+        metricaPrimariaLabel: 'Tiempo Neto',
         metricaPrimariaValor: formatearMinutos(t.tiempo_efectivo_minutos),
         metricaSecundaria: `Asig.: ${formatearMinutos(t.tiempo_asignacion_minutos)} · Pausa: ${formatearMinutos(t.tiempo_pausa_minutos)}`,
+        pausaDescontadaTexto:
+          t.tiempo_pausa_minutos > 0 ? formatearMinutos(t.tiempo_pausa_minutos) : '',
         fechaTexto: formatearFechaHoraCorta(t.fecha_creacion),
-        barraLabel: 'SLA Asig./Res.',
+        barraLabel: 'Ventana SLA',
         pctBarra:
           t.cumple_sla_resolucion === false ? 100 : t.cumple_sla_asignacion === false ? 75 : 45,
+        estadoCorto: t.estado,
         semaforo,
         etiquetaSemaforo:
           t.estado === 'En Espera'
-            ? 'EN PAUSA'
+            ? 'PAUSA'
             : t.cumple_sla_resolucion === false
-              ? 'SLA EXCEDIDO'
-              : 'EN META',
+              ? 'EXCEDIDO'
+              : 'CUMPLE',
       };
     });
   }
@@ -2484,9 +2724,9 @@ const nodosTimelineBase = computed<NodoTrazabilidad[]>(() => {
     const semaforo: 'ok' | 'warn' | 'bad' | 'info' =
       totalVol === 0
         ? 'info'
-        : sg.pct_sla_resolucion >= 85
+        : sg.pct_sla_resolucion >= 90
           ? 'ok'
-          : sg.pct_sla_resolucion >= 73
+          : sg.pct_sla_resolucion >= 75
             ? 'warn'
             : 'bad';
     return {
@@ -2494,13 +2734,16 @@ const nodosTimelineBase = computed<NodoTrazabilidad[]>(() => {
       codigo: sg.codigo,
       titulo: sg.sub_gerencia,
       subtitulo: `${sg.tecnicos_activos} especialistas activos`,
+      servicio: 'Consolidado Sub-Gerencia',
       descripcion: `Resueltos/Cerrados: ${sg.resueltos_cerrados} · Carga activa: ${sg.carga_activa} · En espera: ${sg.en_espera} · No resueltos: ${sg.no_resueltos} · Cierres admin.: ${sg.cierres_administrativos}`,
       metricaPrimariaLabel: 'SLA Resolución',
       metricaPrimariaValor: `${sg.pct_sla_resolucion}%`,
       metricaSecundaria: `SLA Asig.: ${sg.pct_sla_asignacion}% · Conformidad: ${sg.pct_conformidad_usuario}%`,
+      pausaDescontadaTexto: '',
       fechaTexto: '',
       barraLabel: 'Cumplimiento',
       pctBarra: sg.pct_sla_resolucion,
+      estadoCorto: `${sg.pct_sla_resolucion}%`,
       semaforo,
       etiquetaSemaforo: `${sg.pct_sla_resolucion}% SLA`,
     };
@@ -2515,6 +2758,7 @@ const nodosTimelineFiltrados = computed(() => {
       n.codigo.toLowerCase().includes(q) ||
       n.titulo.toLowerCase().includes(q) ||
       n.subtitulo.toLowerCase().includes(q) ||
+      n.servicio.toLowerCase().includes(q) ||
       n.descripcion.toLowerCase().includes(q),
   );
 });
@@ -2524,35 +2768,45 @@ const nodosTimelinePaginados = computed(() =>
 );
 
 const columnasTablaTrazabilidad: QTableColumn<NodoTrazabilidad>[] = [
-  { name: 'codigo', label: 'Código / Folio', field: 'codigo', align: 'left', sortable: true },
-  { name: 'titulo', label: 'Dependencia / Responsable', field: 'titulo', align: 'left', sortable: true },
-  { name: 'descripcion', label: 'Incidencia y Trazabilidad', field: 'descripcion', align: 'left' },
-  { name: 'metrica', label: 'Reloj / SLA', field: 'metricaPrimariaValor', align: 'left' },
-  { name: 'semaforo', label: 'Dictamen', field: 'etiquetaSemaforo', align: 'right' },
+  { name: 'codigo', label: 'Folio', field: 'codigo', align: 'left', sortable: true },
+  { name: 'fechaTexto', label: 'Timestamp', field: 'fechaTexto', align: 'left', sortable: true },
+  { name: 'titulo', label: 'Sede / Departamento', field: 'titulo', align: 'left', sortable: true },
+  { name: 'servicio', label: 'Servicio', field: 'servicio', align: 'left', sortable: true },
+  { name: 'descripcion', label: 'Diagnóstico y Solución', field: 'descripcion', align: 'left' },
+  {
+    name: 'metricaPrimariaValor',
+    label: 'Tiempo Neto',
+    field: 'metricaPrimariaValor',
+    align: 'left',
+  },
+  { name: 'semaforo', label: 'SLA', field: 'etiquetaSemaforo', align: 'right' },
 ];
 
 const columnasHallazgosTecnico: QTableColumn<
   InformeGestionTecnicoPayload['hallazgos_repuestos'][number]
 >[] = [
-  { name: 'folio', label: 'Folio', field: 'folio', align: 'left', sortable: true },
+  { name: 'folio', label: 'Folio Origen', field: 'folio', align: 'left', sortable: true },
   {
     name: 'departamento_solicitante',
-    label: 'Dependencia',
+    label: 'Sede / Oficina Postal',
     field: 'departamento_solicitante',
     align: 'left',
     sortable: true,
   },
-  { name: 'detalle', label: 'Diagnóstico / Repuesto o Causa Raíz', field: 'catalogo_incidencia', align: 'left' },
   {
-    name: 'tiempo_pausa_minutos',
-    label: 'Tiempo Detenido',
-    field: 'tiempo_pausa_minutos',
-    align: 'center',
-    sortable: true,
-    format: (v: number) => formatearMinutos(v),
+    name: 'catalogo_incidencia',
+    label: 'Componente / Insumo',
+    field: 'catalogo_incidencia',
+    align: 'left',
   },
-  { name: 'estado', label: 'Estado', field: 'estado', align: 'center' },
-  { name: 'prioridad', label: 'Prioridad', field: 'prioridad', align: 'right' },
+  {
+    name: 'detalle',
+    label: 'Especificación Técnica / Causa Raíz',
+    field: 'causa_raiz',
+    align: 'left',
+  },
+  { name: 'estado', label: 'Estado Reloj', field: 'estado', align: 'center' },
+  { name: 'prioridad', label: 'Prioridad', field: 'prioridad', align: 'center' },
 ];
 
 const columnasComparativaGerente: QTableColumn<
@@ -2629,13 +2883,116 @@ const columnasTopOficinasGlobal: QTableColumn<
   },
 ];
 
+// ============================================================================
+// 5. ANEXO Y CAPTURA PNG HD PARA VISTA PREVIA PDF INSTITUCIONAL
+// ============================================================================
+
+const anexoParaPdf = computed<PdfAnexoTabla | null>(() => {
+  if (payloadTecnico.value) {
+    return {
+      titulo: 'Anexo de Hallazgos de Infraestructura y Repuestos Requeridos',
+      subtitulo: 'Generado automáticamente a partir de tickets En Espera y No Resuelto del corte',
+      columnas: [
+        'Folio',
+        'Dependencia',
+        'Diagnóstico / Repuesto o Causa Raíz',
+        'Tiempo Detenido',
+        'Estado',
+        'Prioridad',
+      ],
+      filas: payloadTecnico.value.hallazgos_repuestos.map((h) => [
+        h.folio,
+        h.departamento_solicitante,
+        h.causa_raiz || h.observacion || h.catalogo_incidencia,
+        formatearMinutos(h.tiempo_pausa_minutos),
+        h.estado,
+        h.prioridad,
+      ]),
+    };
+  }
+
+  if (payloadGerente.value) {
+    return {
+      titulo: `Anexo Operativo: Comparativa de Especialistas (${payloadGerente.value.kpis.codigo_sub_gerencia})`,
+      subtitulo: 'Balance de carga, apoyos y cumplimiento SLA individual',
+      columnas: [
+        'Especialista',
+        'Asignados',
+        'Res./Cerr.',
+        'Activos',
+        'En Espera',
+        'Tiempo Efectivo',
+        'SLA Resol.',
+      ],
+      filas: payloadGerente.value.comparativa_tecnicos.map((t) => [
+        t.tecnico,
+        `${t.asignados_principal}`,
+        `${t.resueltos_cerrados}`,
+        `${t.activos}`,
+        `${t.en_espera}`,
+        formatearMinutos(t.minutos_efectivos_totales),
+        `${t.pct_sla_resolucion}%`,
+      ]),
+    };
+  }
+
+  if (payloadGlobal.value) {
+    return {
+      titulo: 'Anexo Territorial: Top Oficinas Postales Solicitantes',
+      subtitulo: 'Sedes con mayor volumen de atención y nivel de cumplimiento SLA',
+      columnas: ['Código', 'Oficina Postal', 'Tickets', 'Resueltos / Cerrados', 'SLA Resolución'],
+      filas: payloadGlobal.value.top_oficinas_departamentos.top_oficinas.map((o) => [
+        o.codigo_oficina,
+        o.oficina,
+        `${o.total}`,
+        `${o.resueltos_cerrados}`,
+        `${o.pct_sla_resolucion}%`,
+      ]),
+    };
+  }
+
+  return null;
+});
+
 const codigoDocumentoPdf = computed(() => {
   const rol = informe.value?.meta.vista ?? 'TI';
   return `DOC-DTIC-${rol}-${periodoSeleccionadoClave.value}`;
 });
 
-function imprimirDocumentoPdf(): void {
-  window.print();
+function abrirVistaPreviaPdf(): void {
+  const capturas: PdfGraficoItem[] = [];
+
+  const img1 = chart1Ref.value?.toPng() ?? '';
+  if (img1) {
+    capturas.push({
+      titulo: titulosGraficos.value.g1Titulo,
+      subtitulo: titulosGraficos.value.g1Sub,
+      imgSrc: img1,
+    });
+  }
+
+  const img2 = chart2Ref.value?.toPng() ?? '';
+  if (img2) {
+    capturas.push({
+      titulo: titulosGraficos.value.g2Titulo,
+      subtitulo: titulosGraficos.value.g2Sub,
+      imgSrc: img2,
+    });
+  }
+
+  if (payloadGlobal.value) {
+    const img3 = chart3Ref.value?.toPng() ?? '';
+    if (img3) {
+      capturas.push({
+        titulo: 'Top Unidades y Departamentos Solicitantes',
+        subtitulo: 'Focalización de recursos para renovación tecnológica y energía',
+        imgSrc: img3,
+      });
+    }
+  }
+
+  graficosCapturadosPdf.value = capturas;
+  modalPdfAbierto.value = true;
 }
 
 // ============================================================================
@@ -2758,7 +3115,7 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
 }
 
-// Franja superior unificada (idéntica a las vistas hermanas aprobadas)
+// Franja superior unificada
 .corte-mensual-shell {
   padding: 12px 14px;
 }
@@ -2805,10 +3162,15 @@ onBeforeUnmount(() => {
   color: var(--danger);
 }
 
-// Hoja de Narrativa Ejecutiva (Modelo 3 adaptado a tokens Linear Inset Emerald)
+// Hoja de Narrativa Ejecutiva (Modelo 3 adaptado a tema claro y oscuro)
 .narrative-sheet {
+  background: linear-gradient(
+    180deg,
+    var(--surface-card) 0%,
+    color-mix(in srgb, var(--brand-primary) 5%, var(--surface-card)) 100%
+  ) !important;
   border-color: var(--border-strong) !important;
-  border-left: 4px solid var(--brand-primary) !important;
+  border-left: 5px solid var(--brand-primary) !important;
 }
 
 .narrative-mark {
@@ -2824,6 +3186,54 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
+.docx-compare-btn {
+  background: var(--surface-card);
+  border-radius: var(--radius-sm);
+}
+
+.docx-diff-box {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  line-height: 1.5;
+
+  &--before {
+    background: var(--danger-soft);
+    border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+  }
+
+  &--after {
+    background: var(--success-soft);
+    border-color: color-mix(in srgb, var(--success) 30%, transparent);
+  }
+
+  &__title {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+
+    &--before {
+      color: var(--danger);
+    }
+
+    &--after {
+      color: var(--success);
+    }
+  }
+}
+
+.docx-diff-list {
+  color: var(--text-secondary);
+
+  code {
+    background: var(--surface-card);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+  }
+}
+
 .section-kicker {
   display: block;
   font-size: 0.68rem;
@@ -2833,7 +3243,7 @@ onBeforeUnmount(() => {
   color: var(--brand-ink);
 
   &--warn {
-    color: var(--warning);
+    color: var(--danger);
   }
 }
 
@@ -2846,11 +3256,59 @@ onBeforeUnmount(() => {
 }
 
 .narrative-body {
-  background: var(--surface-subtle);
+  background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
-  line-height: 1.55;
+  line-height: 1.65;
+}
+
+.narrative-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  margin: 0 2px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.82rem;
+
+  &--teal {
+    background: var(--brand-primary-soft);
+    color: var(--brand-ink);
+  }
+
+  &--ok {
+    background: var(--success-soft);
+    color: var(--success);
+  }
+
+  &--warn {
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
+
+  &--bad {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+}
+
+.informes-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 1199px) {
+  .informes-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  .informes-kpi-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .section-title {
@@ -2865,85 +3323,40 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--border-subtle);
 }
 
-// Tarjetas KPI tabulares
-.kpi-pill-card {
-  height: 100%;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-card);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 3px;
+// Auditoría Didáctica de Fórmula SLA (TECNICO)
+.sla-audit-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text-primary);
+}
 
-  &--primary {
-    background: var(--brand-primary-soft);
-    border-color: var(--border-strong);
-  }
+.sla-formula-pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--brand-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.sla-tab-pill {
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-ui),
+    opacity var(--transition-ui);
 
   &--ok {
     background: var(--success-soft);
-  }
-
-  &--warn {
-    background: var(--warning-soft);
-  }
-
-  &__label {
-    font-size: 0.68rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-muted);
-  }
-
-  &__value {
-    font-size: 1.3rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--text-primary);
-  }
-
-  &__sub {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-  }
-}
-
-// Barra segmentada interactiva SLA (TECNICO)
-.sla-segmented-bar {
-  display: flex;
-  width: 100%;
-  min-height: 36px;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  border: 1px solid var(--border-subtle);
-}
-
-.sla-seg {
-  border: none;
-  padding: 6px 10px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: opacity var(--transition-ui);
-
-  &:hover {
-    opacity: 0.9;
-  }
-
-  &--active {
-    outline: 2px solid var(--text-primary);
-    outline-offset: -2px;
-  }
-
-  &--ok {
-    background: var(--success);
-    color: var(--brand-on-primary);
+    color: var(--success);
   }
 
   &--warn {
@@ -2952,8 +3365,57 @@ onBeforeUnmount(() => {
   }
 
   &--bad {
-    background: var(--danger);
-    color: var(--brand-on-primary);
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  &--active {
+    border-color: currentColor;
+  }
+}
+
+.sla-bar-track {
+  display: flex;
+  width: 100%;
+  height: 32px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+}
+
+.sla-bar-seg {
+  border: none;
+  padding: 0 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity var(--transition-ui);
+
+  &--ok {
+    background: #10b981;
+    color: #ffffff;
+  }
+
+  &--warn {
+    background: #fbbf24;
+    color: #0f172a;
+  }
+
+  &--bad {
+    background: #f43f5e;
+    color: #ffffff;
+  }
+
+  &--dim {
+    opacity: 0.84;
+
+    &:hover {
+      opacity: 1;
+    }
   }
 }
 
@@ -2986,11 +3448,31 @@ onBeforeUnmount(() => {
   }
 }
 
-// Medidores horizontales con línea de meta
+// Medidores horizontales con línea negra de meta (Bullet Meter)
 .bullet-meter {
+  &__val {
+    font-size: 0.82rem;
+
+    &--ok {
+      color: var(--success);
+    }
+    &--warn {
+      color: var(--brand-ink);
+    }
+    &--bad {
+      color: var(--danger);
+    }
+    &--info {
+      color: var(--brand-ink);
+    }
+    &--neutral {
+      color: var(--text-muted);
+    }
+  }
+
   &__track {
     position: relative;
-    height: 9px;
+    height: 10px;
     border-radius: var(--radius-pill);
     background: var(--surface-subtle);
     border: 1px solid var(--border-subtle);
@@ -3004,13 +3486,13 @@ onBeforeUnmount(() => {
     transition: width var(--transition-ui);
 
     &--ok {
-      background: var(--success);
+      background: #10b981;
     }
     &--warn {
-      background: var(--warning);
+      background: #0f766e;
     }
     &--bad {
-      background: var(--danger);
+      background: #f43f5e;
     }
     &--info {
       background: var(--info);
@@ -3027,63 +3509,8 @@ onBeforeUnmount(() => {
   }
 }
 
-// Gráficos SVG nativos
-.chart-donut-svg {
-  width: 158px;
-  height: 158px;
-}
-
-.donut-center-total {
-  fill: var(--text-primary);
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.donut-center-caption {
-  fill: var(--text-muted);
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.chart-svg-wide {
-  width: 100%;
-  height: 175px;
-}
-
-.chart-axis-line {
-  stroke: var(--border-subtle);
-  stroke-width: 1;
-}
-
-.chart-value-label {
-  fill: var(--text-primary);
-  font-size: 9.5px;
-  font-weight: 700;
-}
-
-.chart-tick-label {
-  fill: var(--text-muted);
-  font-size: 9.5px;
-  font-weight: 600;
-}
-
-.chart-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.72rem;
-  color: var(--text-secondary);
-}
-
-.chart-legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
 .hbar-track {
-  height: 7px;
+  height: 8px;
   border-radius: var(--radius-pill);
   background: var(--surface-subtle);
   overflow: hidden;
@@ -3095,13 +3522,13 @@ onBeforeUnmount(() => {
   background: var(--brand-primary);
 
   &--ok {
-    background: var(--success);
+    background: #10b981;
   }
   &--warn {
-    background: var(--warning);
+    background: #fbbf24;
   }
   &--bad {
-    background: var(--danger);
+    background: #f43f5e;
   }
   &--info {
     background: var(--info);
@@ -3172,13 +3599,13 @@ onBeforeUnmount(() => {
     border: 3px solid var(--surface-card);
 
     &--ok {
-      background: var(--success);
+      background: #10b981;
     }
     &--warn {
-      background: var(--warning);
+      background: #fbbf24;
     }
     &--bad {
-      background: var(--danger);
+      background: #f43f5e;
     }
     &--info {
       background: var(--info);
@@ -3225,78 +3652,6 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
 }
 
-// Visor e impresión PDF Institucional
-.pdf-dialog-backdrop {
-  background: var(--shell-outer-bg);
-  min-height: 100%;
-  overflow-y: auto;
-}
-
-.pdf-sheet-wrapper {
-  max-width: 980px;
-  margin: 0 auto;
-  background: var(--surface-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.pdf-toolbar {
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-subtle);
-}
-
-.pdf-cintillo {
-  border: 1.5px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
-}
-
-.pdf-logo-badge {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-sm);
-  background: var(--brand-primary);
-  color: var(--brand-on-primary);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.65rem;
-  line-height: 1.15;
-  flex-shrink: 0;
-}
-
-.pdf-title-divider {
-  border-bottom: 2px solid var(--brand-primary);
-}
-
-.pdf-formal-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.75rem;
-
-  th,
-  td {
-    border: 1px solid var(--border-subtle);
-    padding: 7px 9px;
-    text-align: left;
-    vertical-align: top;
-  }
-
-  th {
-    background: var(--surface-subtle);
-    color: var(--text-muted);
-    font-size: 0.68rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-}
-
-.pdf-sign-line {
-  border-top: 1px solid var(--text-secondary);
-}
-
 @media (max-width: 599px) {
   .trazabilidad-search {
     width: 100%;
@@ -3307,16 +3662,6 @@ onBeforeUnmount(() => {
 @media print {
   .no-print {
     display: none !important;
-  }
-
-  .pdf-dialog-backdrop {
-    padding: 0 !important;
-    background: transparent !important;
-  }
-
-  .pdf-sheet-wrapper {
-    max-width: 100% !important;
-    border: none !important;
   }
 }
 </style>
