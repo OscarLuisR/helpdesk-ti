@@ -8,7 +8,7 @@ import {
   type ServiceCatalog,
   type ServiceCatalogPayload,
 } from '@/stores/useCatalogStore';
-import { esDepartamentoTI, useDepartmentsStore, type Department } from '@/stores/useDepartmentsStore';
+import { esDepartamentoOperativoTI, useDepartmentsStore, type Department } from '@/stores/useDepartmentsStore';
 import { usePrioridadesStore, type PrioridadItem } from '@/stores/usePrioridadesStore';
 import { ordenarPorTexto } from '@/utils/ordenarOpciones';
 
@@ -125,7 +125,7 @@ export function useCatalogView() {
     { valor: 'TODAS', etiqueta: 'Todos los departamentos' },
     ...ordenarPorTexto(
       departmentsStore.departments
-        .filter((d) => esDepartamentoTI(d))
+        .filter((d) => esDepartamentoOperativoTI(d))
         .map((d) => ({
           valor: d.id,
           etiqueta: d.nombre,

@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
 import type { EstadoTicket, Prioridad, Ticket } from '@/models/types';
 import { useAuthStore } from '@/stores/authStore';
+import { usePrioridadesStore } from '@/stores/usePrioridadesStore';
 import { useTicketStore } from '@/stores/ticketStore';
 import { esDepartamentoTI, useDepartmentsStore } from '@/stores/useDepartmentsStore';
 import { ordenarPorTexto } from '@/utils/ordenarOpciones';
@@ -13,7 +14,8 @@ export const FILTRO_PRIORIDAD_TODAS = 'TODAS';
 
 export type ValorFiltroDepartamento = number;
 export type ValorFiltroTecnico = number | 'SIN_ASIGNAR' | typeof FILTRO_TECNICO_TODOS;
-export type ValorFiltroPrioridad = Prioridad | typeof FILTRO_PRIORIDAD_TODAS;
+// El valor es el `nombre` real del catálogo (lo que espera `prm_prioridad` en PostgreSQL)
+export type ValorFiltroPrioridad = string;
 
 export const PRIORIDADES_DISPONIBLES: readonly Prioridad[] = ['Crítica', 'Alta', 'Media', 'Baja'];
 
@@ -169,6 +171,7 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
   const estadosFiltro = ref<EstadoTicket[]>([]);
   const idDepartamentoFiltro = ref<ValorFiltroDepartamento>(FILTRO_DEPTO_TODAS);
   const idTecnicoFiltro = ref<ValorFiltroTecnico>(FILTRO_TECNICO_TODOS);
+  const prioridadesStore = usePrioridadesStore();
   const prioridadFiltro = ref<ValorFiltroPrioridad>(FILTRO_PRIORIDAD_TODAS);
 
   // 🛡️ [FASE 4.2 - ESCALABILIDAD] Paginación real server-side (PostgreSQL LIMIT/OFFSET + COUNT(*) OVER())
@@ -188,12 +191,22 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     ['ADMINISTRADOR', 'MESA_TECNICA', 'DIRECTOR', 'GERENTE_AREA'].includes(authStore.role ?? ''),
   );
 
-  const mostrarFiltroPrioridad = computed(() => authStore.role === 'TECNICO');
+  // Prioridades visible para todos los roles de la bandeja
+  const mostrarFiltroPrioridad = computed(() => true);
 
-  const opcionesPrioridadesFiltro = computed<OpcionFiltroSelect<ValorFiltroPrioridad>[]>(() => [
-    { valor: FILTRO_PRIORIDAD_TODAS, etiqueta: 'Todas las prioridades' },
-    ...PRIORIDADES_DISPONIBLES.map((p) => ({ valor: p, etiqueta: p })),
-  ]);
+  // Catálogo real (GET /prioridades, cacheado en Pinia). Ese endpoint solo lo permite ADMINISTRADOR y
+  // MESA_TECNICA; para el resto de roles se usa la lista estática como respaldo.
+  const opcionesPrioridadesFiltro = computed<OpcionFiltroSelect<ValorFiltroPrioridad>[]>(() => {
+    const activas = [...prioridadesStore.prioridadesActivas].sort(
+      (a, b) => a.tiempo_meta_resolucion_horas - b.tiempo_meta_resolucion_horas,
+    );
+    const nombres: readonly string[] =
+      activas.length > 0 ? activas.map((p) => p.nombre) : PRIORIDADES_DISPONIBLES;
+    return [
+      { valor: FILTRO_PRIORIDAD_TODAS, etiqueta: 'Todas las prioridades' },
+      ...nombres.map((n) => ({ valor: n, etiqueta: n })),
+    ];
+  });
 
   // 🛡️ [FASE 3 - UI COMBOS] Opciones dinámicas ordenadas A-Z preservando las opciones centinela arriba
   const opcionesDepartamentosTi = computed<OpcionFiltroSelect<ValorFiltroDepartamento>[]>(() => {
@@ -367,6 +380,12 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
   }
 
   onMounted(() => {
+    if (
+      ['ADMINISTRADOR', 'MESA_TECNICA'].includes(authStore.role ?? '') &&
+      prioridadesStore.prioridades.length === 0
+    ) {
+      void prioridadesStore.cargarPrioridades().catch(() => []);
+    }
     montado = true;
     void recargarTickets();
     if (mostrarFiltroDepartamento.value) {

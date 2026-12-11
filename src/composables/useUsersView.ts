@@ -4,7 +4,11 @@ import { PATRON_NOMBRE_USUARIO } from '@/composables/useAuth';
 import { opcionesCambioEstado, useConfirmacion } from '@/composables/useConfirmacion';
 import { useAuthStore } from '@/stores/authStore';
 import { useConfiguracionesStore } from '@/stores/useConfiguracionesStore';
-import { useDepartmentsStore, type Department } from '@/stores/useDepartmentsStore';
+import {
+  esDepartamentoTI,
+  useDepartmentsStore,
+  type Department,
+} from '@/stores/useDepartmentsStore';
 import { useRolesStore, type RolItem } from '@/stores/useRolesStore';
 import {
   useUsersStore,
@@ -171,6 +175,7 @@ export function useUsersView() {
   const busqueda = ref('');
   const filtroEstado = ref<string>('Todos');
   const filtroRol = ref<number | 'TODOS'>('TODOS');
+  const filtroDepartamento = ref<number | null>(null);
   const paginacion = ref<NonNullable<QTableProps['pagination']>>({
     sortBy: null,
     descending: false,
@@ -215,11 +220,23 @@ export function useUsersView() {
     ),
   ]);
 
+  // Todos los departamentos de la Gerencia TI (Gerencia TI + Sub-Gerencias TI), A-Z
+  const opcionesFiltroDepartamento = computed(() =>
+    ordenarPorTexto(
+      departmentsStore.departments
+        .filter((d) => esDepartamentoTI(d))
+        .map((d) => ({ valor: d.id, etiqueta: d.nombre })),
+      (op) => op.etiqueta,
+    ),
+  );
+
   const usuariosFiltrados = computed<User[]>(() => {
     const q = (busqueda.value ?? '').trim().toLowerCase();
     return usersStore.users.filter((u) => {
       const coincideEstado = filtroEstado.value === 'Todos' || u.estado === filtroEstado.value;
       const coincideRol = filtroRol.value === 'TODOS' || u.id_rol === filtroRol.value;
+      const coincideDepartamento =
+        filtroDepartamento.value === null || u.id_departamento === filtroDepartamento.value;
       const coincideTexto =
         !q ||
         [
@@ -231,11 +248,11 @@ export function useUsersView() {
           u.rol,
           u.email ?? '',
         ].some((c) => c.toLowerCase().includes(q));
-      return coincideEstado && coincideRol && coincideTexto;
+      return coincideEstado && coincideRol && coincideDepartamento && coincideTexto;
     });
   });
 
-  watch([busqueda, filtroEstado, filtroRol], () => {
+  watch([busqueda, filtroEstado, filtroRol, filtroDepartamento], () => {
     paginaActual.value = 1;
   });
 
@@ -390,6 +407,8 @@ export function useUsersView() {
     busqueda,
     filtroEstado,
     filtroRol,
+    filtroDepartamento,
+    opcionesFiltroDepartamento,
     paginacion,
     filasPorPagina,
     paginaActual,

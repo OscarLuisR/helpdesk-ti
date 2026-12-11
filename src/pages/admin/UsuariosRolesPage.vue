@@ -28,7 +28,7 @@
     <q-card flat bordered class="modern-card overflow-hidden">
       <div class="toolbar-section q-pa-md">
         <div class="row items-center q-col-gutter-sm">
-          <div class="col-12 col-sm-6 col-md-5">
+          <div class="col-12 col-sm-6 col-md-4">
             <q-input
               v-model="busqueda"
               debounce="300"
@@ -40,7 +40,7 @@
               <template #prepend><q-icon name="search" class="muted" /></template>
             </q-input>
           </div>
-          <div class="col-12 col-sm-6 col-md-4">
+          <div class="col-12 col-sm-6 col-md-3">
             <q-select
               v-model="filtroRol"
               :options="opcionesFiltroRol"
@@ -53,7 +53,22 @@
               options-dense
             />
           </div>
-          <div class="col-12 col-sm-12 col-md-3">
+          <div class="col-12 col-sm-6 col-md-3">
+            <q-select
+              v-model="filtroDepartamento"
+              :options="opcionesFiltroDepartamento"
+              option-value="valor"
+              option-label="etiqueta"
+              emit-value
+              map-options
+              dense
+              outlined
+              clearable
+              options-dense
+              label="Departamento TI"
+            />
+          </div>
+          <div class="col-12 col-sm-6 col-md-2">
             <q-select
               v-model="filtroEstado"
               :options="OPCIONES_FILTRO_ESTADO"
@@ -358,6 +373,8 @@ const {
   busqueda,
   filtroEstado,
   filtroRol,
+  filtroDepartamento,
+  opcionesFiltroDepartamento,
   paginacion,
   filasPorPagina,
   paginaActual,

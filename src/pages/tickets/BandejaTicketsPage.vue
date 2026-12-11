@@ -355,7 +355,6 @@ import {
   FILTRO_DEPTO_TODAS,
   FILTRO_PRIORIDAD_TODAS,
   FILTRO_TECNICO_TODOS,
-  PRIORIDADES_DISPONIBLES,
   avatarSolicitanteStyle,
   inicialesSolicitante,
   useTickets,
@@ -535,7 +534,9 @@ watch(
 
     if (tienePrioridad) {
       const prioNormalizada = prioridadParam.trim().toLowerCase();
-      const prioMatch = PRIORIDADES_DISPONIBLES.find((p) => p.toLowerCase() === prioNormalizada);
+      const prioMatch = opcionesPrioridadesFiltro.value
+        .map((o) => o.valor)
+        .find((p) => p.toLowerCase() === prioNormalizada);
       if (prioMatch && mostrarFiltroPrioridad.value) {
         prioridadFiltro.value = prioMatch;
         busqueda.value = '';

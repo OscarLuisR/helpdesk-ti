@@ -109,7 +109,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useQuasar, type QForm } from 'quasar';
 import type { ServiceCatalog, ServiceCatalogPayload } from '@/stores/useCatalogStore';
-import { esDepartamentoTI, type Department } from '@/stores/useDepartmentsStore';
+import { esDepartamentoOperativoTI, type Department } from '@/stores/useDepartmentsStore';
 import type { PrioridadItem } from '@/stores/usePrioridadesStore';
 import { ordenarPorTexto } from '@/utils/ordenarOpciones';
 
@@ -139,7 +139,7 @@ const activoToggle = ref(true);
 const opcionesDepartamento = computed(() =>
   ordenarPorTexto(
     props.departamentos.filter(
-      (d) => (d.is_activo && esDepartamentoTI(d)) || d.id === props.servicioEditar?.id_departamento,
+      (d) => (d.is_activo && esDepartamentoOperativoTI(d)) || d.id === props.servicioEditar?.id_departamento,
     ),
     (d) => d.nombre,
   ),

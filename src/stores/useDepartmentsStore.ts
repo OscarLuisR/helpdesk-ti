@@ -38,6 +38,11 @@ export function esDepartamentoTI(departamento: Pick<Department, 'id_tipo_departa
   return TIPOS_DEPARTAMENTO_TI_PERMITIDOS.has(departamento.id_tipo_departamento);
 }
 
+// Solo Sub-Gerencias TI operativas (tipo 2) atienden tickets; excluye Gerencia TI (tipo 1)
+export function esDepartamentoOperativoTI(departamento: Pick<Department, 'id_tipo_departamento'>): boolean {
+  return departamento.id_tipo_departamento === 2;
+}
+
 export interface DepartamentoApi {
   id: number;
   codigo: string;
