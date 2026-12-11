@@ -23,13 +23,13 @@
             </q-input>
           </div>
           <div class="col-12 col-sm-6 col-md-3">
-            <q-select v-model="filtroDepartamento" :options="opcionesFiltroDepartamento" option-value="valor" option-label="etiqueta" emit-value map-options dense outlined options-dense />
+            <q-select v-model="filtroDepartamento" :options="opcionesFiltroDepartamento" option-value="valor" option-label="etiqueta" emit-value map-options dense outlined clearable options-dense :label="filtroDepartamento === null ? 'Todas las Sub-Gerencias TI' : 'Sub-Gerencia TI'" />
           </div>
           <div class="col-12 col-sm-6 col-md-3">
-            <q-select v-model="filtroPrioridad" :options="opcionesFiltroPrioridad" option-value="valor" option-label="etiqueta" emit-value map-options dense outlined options-dense />
+            <q-select v-model="filtroPrioridad" :options="opcionesFiltroPrioridad" option-value="valor" option-label="etiqueta" emit-value map-options dense outlined clearable options-dense :label="filtroPrioridad === null ? 'Todas las prioridades' : 'Prioridad'" />
           </div>
           <div class="col-12 col-sm-6 col-md-2">
-            <q-select v-model="filtroEstado" :options="OPCIONES_FILTRO_ESTADO" dense outlined options-dense />
+            <q-select v-model="filtroEstado" :options="OPCIONES_FILTRO_ESTADO" dense outlined clearable options-dense :label="filtroEstado === null ? 'Todos los estados' : 'Estado'" />
           </div>
         </div>
       </div>

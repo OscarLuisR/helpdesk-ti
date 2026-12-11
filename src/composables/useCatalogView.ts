@@ -62,10 +62,10 @@ export const COLUMNAS_CATALOGO: QTableColumn<ServiceCatalog>[] = [
 
 export const OPCIONES_FILAS_POR_PAGINA_CATALOGO = [3, 5, 10, 15, 20];
 
-export const OPCIONES_FILTRO_ESTADO: readonly string[] = ['Todos', 'Activo', 'Inactivo'];
+export const OPCIONES_FILTRO_ESTADO: readonly string[] = ['Activo', 'Inactivo'];
 
 export interface OpcionSelectCatalogo {
-  valor: number | 'TODAS';
+  valor: number;
   etiqueta: string;
 }
 
@@ -84,9 +84,9 @@ export function useCatalogView() {
   } = useConfirmacion();
 
   const busqueda = ref('');
-  const filtroDepartamento = ref<number | 'TODAS'>('TODAS');
-  const filtroPrioridad = ref<number | 'TODAS'>('TODAS');
-  const filtroEstado = ref<string>('Todos');
+  const filtroDepartamento = ref<number | null>(null);
+  const filtroPrioridad = ref<number | null>(null);
+  const filtroEstado = ref<string | null>(null);
 
   const paginacion = ref<NonNullable<QTableProps['pagination']>>({
     sortBy: null,
@@ -120,9 +120,8 @@ export function useCatalogView() {
   const prioridadesCatalogo = computed<PrioridadItem[]>(() => prioridadesStore.prioridades);
 
   // 🛡️ [FASE 2 - REGLA OPERATIVA TI] Solo departamentos del área de TI (tipos 1 y 2) y sin prefijo de código
-  // 🛡️ [FASE 3 - UI COMBOS] Opciones ordenadas A-Z preservando "Todos/Todas..." arriba
+  // 🛡️ [FASE 3 - UI COMBOS] Opciones ordenadas A-Z 
   const opcionesFiltroDepartamento = computed<OpcionSelectCatalogo[]>(() => [
-    { valor: 'TODAS', etiqueta: 'Todos los departamentos' },
     ...ordenarPorTexto(
       departmentsStore.departments
         .filter((d) => esDepartamentoOperativoTI(d))
@@ -135,7 +134,6 @@ export function useCatalogView() {
   ]);
 
   const opcionesFiltroPrioridad = computed<OpcionSelectCatalogo[]>(() => [
-    { valor: 'TODAS', etiqueta: 'Todas las prioridades' },
     ...ordenarPorTexto(
       prioridadesStore.prioridades.map((p) => ({
         valor: p.id,
@@ -149,11 +147,11 @@ export function useCatalogView() {
     const q = (busqueda.value ?? '').trim().toLowerCase();
     return store.services.filter((s) => {
       const matchEstado =
-        filtroEstado.value === 'Todos' || s.estado === (filtroEstado.value as EstadoServicio);
+        filtroEstado.value === null || s.estado === (filtroEstado.value as EstadoServicio);
       const matchDepto =
-        filtroDepartamento.value === 'TODAS' || s.id_departamento === filtroDepartamento.value;
+        filtroDepartamento.value === null || s.id_departamento === filtroDepartamento.value;
       const matchPrioridad =
-        filtroPrioridad.value === 'TODAS' || s.id_prioridad === filtroPrioridad.value;
+        filtroPrioridad.value === null || s.id_prioridad === filtroPrioridad.value;
       const matchText =
         !q ||
         [s.nombre, s.departamento, s.codigo_departamento, s.prioridad].some((txt) =>

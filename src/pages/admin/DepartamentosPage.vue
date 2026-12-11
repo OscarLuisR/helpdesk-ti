@@ -59,7 +59,9 @@
               input-debounce="150"
               dense
               outlined
+              clearable
               options-dense
+              :label="filtroOficina === null ? 'Todas las oficinas' : 'Oficina'"
               :disable="oficinaFiltroBloqueadaPorTipo"
               @filter="filtrarOpcionesOficina"
             >
@@ -85,7 +87,9 @@
               map-options
               dense
               outlined
+              clearable
               options-dense
+              :label="filtroTipo === null ? 'Todos los tipos' : 'Tipo'"
               :disable="tipoFiltroBloqueadoPorOficina"
             >
               <q-tooltip v-if="tipoFiltroBloqueadoPorOficina">
@@ -99,7 +103,9 @@
               :options="OPCIONES_FILTRO_ESTADO"
               dense
               outlined
+              clearable
               options-dense
+              :label="filtroEstado === null ? 'Todos los estados' : 'Estado'"
             />
           </div>
         </div>
@@ -123,7 +129,7 @@
             label="Ver todos"
             size="sm"
             class="shrink-0"
-            @click="filtrarPorTipo('TODOS')"
+            @click="filtrarPorTipo(null)"
           />
         </div>
       </div>

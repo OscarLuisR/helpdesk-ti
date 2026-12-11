@@ -67,11 +67,10 @@
         <!-- Filtro Sub-Gerencia TI: exclusivo DIRECTOR y ADMINISTRADOR -->
         <div v-if="esVistaGlobal" class="col-12 col-sm-6 col-md-3">
           <div class="corte-selector-zone">
-            <span class="corte-selector-label">Sub-Gerencia TI</span>
             <q-select
               v-model="filtroSubGerenciaId"
               :options="areasTiActivas"
-              :display-value="etiquetaSubGerenciaFiltro"
+              :label="filtroSubGerenciaId === null ? 'Todas las Sub-Gerencias TI' : 'Sub-Gerencia TI'"
               option-value="id"
               option-label="nombre"
               emit-value
@@ -90,11 +89,10 @@
         <!-- Filtro Especialista del Área: exclusivo GERENTE_AREA -->
         <div v-if="esVistaGerente" class="col-12 col-sm-6 col-md-3">
           <div class="corte-selector-zone">
-            <span class="corte-selector-label">Especialista del Área</span>
             <q-select
               v-model="filtroTecnicoId"
               :options="opcionesTecnicosGerente"
-              :display-value="etiquetaTecnicoFiltro"
+              :label="filtroTecnicoId === null ? 'Todos los técnicos' : 'Técnico'"
               option-value="id"
               option-label="nombre"
               emit-value
@@ -113,11 +111,10 @@
         <!-- Filtro Estado -->
         <div class="col-12 col-sm-6 col-md-2">
           <div class="corte-selector-zone">
-            <span class="corte-selector-label">Estado</span>
             <q-select
               v-model="filtroEstado"
               :options="ESTADOS_DISPONIBLES"
-              :display-value="filtroEstado ?? 'Todos'"
+              :label="filtroEstado === null ? 'Todos los estados' : 'Estado'"
               outlined
               dense
               clearable
@@ -132,11 +129,10 @@
         <!-- Filtro Prioridad -->
         <div class="col-12 col-sm-6 col-md-2">
           <div class="corte-selector-zone">
-            <span class="corte-selector-label">Prioridad</span>
             <q-select
               v-model="filtroPrioridad"
               :options="PRIORIDADES_DISPONIBLES"
-              :display-value="filtroPrioridad ?? 'Todas'"
+              :label="filtroPrioridad === null ? 'Todas las prioridades' : 'Prioridad'"
               outlined
               dense
               clearable
@@ -1181,14 +1177,6 @@ const areasTiActivas = computed(() =>
   ),
 );
 
-const etiquetaSubGerenciaFiltro = computed(() => {
-  if (filtroSubGerenciaId.value === null) return 'Todas las Sub-Gerencias';
-  return (
-    areasTiActivas.value.find((d) => d.id === filtroSubGerenciaId.value)?.nombre ??
-    'Todas las Sub-Gerencias'
-  );
-});
-
 const opcionesTecnicosGerente = computed(() => {
   const desdeStore = ticketStore.tecnicosDisponibles.map((t) => ({
     id: t.id,
@@ -1205,14 +1193,6 @@ const opcionesTecnicosGerente = computed(() => {
     );
   }
   return [];
-});
-
-const etiquetaTecnicoFiltro = computed(() => {
-  if (filtroTecnicoId.value === null) return 'Todo el equipo';
-  return (
-    opcionesTecnicosGerente.value.find((t) => t.id === filtroTecnicoId.value)?.nombre ??
-    'Todo el equipo'
-  );
 });
 
 const etiquetaAlcanceSesion = computed(() => {
@@ -3143,9 +3123,6 @@ onBeforeUnmount(() => {
   }
 
   :deep(.q-field__native) {
-    min-height: 38px;
-    padding-top: 0;
-    padding-bottom: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;

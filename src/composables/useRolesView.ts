@@ -49,7 +49,7 @@ export const COLUMNAS_ROLES: QTableColumn<RolItem>[] = [
 
 export const OPCIONES_FILAS_POR_PAGINA_ROLES: number[] = [3, 5, 10, 15, 20];
 
-export const OPCIONES_FILTRO_ESTADO_ROL: readonly string[] = ['Todos', 'Activo', 'Inactivo'];
+export const OPCIONES_FILTRO_ESTADO_ROL: readonly string[] = ['Activo', 'Inactivo'];
 
 const CHIP_POR_CODIGO: Record<string, string> = {
   ADMINISTRADOR: 'brand',
@@ -74,7 +74,7 @@ export function useRolesView() {
   } = useConfirmacion();
 
   const busqueda = ref('');
-  const filtroEstado = ref<string>('Todos');
+  const filtroEstado = ref<string | null>(null);
 
   const paginacion = ref<NonNullable<QTableProps['pagination']>>({
     sortBy: null,
@@ -110,7 +110,7 @@ export function useRolesView() {
     const q = busqueda.value.trim().toLowerCase();
     return store.roles.filter((r) => {
       const matchEstado =
-        filtroEstado.value === 'Todos' || r.estado === (filtroEstado.value as EstadoRol);
+        filtroEstado.value === null || r.estado === (filtroEstado.value as EstadoRol);
 
       const matchBusqueda =
         !q || [String(r.id), r.codigo, r.nombre].some((txt) => txt.toLowerCase().includes(q));

@@ -50,7 +50,7 @@ export const COLUMNAS_OFICINAS: QTableColumn<Oficina>[] = [
 
 export const OPCIONES_FILAS_POR_PAGINA_OFICINAS: number[] = [5, 10, 15, 25, 50];
 
-export const OPCIONES_FILTRO_ESTADO: readonly string[] = ['Todos', 'Activo', 'Inactivo'];
+export const OPCIONES_FILTRO_ESTADO: readonly string[] = ['Activo', 'Inactivo'];
 
 function normalizarTextoBusqueda(valor: string): string {
   return valor
@@ -78,7 +78,7 @@ export function useOficinasView() {
   }
 
   const busqueda = ref('');
-  const filtroEstado = ref<string>('Todos');
+  const filtroEstado = ref<string | null>(null);
 
   const paginacion = ref<NonNullable<QTableProps['pagination']>>({
     sortBy: 'nombre',
@@ -112,7 +112,7 @@ export function useOficinasView() {
     const q = normalizarTextoBusqueda(busqueda.value ?? '');
     return store.oficinas.filter((o) => {
       const matchEstado =
-        filtroEstado.value === 'Todos' || o.estado === (filtroEstado.value as EstadoOficina);
+        filtroEstado.value === null || o.estado === (filtroEstado.value as EstadoOficina);
 
       const matchBusqueda =
         !q ||

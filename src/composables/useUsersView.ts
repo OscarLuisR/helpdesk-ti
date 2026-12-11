@@ -85,10 +85,10 @@ export const COLUMNAS_USUARIOS: QTableColumn<User>[] = [
 
 export const OPCIONES_FILAS_POR_PAGINA_USUARIOS: number[] = [3, 5, 10, 15, 20];
 
-export const OPCIONES_FILTRO_ESTADO: readonly string[] = ['Todos', 'Activo', 'Inactivo'];
+export const OPCIONES_FILTRO_ESTADO: readonly string[] = ['Activo', 'Inactivo'];
 
 export interface OpcionFiltroRol {
-  valor: number | 'TODOS';
+  valor: number;
   etiqueta: string;
 }
 
@@ -173,8 +173,8 @@ export function useUsersView() {
   } = useConfirmacion();
 
   const busqueda = ref('');
-  const filtroEstado = ref<string>('Todos');
-  const filtroRol = ref<number | 'TODOS'>('TODOS');
+  const filtroEstado = ref<string | null>(null);
+  const filtroRol = ref<number | null>(null);
   const filtroDepartamento = ref<number | null>(null);
   const paginacion = ref<NonNullable<QTableProps['pagination']>>({
     sortBy: null,
@@ -213,7 +213,6 @@ export function useUsersView() {
 
   // 🛡️ [FASE 3 - UI COMBOS] Roles ordenados A-Z preservando "Todos los roles" arriba
   const opcionesFiltroRol = computed<OpcionFiltroRol[]>(() => [
-    { valor: 'TODOS', etiqueta: 'Todos los roles' },
     ...ordenarPorTexto(
       rolesStore.roles.map((r) => ({ valor: r.id, etiqueta: r.nombre })),
       (op) => op.etiqueta,
@@ -233,8 +232,8 @@ export function useUsersView() {
   const usuariosFiltrados = computed<User[]>(() => {
     const q = (busqueda.value ?? '').trim().toLowerCase();
     return usersStore.users.filter((u) => {
-      const coincideEstado = filtroEstado.value === 'Todos' || u.estado === filtroEstado.value;
-      const coincideRol = filtroRol.value === 'TODOS' || u.id_rol === filtroRol.value;
+      const coincideEstado = filtroEstado.value === null || u.estado === filtroEstado.value;
+      const coincideRol = filtroRol.value === null || u.id_rol === filtroRol.value;
       const coincideDepartamento =
         filtroDepartamento.value === null || u.id_departamento === filtroDepartamento.value;
       const coincideTexto =

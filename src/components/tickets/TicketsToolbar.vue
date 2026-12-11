@@ -45,12 +45,14 @@
           map-options
           outlined
           dense
+          clearable
           options-dense
           hide-bottom-space
+          :label="idDepartamentoFiltro === null ? 'Todas las Sub-Gerencias TI' : 'Sub-Gerencia TI'"
           aria-label="Filtrar por Sub-Gerencia TI"
           class="select-toolbar"
           @update:model-value="
-            (val) => emit('update:idDepartamentoFiltro', Number(val ?? FILTRO_DEPTO_TODAS))
+            (val) => emit('update:idDepartamentoFiltro', (val ?? null) as ValorFiltroDepartamento | null)
           "
         />
       </div>
@@ -66,12 +68,14 @@
           map-options
           outlined
           dense
+          clearable
           options-dense
           hide-bottom-space
+          :label="prioridadFiltro === null ? 'Todas las prioridades' : 'Prioridad'"
           aria-label="Filtrar por prioridad SLA"
           class="select-toolbar"
           @update:model-value="
-            (val) => emit('update:prioridadFiltro', (val as ValorFiltroPrioridad) ?? FILTRO_PRIORIDAD_TODAS)
+            (val) => emit('update:prioridadFiltro', (val as ValorFiltroPrioridad | null) ?? null)
           "
         />
       </div>
@@ -87,15 +91,17 @@
           map-options
           outlined
           dense
+          clearable
           options-dense
           hide-bottom-space
+          :label="idTecnicoFiltro === null ? 'Todos los técnicos' : 'Técnico'"
           aria-label="Filtrar por técnico"
           class="select-toolbar"
           @update:model-value="
             (val) =>
               emit(
                 'update:idTecnicoFiltro',
-                (val as ValorFiltroTecnico) ?? FILTRO_TECNICO_TODOS,
+                (val as ValorFiltroTecnico | null) ?? null,
               )
           "
         />
@@ -163,9 +169,6 @@
 import { computed } from 'vue';
 import SelectorMesCalendario from '@/components/common/SelectorMesCalendario.vue';
 import {
-  FILTRO_DEPTO_TODAS,
-  FILTRO_PRIORIDAD_TODAS,
-  FILTRO_TECNICO_TODOS,
   type OpcionFiltroSelect,
   type ValorFiltroDepartamento,
   type ValorFiltroPrioridad,
@@ -176,9 +179,9 @@ import type { EstadoTicket } from '@/models/types';
 const props = defineProps<{
   busqueda: string;
   estadosFiltro: EstadoTicket[];
-  idDepartamentoFiltro: ValorFiltroDepartamento;
-  idTecnicoFiltro: ValorFiltroTecnico;
-  prioridadFiltro: ValorFiltroPrioridad;
+  idDepartamentoFiltro: ValorFiltroDepartamento | null;
+  idTecnicoFiltro: ValorFiltroTecnico | null;
+  prioridadFiltro: ValorFiltroPrioridad | null;
   anioSeleccionado: number;
   mesSeleccionado: number;
   anioActualSistema: number;
@@ -197,9 +200,9 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:busqueda': [valor: string];
   'update:estadosFiltro': [valor: EstadoTicket[]];
-  'update:idDepartamentoFiltro': [valor: ValorFiltroDepartamento];
-  'update:idTecnicoFiltro': [valor: ValorFiltroTecnico];
-  'update:prioridadFiltro': [valor: ValorFiltroPrioridad];
+  'update:idDepartamentoFiltro': [valor: ValorFiltroDepartamento | null];
+  'update:idTecnicoFiltro': [valor: ValorFiltroTecnico | null];
+  'update:prioridadFiltro': [valor: ValorFiltroPrioridad | null];
   seleccionarMes: [anio: number, mesIndex: number];
   desplazarMes: [delta: -1 | 1];
   irMesActual: [];
@@ -209,9 +212,9 @@ const emit = defineEmits<{
 const cantidadFiltrosActivos = computed(
   () =>
     props.estadosFiltro.length +
-    (props.idDepartamentoFiltro !== FILTRO_DEPTO_TODAS ? 1 : 0) +
-    (props.idTecnicoFiltro !== FILTRO_TECNICO_TODOS ? 1 : 0) +
-    (props.prioridadFiltro !== FILTRO_PRIORIDAD_TODAS ? 1 : 0),
+    (props.idDepartamentoFiltro !== null ? 1 : 0) +
+    (props.idTecnicoFiltro !== null ? 1 : 0) +
+    (props.prioridadFiltro !== null ? 1 : 0),
 );
 </script>
 
@@ -237,7 +240,6 @@ const cantidadFiltrosActivos = computed(
   width: 100%;
 
   :deep(.q-field__control),
-  :deep(.q-field__native),
   :deep(.q-field__marginal) {
     min-height: 40px;
     height: 40px;

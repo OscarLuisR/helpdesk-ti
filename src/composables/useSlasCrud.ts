@@ -74,7 +74,7 @@ export const COLUMNAS_SLAS: QTableColumn<PrioridadItem>[] = [
 
 export const OPCIONES_FILAS_POR_PAGINA_SLAS = [3, 5, 10, 15, 20];
 
-export const OPCIONES_FILTRO_ESTADO: readonly string[] = ['Todos', 'Activo', 'Inactivo'];
+export const OPCIONES_FILTRO_ESTADO: readonly string[] = ['Activo', 'Inactivo'];
 
 export function claseChipPrioridad(nombre: string): string {
   const norm = nombre
@@ -111,7 +111,7 @@ export function useSlasCrud() {
   } = useConfirmacion();
 
   const busqueda = ref('');
-  const filtroEstado = ref<string>('Todos');
+  const filtroEstado = ref<string | null>(null);
   const paginacion = ref<NonNullable<QTableProps['pagination']>>({
     sortBy: null,
     descending: false,
@@ -144,7 +144,7 @@ export function useSlasCrud() {
   const slas = computed<PrioridadItem[]>(() => {
     const q = (busqueda.value ?? '').trim().toLowerCase();
     return prioridadesStore.prioridades.filter((p) => {
-      const matchEstado = filtroEstado.value === 'Todos' || p.estado === filtroEstado.value;
+      const matchEstado = filtroEstado.value === null || p.estado === filtroEstado.value;
       const matchTexto =
         !q ||
         [p.nombre, p.descripcion_criterio ?? '', p.ejemplos_falla ?? ''].some((txt) =>

@@ -8,12 +8,8 @@ import { ordenarPorTexto } from '@/utils/ordenarOpciones';
 
 // 🛡️ [FASE 2.3 / 3.6 - TICKETS] Composable de bandeja con selector mensual SQL, Sub-Gerencia TI y Técnico
 
-export const FILTRO_DEPTO_TODAS = 0;
-export const FILTRO_TECNICO_TODOS = 'TODOS';
-export const FILTRO_PRIORIDAD_TODAS = 'TODAS';
-
 export type ValorFiltroDepartamento = number;
-export type ValorFiltroTecnico = number | 'SIN_ASIGNAR' | typeof FILTRO_TECNICO_TODOS;
+export type ValorFiltroTecnico = number | 'SIN_ASIGNAR';
 // El valor es el `nombre` real del catálogo (lo que espera `prm_prioridad` en PostgreSQL)
 export type ValorFiltroPrioridad = string;
 
@@ -169,10 +165,10 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
   // si la navegación proviene de una tarjeta KPI del Dashboard (?estado=), BandejaTicketsPage aplica ese estado.
   const busqueda = ref('');
   const estadosFiltro = ref<EstadoTicket[]>([]);
-  const idDepartamentoFiltro = ref<ValorFiltroDepartamento>(FILTRO_DEPTO_TODAS);
-  const idTecnicoFiltro = ref<ValorFiltroTecnico>(FILTRO_TECNICO_TODOS);
+  const idDepartamentoFiltro = ref<ValorFiltroDepartamento | null>(null);
+  const idTecnicoFiltro = ref<ValorFiltroTecnico | null>(null);
   const prioridadesStore = usePrioridadesStore();
-  const prioridadFiltro = ref<ValorFiltroPrioridad>(FILTRO_PRIORIDAD_TODAS);
+  const prioridadFiltro = ref<ValorFiltroPrioridad | null>(null);
 
   // 🛡️ [FASE 4.2 - ESCALABILIDAD] Paginación real server-side (PostgreSQL LIMIT/OFFSET + COUNT(*) OVER())
   const paginaActual = ref<number>(1);
@@ -203,7 +199,6 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     const nombres: readonly string[] =
       activas.length > 0 ? activas.map((p) => p.nombre) : PRIORIDADES_DISPONIBLES;
     return [
-      { valor: FILTRO_PRIORIDAD_TODAS, etiqueta: 'Todas las prioridades' },
       ...nombres.map((n) => ({ valor: n, etiqueta: n })),
     ];
   });
@@ -218,7 +213,7 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     // Si se navegó desde la Matriz por Gerencia TI seleccionando otra área TI activa (ej. Gerencia TI),
     // se incluye para que el combo muestre su etiqueta real en lugar del ID numérico.
     const extras =
-      idDepartamentoFiltro.value !== FILTRO_DEPTO_TODAS &&
+      idDepartamentoFiltro.value !== null &&
       !idsIncluidos.has(idDepartamentoFiltro.value)
         ? departmentsStore.departments.filter(
             (d) => d.id === idDepartamentoFiltro.value && esDepartamentoTI(d),
@@ -226,7 +221,6 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
         : [];
 
     return [
-      { valor: FILTRO_DEPTO_TODAS, etiqueta: 'Todas las Sub-Gerencias TI' },
       ...ordenarPorTexto(
         [...subGerencias, ...extras].map((d) => ({
           valor: d.id,
@@ -239,7 +233,7 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
 
   const opcionesTecnicosFiltro = computed<OpcionFiltroSelect<ValorFiltroTecnico>[]>(() => {
     const idDeptoSeleccionado = mostrarFiltroDepartamento.value
-      ? idDepartamentoFiltro.value !== FILTRO_DEPTO_TODAS
+      ? idDepartamentoFiltro.value !== null
         ? idDepartamentoFiltro.value
         : null
       : authStore.role === 'GERENTE_AREA' && authStore.usuario?.id_departamento !== undefined
@@ -251,7 +245,6 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     );
 
     return [
-      { valor: FILTRO_TECNICO_TODOS, etiqueta: 'Todos los técnicos' },
       { valor: 'SIN_ASIGNAR', etiqueta: 'Sin asignar' },
       ...ordenarPorTexto(
         tecnicos.map((t) => ({
@@ -277,15 +270,15 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
       typeof idTecnicoFiltro.value === 'number' &&
       !opcionesTecnicosFiltro.value.some((op) => op.valor === idTecnicoFiltro.value)
     ) {
-      idTecnicoFiltro.value = FILTRO_TECNICO_TODOS;
+      idTecnicoFiltro.value = null;
     }
   });
 
   function aplicarFiltroPorDefecto(): void {
     estadosFiltro.value = [];
-    idDepartamentoFiltro.value = FILTRO_DEPTO_TODAS;
-    idTecnicoFiltro.value = FILTRO_TECNICO_TODOS;
-    prioridadFiltro.value = FILTRO_PRIORIDAD_TODAS;
+    idDepartamentoFiltro.value = null;
+    idTecnicoFiltro.value = null;
+    prioridadFiltro.value = null;
   }
 
   watch(
@@ -306,10 +299,10 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
       limit: filasPorPagina.value,
       ...(textoBusqueda ? { q: textoBusqueda } : {}),
       ...(estadosFiltro.value.length > 0 ? { estados: [...estadosFiltro.value] } : {}),
-      ...(prioridadFiltro.value !== FILTRO_PRIORIDAD_TODAS
+      ...(prioridadFiltro.value !== null
         ? { prioridad: prioridadFiltro.value }
         : {}),
-      ...(idDepartamentoFiltro.value !== FILTRO_DEPTO_TODAS
+      ...(idDepartamentoFiltro.value !== null
         ? { id_departamento_ti: idDepartamentoFiltro.value }
         : {}),
       ...(idTecnicoFiltro.value === 'SIN_ASIGNAR'
@@ -439,9 +432,9 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     }
     busqueda.value = '';
     estadosFiltro.value = [];
-    idDepartamentoFiltro.value = FILTRO_DEPTO_TODAS;
-    idTecnicoFiltro.value = FILTRO_TECNICO_TODOS;
-    prioridadFiltro.value = FILTRO_PRIORIDAD_TODAS;
+    idDepartamentoFiltro.value = null;
+    idTecnicoFiltro.value = null;
+    prioridadFiltro.value = null;
   }
 
   return {

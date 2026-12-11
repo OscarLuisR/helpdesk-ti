@@ -60,7 +60,9 @@
             map-options
             outlined
             dense
+            clearable
             options-dense
+            :label="filtros.id_departamento_ti === null ? 'Todas las Sub-Gerencias TI' : 'Sub-Gerencia TI'"
             aria-label="Sub-Gerencia TI"
             @update:model-value="alCambiarAreaTi"
           />
@@ -76,7 +78,9 @@
             map-options
             outlined
             dense
+            clearable
             options-dense
+            :label="filtros.id_catalogo === null ? 'Todas las incidencias' : 'Incidencia'"
             aria-label="Incidencia del Catálogo"
             @update:model-value="buscarSoluciones"
           />
@@ -282,17 +286,14 @@ const soluciones = ref<BaseSolucionItem[]>([]);
 const paginaActual = ref(1);
 const filasPorPagina = ref(5);
 
-// Valor centinela para las opciones "Todas..." (q-select no muestra opciones con valor null)
-const OPCION_TODAS = 0;
-
 const filtros = reactive<{
   q: string | null;
-  id_departamento_ti: number;
-  id_catalogo: number;
+  id_departamento_ti: number | null;
+  id_catalogo: number | null;
 }>({
   q: '',
-  id_departamento_ti: OPCION_TODAS,
-  id_catalogo: OPCION_TODAS,
+  id_departamento_ti: null,
+  id_catalogo: null,
 });
 
 function normalizar(valor: string | null | undefined): string {
@@ -314,9 +315,8 @@ const areasTiActivas = computed(() =>
   ),
 );
 
-// 🛡️ [FASE 3 - UI COMBOS] Filtros ordenados A-Z por descripción preservando la opción "Todas..." arriba
+// 🛡️ [FASE 3 - UI COMBOS] Filtros ordenados A-Z por descripción 
 const opcionesAreasTi = computed<OpcionSelectFiltro[]>(() => [
-  { id: OPCION_TODAS, nombre: 'Todas las Sub-Gerencias TI' },
   ...ordenarPorTexto(
     areasTiActivas.value.map((d) => ({ id: d.id, nombre: d.nombre })),
     (op) => op.nombre,
@@ -333,7 +333,6 @@ const catalogoFiltradoPorArea = computed(() => {
 });
 
 const opcionesCatalogoPorArea = computed<OpcionSelectFiltro[]>(() => [
-  { id: OPCION_TODAS, nombre: 'Todas las incidencias del catálogo' },
   ...ordenarPorTexto(
     catalogoFiltradoPorArea.value.map((c) => ({ id: c.id, nombre: c.nombre })),
     (op) => op.nombre,
@@ -343,16 +342,16 @@ const opcionesCatalogoPorArea = computed<OpcionSelectFiltro[]>(() => [
 const tieneFiltrosActivos = computed(
   () =>
     Boolean(filtros.q?.trim()) ||
-    (!esRolAcotadoPorArea.value && filtros.id_departamento_ti !== OPCION_TODAS) ||
-    filtros.id_catalogo !== OPCION_TODAS,
+    (!esRolAcotadoPorArea.value && filtros.id_departamento_ti !== null) ||
+    filtros.id_catalogo !== null,
 );
 
 function alCambiarAreaTi(): void {
   if (
-    filtros.id_catalogo !== OPCION_TODAS &&
+    filtros.id_catalogo !== null &&
     !catalogoFiltradoPorArea.value.some((c) => c.id === filtros.id_catalogo)
   ) {
-    filtros.id_catalogo = OPCION_TODAS;
+    filtros.id_catalogo = null;
   }
   buscarSoluciones();
 }
@@ -414,8 +413,8 @@ watch(paginaActual, () => {
 
 function limpiarFiltros(): void {
   filtros.q = '';
-  filtros.id_departamento_ti = OPCION_TODAS;
-  filtros.id_catalogo = OPCION_TODAS;
+  filtros.id_departamento_ti = null;
+  filtros.id_catalogo = null;
   buscarSoluciones();
 }
 

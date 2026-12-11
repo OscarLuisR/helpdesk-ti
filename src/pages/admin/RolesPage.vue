@@ -46,7 +46,9 @@
               :options="OPCIONES_FILTRO_ESTADO_ROL"
               dense
               outlined
+              clearable
               options-dense
+              :label="filtroEstado === null ? 'Todos los estados' : 'Estado'"
             />
           </div>
         </div>

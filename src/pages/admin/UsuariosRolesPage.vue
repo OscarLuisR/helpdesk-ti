@@ -50,7 +50,9 @@
               map-options
               dense
               outlined
+              clearable
               options-dense
+              :label="filtroRol === null ? 'Todos los roles' : 'Rol'"
             />
           </div>
           <div class="col-12 col-sm-6 col-md-3">
@@ -65,7 +67,7 @@
               outlined
               clearable
               options-dense
-              label="Departamento TI"
+              :label="filtroDepartamento === null ? 'Todos los departamentos' : 'Departamento TI'"
             />
           </div>
           <div class="col-12 col-sm-6 col-md-2">
@@ -74,7 +76,9 @@
               :options="OPCIONES_FILTRO_ESTADO"
               dense
               outlined
+              clearable
               options-dense
+              :label="filtroEstado === null ? 'Todos los estados' : 'Estado'"
             />
           </div>
         </div>

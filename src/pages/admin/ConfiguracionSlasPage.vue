@@ -52,7 +52,9 @@
               :options="OPCIONES_FILTRO_ESTADO"
               dense
               outlined
+              clearable
               options-dense
+              :label="filtroEstado === null ? 'Todos los estados' : 'Estado'"
             />
           </div>
         </div>

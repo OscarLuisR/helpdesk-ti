@@ -352,9 +352,6 @@ import TicketDetalleDialog from '@/components/tickets/TicketDetalleDialog.vue';
 import TicketsToolbar from '@/components/tickets/TicketsToolbar.vue';
 import {
   ESTADO_CLASS,
-  FILTRO_DEPTO_TODAS,
-  FILTRO_PRIORIDAD_TODAS,
-  FILTRO_TECNICO_TODOS,
   avatarSolicitanteStyle,
   inicialesSolicitante,
   useTickets,
@@ -503,10 +500,10 @@ watch(
         busqueda.value = '';
       }
       if (!tieneTecnico) {
-        idTecnicoFiltro.value = FILTRO_TECNICO_TODOS;
+        idTecnicoFiltro.value = null;
       }
       if (!tienePrioridad) {
-        prioridadFiltro.value = FILTRO_PRIORIDAD_TODAS;
+        prioridadFiltro.value = null;
       }
       if (!tieneEstado) {
         estadosFiltro.value = [];
@@ -521,10 +518,10 @@ watch(
         busqueda.value = '';
       }
       if (!tieneDepto) {
-        idDepartamentoFiltro.value = FILTRO_DEPTO_TODAS;
+        idDepartamentoFiltro.value = null;
       }
       if (!tienePrioridad) {
-        prioridadFiltro.value = FILTRO_PRIORIDAD_TODAS;
+        prioridadFiltro.value = null;
       }
       if (!tieneEstado) {
         estadosFiltro.value = [];
@@ -542,10 +539,10 @@ watch(
         busqueda.value = '';
       }
       if (!tieneDepto) {
-        idDepartamentoFiltro.value = FILTRO_DEPTO_TODAS;
+        idDepartamentoFiltro.value = null;
       }
       if (!tieneTecnico) {
-        idTecnicoFiltro.value = FILTRO_TECNICO_TODOS;
+        idTecnicoFiltro.value = null;
       }
       if (!tieneEstado) {
         estadosFiltro.value = [];
@@ -558,13 +555,13 @@ watch(
       if (estadosDisponibles.includes(est)) {
         estadosFiltro.value = [est];
         if (!tieneDepto) {
-          idDepartamentoFiltro.value = FILTRO_DEPTO_TODAS;
+          idDepartamentoFiltro.value = null;
         }
         if (!tieneTecnico) {
-          idTecnicoFiltro.value = FILTRO_TECNICO_TODOS;
+          idTecnicoFiltro.value = null;
         }
         if (!tienePrioridad) {
-          prioridadFiltro.value = FILTRO_PRIORIDAD_TODAS;
+          prioridadFiltro.value = null;
         }
         busqueda.value =
           !tieneDepto && !tieneTecnico && !tienePrioridad && tieneBusqueda

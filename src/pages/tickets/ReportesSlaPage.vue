@@ -55,11 +55,10 @@
           <!-- 🛡️ [RBAC REPORTES-SLA] Selector de Sub-Gerencia TI visible únicamente para DIRECTOR y ADMINISTRADOR -->
           <div v-if="esAlcanceGlobal" class="col-12 col-sm-6 col-md-4 col-lg-3">
             <div class="corte-selector-zone">
-              <span class="corte-selector-label">Sub-Gerencia TI</span>
               <q-select
                 v-model="idDepartamentoTi"
                 :options="areasTiActivas"
-                :display-value="etiquetaSubGerenciaSeleccionada"
+                :label="idDepartamentoTi === null ? 'Todas las Sub-Gerencias TI' : 'Sub-Gerencia TI'"
                 option-value="id"
                 option-label="nombre"
                 emit-value
@@ -767,14 +766,6 @@ const areasTiActivas = computed(() =>
   ),
 );
 
-const etiquetaSubGerenciaSeleccionada = computed(() => {
-  if (idDepartamentoTi.value === null) return 'Todas las Sub-Gerencias TI';
-  return (
-    areasTiActivas.value.find((d) => d.id === idDepartamentoTi.value)?.nombre ??
-    'Todas las Sub-Gerencias TI'
-  );
-});
-
 function seleccionarMesAnio(anio: number, mesIndex: number): void {
   if (anio > anioActualSistema || (anio === anioActualSistema && mesIndex > mesActualSistema)) {
     return;
@@ -1132,9 +1123,6 @@ onBeforeUnmount(() => {
   }
 
   :deep(.q-field__native) {
-    min-height: 38px;
-    padding-top: 0;
-    padding-bottom: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
