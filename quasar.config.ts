@@ -57,7 +57,67 @@ export default defineConfig((ctx) => {
       // minify: false,
       // distDir
 
-      // extendViteConf (viteConf) {},
+      // Exponer variables VITE_* al cliente y cargar .env.production en builds de producción (Quasar App Vite v3 usa envDir: false)
+      env: {
+        clientPrefix: ['QCLI_', 'VITE_'],
+        file: ctx.prod
+          ? ['.env.production', '.env.production.local']
+          : ['.env.development', '.env.development.local'],
+      },
+
+      extendViteConf(viteConf) {
+        if (!ctx.prod) return;
+
+        viteConf.plugins = viteConf.plugins || [];
+        viteConf.plugins.push({
+          name: 'helpdesk-validate-prod-api-url',
+          configResolved(resolvedConfig) {
+            const definido: unknown = resolvedConfig.define?.['import.meta.env.VITE_API_URL'];
+            let apiUrl: string;
+
+            if (typeof definido === 'string') {
+              try {
+                const parseado: unknown = JSON.parse(definido);
+                apiUrl = typeof parseado === 'string' ? parseado.trim() : '';
+              } catch {
+                apiUrl = definido.trim();
+              }
+            } else {
+              const rawEnv: unknown = resolvedConfig.env?.VITE_API_URL;
+              apiUrl = typeof rawEnv === 'string' ? rawEnv.trim() : '';
+            }
+
+            if (!apiUrl) {
+              throw new Error(
+                '[HelpDesk TI] Build de producción abortado: la variable VITE_API_URL no está definida o está vacía. Configúrala en .env.production antes de ejecutar quasar build.',
+              );
+            }
+
+            let apuntaALocalhost: boolean;
+            if (/^https?:\/\//i.test(apiUrl)) {
+              try {
+                const parsed = new URL(apiUrl);
+                const host = parsed.hostname.toLowerCase();
+                apuntaALocalhost =
+                  host === 'localhost' ||
+                  host === '127.0.0.1' ||
+                  host === '::1' ||
+                  host === '[::1]';
+              } catch {
+                apuntaALocalhost = /(localhost|127\.0\.0\.1)/i.test(apiUrl);
+              }
+            } else {
+              apuntaALocalhost = /(^|\/\/)(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(apiUrl);
+            }
+
+            if (apuntaALocalhost) {
+              throw new Error(
+                `[HelpDesk TI] Build de producción abortado: VITE_API_URL ("${apiUrl}") no puede apuntar a localhost ni a 127.0.0.1. Define la URL real del backend en .env.production.`,
+              );
+            }
+          },
+        });
+      },
       // viteVuePluginOptions: {},
 
       // to write components with JSX/TSX:
@@ -101,7 +161,7 @@ export default defineConfig((ctx) => {
       // directives: [],
 
       // Quasar plugins
-      plugins: ['Notify'],
+      plugins: ['Notify', 'Dialog'],
     },
 
     // animations: 'all', // --- includes all animations

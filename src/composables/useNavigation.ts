@@ -85,6 +85,12 @@ export const OPCIONES_ADMINISTRATIVAS: readonly MenuItem[] = [
     icono: 'tune',
     ruta: '/admin/configuraciones',
   },
+  {
+    id: 'admin-inicializacion',
+    titulo: 'Inicialización BD',
+    icono: 'storage',
+    ruta: '/admin/inicializacion',
+  },
 ];
 
 /** Mapa estricto de opciones del menú lateral según los 5 roles operativos TI del sistema. */

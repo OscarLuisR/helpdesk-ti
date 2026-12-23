@@ -27,8 +27,34 @@ export function registrarCallbacksSesionAuth(callbacks: CallbacksSesionAuth): vo
   callbacksAuth = callbacks;
 }
 
+function resolverBaseUrlApi(): string {
+  const rawApiUrl: unknown = import.meta.env.VITE_API_URL;
+  const apiUrl = typeof rawApiUrl === 'string' ? rawApiUrl.trim() : '';
+
+  if (import.meta.env.PROD) {
+    if (!apiUrl) {
+      throw new Error(
+        '[HelpDesk TI] Configuración inválida en producción: debes definir VITE_API_URL en .env.production.',
+      );
+    }
+    return apiUrl;
+  }
+
+  if (import.meta.env.DEV) {
+    return apiUrl || 'http://localhost:5200/api';
+  }
+
+  if (!apiUrl) {
+    throw new Error(
+      '[HelpDesk TI] Configuración inválida: debes definir la variable VITE_API_URL.',
+    );
+  }
+
+  return apiUrl;
+}
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5200/api',
+  baseURL: resolverBaseUrlApi(),
   timeout: 10000,
   // Envía y recibe automáticamente las cookies HttpOnly (`access_token` y `refresh_token`)
   withCredentials: true,

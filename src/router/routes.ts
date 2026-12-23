@@ -166,6 +166,11 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/pages/admin/ConfiguracionesPage.vue'),
         meta: { requiresAuth: true, roles: ROLES_SOLO_ADMIN },
       },
+      {
+        path: '/admin/inicializacion',
+        component: () => import('@/pages/admin/InicializacionPage.vue'),
+        meta: { requiresAuth: true, roles: ROLES_SOLO_ADMIN },
+      },
     ],
   },
 
