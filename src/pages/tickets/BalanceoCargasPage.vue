@@ -303,12 +303,12 @@
                       ticketSeleccionado?.id_tecnico &&
                       Number(ticketSeleccionado.id_tecnico) !== Number(tec.id)
                     "
-                    class="row no-wrap q-gutter-xs"
+                    class="tech-card__actions"
                   >
                     <q-btn
                       unelevated
                       no-caps
-                      class="col"
+                      class="tech-card__btn-primary"
                       :color="tec.cargaActiva === 0 ? 'positive' : 'primary'"
                       icon="person_add"
                       :label="etiquetaBotonTecnico(tec.id)"
@@ -323,7 +323,7 @@
                       unelevated
                       no-caps
                       color="secondary"
-                      class="shrink-0"
+                      class="tech-card__btn-support"
                       :icon="esApoyoEnTicketSeleccionado(tec.id) ? 'check' : 'group_add'"
                       :label="esApoyoEnTicketSeleccionado(tec.id) ? 'Apoyo actual' : 'Apoyo'"
                       :disable="
@@ -711,6 +711,30 @@ onMounted(() => {
   &--apoyo {
     border-color: var(--info);
     background: var(--info-soft);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  &__btn-primary {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+
+  &__btn-support {
+    flex: 0 1 auto;
+  }
+}
+
+@media (max-width: 599px) {
+  .tech-card__btn-primary,
+  .tech-card__btn-support {
+    flex: 1 1 100%;
+    width: 100%;
   }
 }
 

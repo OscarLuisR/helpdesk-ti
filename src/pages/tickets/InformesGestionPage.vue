@@ -9,7 +9,7 @@
             <q-icon name="description" size="14px" />
             IPOSTEL · Libro de Auditoría y Trazabilidad SLA
           </span>
-          <span class="soft-badge soft-badge--ok">
+          <span class="soft-badge soft-badge--ok soft-badge--wrap">
             <span class="soft-badge__dot" />
             America/Caracas · Cadena Cronológica Verificada
           </span>
@@ -147,7 +147,7 @@
         <!-- Píldora informativa de alcance RBAC / Anti-IDOR -->
         <div class="col-12 col-md-auto q-ml-auto">
           <div class="row items-center q-gutter-xs">
-            <span class="soft-badge soft-badge--primary">
+            <span class="soft-badge soft-badge--primary soft-badge--wrap">
               <q-icon name="verified_user" size="14px" />
               {{ etiquetaAlcanceSesion }}
             </span>
@@ -3310,6 +3310,7 @@ onBeforeUnmount(() => {
 
 .sla-formula-pill {
   display: inline-block;
+  max-width: 100%;
   padding: 3px 9px;
   border-radius: 6px;
   background: var(--surface-subtle);
@@ -3318,6 +3319,8 @@ onBeforeUnmount(() => {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.76rem;
   font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .sla-tab-pill {
@@ -3630,6 +3633,12 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 599px) {
+  .soft-badge--wrap {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+
   .trazabilidad-search {
     width: 100%;
     min-width: 0;

@@ -321,7 +321,7 @@
               class="action-row"
             >
               <div class="action-row__info">
-                <div class="row items-center q-gutter-x-xs">
+                <div class="row items-center q-gutter-xs action-row__chips">
                   <strong class="text-ink">{{ t.folio }}</strong>
                   <span class="chip" :class="ESTADO_CLASS[t.estado]">
                     <span class="chip__dot" />
@@ -3313,12 +3313,18 @@ onMounted(() => {
   border: 1px solid var(--border-subtle);
   background: var(--surface-bg);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 
   &__info {
+    flex: 1 1 160px;
     min-width: 0;
+  }
+
+  &__chips {
+    flex-wrap: wrap;
   }
 
   &__title {
@@ -3469,12 +3475,50 @@ onMounted(() => {
 
   &__text {
     color: var(--text-primary);
+    flex: 1;
+    min-width: 0;
   }
 
   &__tag {
     color: var(--st-espera);
     font-weight: 600;
     flex-shrink: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .pause-row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 4px;
+
+    &__text {
+      flex: 1 1 100%;
+    }
+
+    &__tag {
+      flex-shrink: 1;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+@media (max-width: 599px) {
+  .action-row {
+    flex-direction: column;
+    align-items: stretch;
+
+    &__info {
+      flex: 0 1 auto;
+      width: 100%;
+    }
+  }
+
+  .cta-btn {
+    width: 100%;
+    text-align: center;
   }
 }
 
