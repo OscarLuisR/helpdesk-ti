@@ -261,4 +261,11 @@ const cantidadFiltrosActivos = computed(
   border-color: var(--border);
   height: 40px;
 }
+
+@media (max-width: 599px) {
+  .busqueda-col {
+    min-width: 0;
+    width: 100%;
+  }
+}
 </style>

@@ -431,9 +431,14 @@
                 @drop.prevent="alSoltarArchivos"
               >
                 <div class="row items-center justify-between q-col-gutter-sm">
-                  <div class="col-12 col-sm row items-center no-wrap q-gutter-x-sm">
-                    <q-icon name="add_photo_alternate" size="28px" color="primary" />
-                    <div>
+                  <div class="col-12 col-sm row items-center no-wrap q-gutter-x-sm min-w-0">
+                    <q-icon
+                      name="add_photo_alternate"
+                      size="28px"
+                      color="primary"
+                      class="shrink-0"
+                    />
+                    <div class="col min-w-0">
                       <div class="text-body2 text-weight-medium text-dark">
                         Arrastra imágenes aquí, selecciona archivos o pega una captura (Ctrl+V)
                       </div>
@@ -512,7 +517,7 @@
               </div>
             </div>
 
-            <div class="row items-center justify-end q-gutter-sm q-pt-sm">
+            <div class="row items-center justify-end wrap q-gutter-sm q-pt-sm">
               <span v-if="textoProgresoSubida" class="text-caption muted q-mr-sm">
                 {{ textoProgresoSubida }}
               </span>
@@ -521,6 +526,7 @@
                 no-caps
                 color="grey-7"
                 label="Limpiar"
+                :class="{ 'col-grow': $q.screen.xs }"
                 :disable="enviando || ticketStore.guardando"
                 @click="limpiarFormulario"
               />
@@ -533,6 +539,7 @@
                 :label="
                   cerraraDirectoEnApertura ? 'Registrar y Cerrar en Nivel 1' : 'Registrar Ticket'
                 "
+                :class="{ 'col-grow': $q.screen.xs }"
                 :loading="enviando || ticketStore.guardando"
                 :disable="!tieneDepartamentoSolicitante || validandoImagenes"
               />

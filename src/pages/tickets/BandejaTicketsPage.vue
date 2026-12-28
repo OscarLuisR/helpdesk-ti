@@ -83,12 +83,12 @@
           <div class="col-12 col-sm-6 q-pa-xs">
             <q-card flat bordered class="modern-card q-pa-md full-height column justify-between">
               <div>
-                <div class="row items-start justify-between no-wrap q-gutter-x-sm q-mb-xs">
+                <div class="row items-center justify-between q-gutter-xs q-mb-xs">
                   <span class="text-weight-bold text-primary tabular-nums">{{
                     props.row.folio
                   }}</span>
                   <span
-                    class="chip shrink-0"
+                    class="chip chip-estado-card"
                     :class="ESTADO_CLASS[props.row.estado as EstadoTicket]"
                   >
                     <span class="chip__dot" />
@@ -783,6 +783,12 @@ const columns: QTableColumn<Ticket>[] = [
 
 .chip-estado-lineal {
   white-space: nowrap;
+}
+
+.chip-estado-card {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .btn-accion-icono {

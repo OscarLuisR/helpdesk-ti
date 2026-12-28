@@ -672,6 +672,23 @@ onMounted(() => {
   }
 }
 
+@media (max-width: 599px) {
+  .modo-toggle-group {
+    width: 100%;
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .modo-toggle-btn {
+    min-width: 0;
+    text-align: center;
+    padding: 5px 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 .ticket-item {
   background: var(--surface-bg);
   border: 1px solid var(--border-subtle);

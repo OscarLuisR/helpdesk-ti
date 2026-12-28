@@ -7,7 +7,7 @@
   >
     <q-card class="detalle-dialog-card">
       <q-card-section class="row items-center justify-between dialog-header q-pa-md">
-        <div class="row items-center q-gutter-sm">
+        <div class="row items-center q-gutter-sm min-w-0 col">
           <span class="text-subtitle1 text-weight-bold text-dark">
             {{ ticketActual?.folio ?? 'Detalle de Ticket' }}
           </span>
@@ -37,6 +37,7 @@
         indicator-color="primary"
         class="tabs-barra q-px-md"
         no-caps
+        mobile-arrows
       >
         <q-tab name="resumen" icon="info" label="Resumen y Acciones" />
         <q-tab name="comentarios" icon="chat" label="Comentarios" />
@@ -1656,5 +1657,9 @@ function formatearFecha(fecha: string): string {
   &--fin {
     opacity: 0.72;
   }
+}
+
+.min-w-0 {
+  min-width: 0;
 }
 </style>

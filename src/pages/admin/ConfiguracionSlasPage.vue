@@ -69,7 +69,7 @@
         :rows-per-page-options="OPCIONES_FILAS_POR_PAGINA_SLAS"
         row-key="id"
         :loading="cargando"
-        :grid="$q.screen.width < 768"
+        :grid="$q.screen.lt.md"
         hide-pagination
         no-data-label="No hay prioridades registradas"
       >
@@ -424,7 +424,7 @@ function claseCalloutPrioridad(prioridad: string): string {
 // 🛡️ [FASE 3 - UI SLAs] Tabla compacta sin scroll horizontal + sub-fila callout de ancho completo
 .tabla-slas {
   :deep(.q-table__middle) {
-    overflow-x: hidden;
+    overflow-x: auto;
   }
 
   :deep(table.q-table) {

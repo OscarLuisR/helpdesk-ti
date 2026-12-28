@@ -131,43 +131,45 @@
             <h3 class="pdf-section-title">
               {{ graficosValidos.length > 0 ? '4.' : '3.' }} {{ tituloTrazabilidad }}
             </h3>
-            <table class="pdf-formal-table tabular-nums">
-              <thead>
-                <tr>
-                  <th style="width: 14%">Código</th>
-                  <th style="width: 24%">Unidad / Responsable</th>
-                  <th style="width: 34%">Incidencia y Trazabilidad</th>
-                  <th style="width: 15%">Reloj / SLA</th>
-                  <th style="width: 13%">Dictamen</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="fila in filasTrazabilidad.slice(0, 40)" :key="`pdf-row-${fila.key}`">
-                  <td class="pdf-cell-code">{{ fila.codigo }}</td>
-                  <td>
-                    <div class="pdf-cell-bold">{{ fila.titulo }}</div>
-                    <div v-if="fila.subtitulo" class="pdf-cell-muted">{{ fila.subtitulo }}</div>
-                  </td>
-                  <td>{{ fila.descripcion }}</td>
-                  <td>
-                    <div class="pdf-cell-bold">{{ fila.metricaPrimariaValor }}</div>
-                    <div v-if="fila.metricaSecundaria" class="pdf-cell-muted">
-                      {{ fila.metricaSecundaria }}
-                    </div>
-                  </td>
-                  <td>
-                    <span class="pdf-status-tag" :class="`pdf-status-tag--${fila.semaforo}`">
-                      {{ fila.etiquetaSemaforo }}
-                    </span>
-                  </td>
-                </tr>
-                <tr v-if="filasTrazabilidad.length === 0">
-                  <td colspan="5" class="pdf-cell-empty">
-                    Sin registros en el período seleccionado.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="pdf-table-scroll">
+              <table class="pdf-formal-table tabular-nums">
+                <thead>
+                  <tr>
+                    <th style="width: 14%">Código</th>
+                    <th style="width: 24%">Unidad / Responsable</th>
+                    <th style="width: 34%">Incidencia y Trazabilidad</th>
+                    <th style="width: 15%">Reloj / SLA</th>
+                    <th style="width: 13%">Dictamen</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="fila in filasTrazabilidad.slice(0, 40)" :key="`pdf-row-${fila.key}`">
+                    <td class="pdf-cell-code">{{ fila.codigo }}</td>
+                    <td>
+                      <div class="pdf-cell-bold">{{ fila.titulo }}</div>
+                      <div v-if="fila.subtitulo" class="pdf-cell-muted">{{ fila.subtitulo }}</div>
+                    </td>
+                    <td>{{ fila.descripcion }}</td>
+                    <td>
+                      <div class="pdf-cell-bold">{{ fila.metricaPrimariaValor }}</div>
+                      <div v-if="fila.metricaSecundaria" class="pdf-cell-muted">
+                        {{ fila.metricaSecundaria }}
+                      </div>
+                    </td>
+                    <td>
+                      <span class="pdf-status-tag" :class="`pdf-status-tag--${fila.semaforo}`">
+                        {{ fila.etiquetaSemaforo }}
+                      </span>
+                    </td>
+                  </tr>
+                  <tr v-if="filasTrazabilidad.length === 0">
+                    <td colspan="5" class="pdf-cell-empty">
+                      Sin registros en el período seleccionado.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
             <p v-if="filasTrazabilidad.length > 40" class="pdf-trunc-note">
               Mostrando los primeros 40 registros de {{ filasTrazabilidad.length }} auditados en el
               corte.
@@ -180,20 +182,22 @@
               {{ graficosValidos.length > 0 ? '5.' : '4.' }} {{ anexo.titulo }}
             </h3>
             <p v-if="anexo.subtitulo" class="pdf-annex-sub">{{ anexo.subtitulo }}</p>
-            <table class="pdf-formal-table tabular-nums">
-              <thead>
-                <tr>
-                  <th v-for="(col, idx) in anexo.columnas" :key="`anx-col-${idx}`">{{ col }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(fila, rIdx) in anexo.filas" :key="`anx-row-${rIdx}`">
-                  <td v-for="(celda, cIdx) in fila" :key="`anx-cell-${rIdx}-${cIdx}`">
-                    {{ celda }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="pdf-table-scroll">
+              <table class="pdf-formal-table tabular-nums">
+                <thead>
+                  <tr>
+                    <th v-for="(col, idx) in anexo.columnas" :key="`anx-col-${idx}`">{{ col }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(fila, rIdx) in anexo.filas" :key="`anx-row-${rIdx}`">
+                    <td v-for="(celda, cIdx) in fila" :key="`anx-cell-${rIdx}-${cIdx}`">
+                      {{ celda }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <!-- Bloque Oficial de 3 Firmas Dinámico -->
@@ -703,6 +707,12 @@ function imprimirDocumentoPdf(): void {
   object-fit: contain;
 }
 
+.pdf-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .pdf-formal-table {
   width: 100%;
   border-collapse: collapse;
@@ -826,6 +836,12 @@ function imprimirDocumentoPdf(): void {
 
   .pdf-cintillo__der {
     text-align: left;
+  }
+}
+
+@media print {
+  .pdf-table-scroll {
+    overflow: visible;
   }
 }
 </style>
