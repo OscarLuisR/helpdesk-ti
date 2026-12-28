@@ -7,11 +7,14 @@
         no-caps
         round
         dense
-        icon="menu"
-        aria-label="Abrir o cerrar menú"
-        class="header-icon-btn q-mr-sm lt-md"
+        :icon="iconoToggleMenu"
+        :aria-expanded="ariaExpandedMenu"
+        :aria-label="ariaLabelMenu"
+        class="header-icon-btn q-mr-sm"
         @click="emit('alternarMenu')"
-      />
+      >
+        <q-tooltip :disable="!isDesktop">{{ tooltipToggleMenu }}</q-tooltip>
+      </q-btn>
 
       <q-space />
 
@@ -88,8 +91,15 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useQuasar } from 'quasar';
 import { useNavigation } from '@/composables/useNavigation';
+
+const props = defineProps<{
+  isDesktop: boolean;
+  isMini: boolean;
+  drawerOpen: boolean;
+}>();
 
 const emit = defineEmits<{
   alternarMenu: [];
@@ -98,6 +108,21 @@ const emit = defineEmits<{
 
 const $q = useQuasar();
 const { authStore, inicialesUsuario, etiquetaRolActual } = useNavigation();
+
+const iconoToggleMenu = computed(() =>
+  props.isDesktop ? (props.isMini ? 'menu' : 'menu_open') : 'menu',
+);
+
+const ariaExpandedMenu = computed(() => (props.isDesktop ? !props.isMini : props.drawerOpen));
+
+const ariaLabelMenu = computed(() => {
+  if (!props.isDesktop) return 'Abrir menú de navegación';
+  return props.isMini ? 'Expandir menú de navegación' : 'Contraer menú de navegación';
+});
+
+const tooltipToggleMenu = computed(() =>
+  props.isMini ? 'Expandir menú (Ctrl+B)' : 'Contraer menú (Ctrl+B)',
+);
 
 function alternarTema(): void {
   $q.dark.toggle();

@@ -1,12 +1,18 @@
 <template>
   <q-layout view="lHh Lpr lFf" class="app-layout">
     <AppHeader
-      @alternar-menu="alternarMenuLateral"
+      :is-desktop="isDesktop"
+      :is-mini="isMini"
+      :drawer-open="drawerOpen"
+      @alternar-menu="alternarMenu"
       @cerrar-sesion="alCerrarSesion"
     />
 
     <AppSidebar
-      v-model:abierto="menuLateralAbierto"
+      :abierto="drawerOpen"
+      :is-desktop="isDesktop"
+      :is-mini-effective="isMiniEffective"
+      @update:abierto="establecerDrawerAbierto"
       @cerrar-sesion="alCerrarSesion"
     />
 
@@ -19,15 +25,17 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted } from 'vue';
 import { useQuasar } from 'quasar';
 import AppHeader from '@/components/layout/AppHeader.vue';
 import AppSidebar from '@/components/layout/AppSidebar.vue';
 import { useAuth } from '@/composables/useAuth';
+import { useSidebarState } from '@/composables/useSidebarState';
 
 const $q = useQuasar();
 const { cerrarSesion } = useAuth();
-const menuLateralAbierto = ref(false);
+const { isDesktop, isMini, isMiniEffective, drawerOpen, establecerDrawerAbierto, alternarMenu } =
+  useSidebarState();
 
 onMounted(() => {
   const savedTheme = localStorage.getItem('helpdesk-theme');
@@ -35,10 +43,6 @@ onMounted(() => {
     $q.dark.set(true);
   }
 });
-
-function alternarMenuLateral(): void {
-  menuLateralAbierto.value = !menuLateralAbierto.value;
-}
 
 function alCerrarSesion(): void {
   void cerrarSesion();

@@ -1,88 +1,131 @@
 <template>
   <q-drawer
-    :model-value="abierto"
-    show-if-above
-    :width="244"
+    v-model="drawerModel"
+    :breakpoint="1023"
+    :behavior="isDesktop ? 'desktop' : 'mobile'"
+    :width="248"
+    :mini-width="68"
+    :mini="isMiniEffective"
     class="app-sidebar"
-    @update:model-value="(val) => emit('update:abierto', val)"
+    :class="{
+      'app-sidebar--mini': isMiniEffective,
+      'app-sidebar--overlay': !isDesktop,
+    }"
   >
-    <div class="column full-height no-wrap q-pa-sm">
+    <div
+      class="sidebar-shell column full-height no-wrap"
+      :class="{ 'sidebar-shell--mini': isMiniEffective }"
+    >
       <!-- Marca superior encastrada -->
-      <div class="sidebar-brand row items-center no-wrap q-px-sm q-py-sm">
-        <AppLogo :size="30" class="brand-logo" />
-        <div class="column">
-          <span class="brand-title">HelpDesk TI</span>
-          <span class="brand-caption">IPOSTEL</span>
+      <div
+        class="sidebar-brand row items-center no-wrap"
+        :class="isMiniEffective ? 'justify-center' : 'justify-between'"
+      >
+        <div
+          class="sidebar-brand__identity row items-center no-wrap min-w-0"
+          :class="{ 'justify-center': isMiniEffective }"
+        >
+          <AppLogo :size="30" class="brand-logo" />
+          <div v-if="!isMiniEffective" class="brand-text column min-w-0">
+            <span class="brand-title ellipsis">HelpDesk TI</span>
+            <span class="brand-caption ellipsis">IPOSTEL</span>
+          </div>
         </div>
+
+        <q-btn
+          v-if="!isDesktop"
+          flat
+          unelevated
+          no-caps
+          round
+          dense
+          icon="close"
+          size="sm"
+          aria-label="Cerrar menú"
+          class="sidebar-close-btn"
+          @click="emit('update:abierto', false)"
+        />
       </div>
 
       <!-- Navegación -->
-      <q-list class="sidebar-nav col q-pt-sm q-px-xs">
-        <template v-for="item in itemsMenu" :key="item.id">
+      <q-list class="sidebar-nav col">
+        <template v-for="(item, index) in itemsMenu" :key="item.id">
           <q-item-label
-            v-if="item.seccion && authStore.role === 'MESA_TECNICA'"
+            v-if="item.seccion && authStore.role === 'MESA_TECNICA' && !isMiniEffective"
             header
             class="nav-section-label q-px-sm q-pt-md q-pb-xs"
           >
             {{ item.seccion }}
           </q-item-label>
+          <div
+            v-else-if="
+              item.seccion && authStore.role === 'MESA_TECNICA' && isMiniEffective && index > 0
+            "
+            class="nav-section-divider"
+            aria-hidden="true"
+          />
 
           <q-item
             clickable
             :ripple="false"
             :active="esRutaActiva(item.ruta)"
             active-class="nav-item--active"
+            :aria-label="isMiniEffective ? item.titulo : undefined"
             class="nav-item"
             @click="alHacerClicItem(item)"
           >
             <q-item-section avatar class="nav-item__icon">
               <q-icon :name="resolverIconoMenu(item.icono)" size="18px" />
             </q-item-section>
-            <q-item-section class="nav-item__label">
+            <q-item-section v-if="!isMiniEffective" class="nav-item__label">
               {{ item.titulo }}
             </q-item-section>
+            <q-tooltip
+              :disable="!isMiniEffective"
+              anchor="center right"
+              self="center left"
+              :offset="[10, 0]"
+            >
+              {{ item.titulo }}
+            </q-tooltip>
           </q-item>
         </template>
       </q-list>
 
-      <!-- Tarjeta inferior de usuario + salida rápida -->
-      <div class="sidebar-footer q-pt-sm q-px-xs">
-        <div class="user-pill-card row items-center justify-between no-wrap q-pa-sm">
-          <div class="row items-center no-wrap min-w-0">
-            <q-avatar size="30px" class="user-pill-avatar q-mr-sm">
-              {{ inicialesUsuario }}
-            </q-avatar>
-            <div class="column min-w-0">
-              <span class="user-pill-name ellipsis">
-                {{ authStore.usuario?.nombre ?? 'Usuario TI' }}
-              </span>
-              <span class="user-pill-role ellipsis">{{ etiquetaRolActual }}</span>
-            </div>
-          </div>
-
-          <q-btn
-            flat
-            unelevated
-            no-caps
-            round
-            dense
-            icon="logout"
-            size="sm"
-            aria-label="Cerrar sesión"
-            class="logout-icon-btn"
-            @click="alCerrarSesion"
+      <!-- Pie del menú: únicamente cierre de sesión -->
+      <div class="sidebar-footer">
+        <q-btn
+          flat
+          unelevated
+          no-caps
+          :ripple="false"
+          :align="isMiniEffective ? 'center' : 'left'"
+          :aria-label="isMiniEffective ? 'Cerrar sesión' : undefined"
+          class="sidebar-logout-btn"
+          :class="{ 'sidebar-logout-btn--mini': isMiniEffective }"
+          @click="alCerrarSesion"
+        >
+          <span class="sidebar-logout-btn__icon">
+            <q-icon name="logout" size="18px" />
+          </span>
+          <span v-if="!isMiniEffective" class="sidebar-logout-btn__label">Cerrar sesión</span>
+          <q-tooltip
+            :disable="!isMiniEffective"
+            anchor="center right"
+            self="center left"
+            :offset="[10, 0]"
           >
-            <q-tooltip>Cerrar sesión</q-tooltip>
-          </q-btn>
-        </div>
+            Cerrar sesión
+          </q-tooltip>
+        </q-btn>
       </div>
     </div>
   </q-drawer>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { symOutlinedMonitoring } from '@quasar/extras/material-symbols-outlined';
-import { useQuasar } from 'quasar';
 import AppLogo from '@/components/common/AppLogo.vue';
 import { useNavigation, type MenuItem } from '@/composables/useNavigation';
 
@@ -90,8 +133,10 @@ function resolverIconoMenu(icono: string): string {
   return icono === 'monitoring' ? symOutlinedMonitoring : icono;
 }
 
-defineProps<{
+const props = defineProps<{
   abierto: boolean;
+  isDesktop: boolean;
+  isMiniEffective: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -99,25 +144,22 @@ const emit = defineEmits<{
   cerrarSesion: [];
 }>();
 
-const $q = useQuasar();
-const {
-  authStore,
-  itemsMenu,
-  inicialesUsuario,
-  etiquetaRolActual,
-  esRutaActiva,
-  irARuta,
-} = useNavigation();
+const drawerModel = computed<boolean>({
+  get: () => props.abierto,
+  set: (valor: boolean) => emit('update:abierto', valor),
+});
+
+const { authStore, itemsMenu, esRutaActiva, irARuta } = useNavigation();
 
 function alHacerClicItem(item: MenuItem): void {
   void irARuta(item);
-  if ($q.screen.lt.md) {
+  if (!props.isDesktop) {
     emit('update:abierto', false);
   }
 }
 
 function alCerrarSesion(): void {
-  if ($q.screen.lt.md) {
+  if (!props.isDesktop) {
     emit('update:abierto', false);
   }
   emit('cerrarSesion');
@@ -132,15 +174,44 @@ function alCerrarSesion(): void {
   border-right: none !important;
 }
 
+:deep(.q-drawer.app-sidebar--overlay),
+.app-sidebar--overlay {
+  border-right: 1px solid var(--border-subtle) !important;
+}
+
+:deep(.q-drawer__content) {
+  height: 100%;
+  overflow: hidden !important;
+}
+
+.sidebar-shell {
+  height: 100%;
+  overflow: hidden;
+  padding: 8px;
+}
+
 .sidebar-brand {
+  flex-shrink: 0;
   min-height: 52px;
+  padding: 8px;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.sidebar-brand__identity {
   gap: 10px;
+  overflow: hidden;
 }
 
 .brand-logo {
   width: 30px;
   height: 30px;
   flex-shrink: 0;
+}
+
+.brand-text {
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .brand-title {
@@ -157,8 +228,23 @@ function alCerrarSesion(): void {
   color: var(--text-muted);
 }
 
+.sidebar-close-btn {
+  color: var(--text-muted);
+  flex-shrink: 0;
+
+  &:hover {
+    color: var(--text-primary);
+    background: var(--surface-card);
+  }
+}
+
 .sidebar-nav {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px 4px 4px;
+  scrollbar-width: thin;
 }
 
 .nav-section-label {
@@ -168,6 +254,15 @@ function alCerrarSesion(): void {
   text-transform: uppercase;
   color: var(--text-muted);
   opacity: 0.8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-section-divider {
+  height: 1px;
+  margin: 8px 8px;
+  background: var(--border-subtle);
 }
 
 .nav-item {
@@ -178,6 +273,7 @@ function alCerrarSesion(): void {
   min-height: 38px;
   padding: 0 10px;
   margin-bottom: 3px;
+  overflow: hidden;
   transition:
     background-color var(--transition-ui),
     border-color var(--transition-ui),
@@ -197,6 +293,9 @@ function alCerrarSesion(): void {
   &__label {
     font-size: 0.84rem;
     font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
@@ -227,45 +326,93 @@ function alCerrarSesion(): void {
 }
 
 .sidebar-footer {
+  flex-shrink: 0;
   border-top: 1px solid var(--border-subtle);
+  padding: 8px 4px 0;
 }
 
-.user-pill-card {
-  background: var(--surface-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  gap: 8px;
-}
+.sidebar-logout-btn {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 8px !important;
+  border: 1px solid transparent;
+  color: var(--sidebar-text);
+  font-size: 0.84rem;
+  font-weight: 500;
+  overflow: hidden;
 
-.user-pill-avatar {
-  background: var(--brand-primary);
-  border: 1px solid var(--brand-primary-border);
-  color: var(--brand-on-primary);
-  font-size: 0.72rem;
-  font-weight: 700;
-  flex-shrink: 0;
-}
+  :deep(.q-btn__content) {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
 
-.user-pill-name {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  line-height: 1.2;
-}
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 28px;
+    padding-right: 8px;
+    flex-shrink: 0;
+  }
 
-.user-pill-role {
-  font-size: 0.68rem;
-  color: var(--text-muted);
-  line-height: 1.2;
-}
-
-.logout-icon-btn {
-  color: var(--text-muted);
-  flex-shrink: 0;
+  &__label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
   &:hover {
     color: var(--danger);
     background: var(--danger-soft);
+  }
+
+  &--mini {
+    width: 44px;
+    height: 38px;
+    min-width: 44px;
+    margin: 0 auto;
+    padding: 0;
+    display: flex;
+
+    :deep(.q-btn__content) {
+      justify-content: center;
+    }
+
+    .sidebar-logout-btn__icon {
+      min-width: 0;
+      padding-right: 0;
+      justify-content: center;
+    }
+  }
+}
+
+.sidebar-shell--mini {
+  .sidebar-brand {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .sidebar-nav {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .nav-item {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .nav-item__icon {
+    min-width: 0;
+    padding-right: 0;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sidebar-footer {
+    padding-left: 0;
+    padding-right: 0;
   }
 }
 </style>
