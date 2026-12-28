@@ -8,49 +8,18 @@
     </div>
 
     <div class="brand-content">
-      <svg
-        class="iso-logo"
-        viewBox="0 0 88 88"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <polygon points="30,16 64,16 58,22 24,22" fill="#84BCA5" fill-opacity="0.32" />
-        <polygon points="50,22 64,16 64,26 50,32" fill="#215B48" fill-opacity="0.85" />
-        <polygon points="24,66 58,66 64,72 30,72" fill="#065F46" fill-opacity="0.7" />
-        <path
-          d="M36 44C42 36 54 36 60 42C54 50 42 50 36 44Z"
-          fill="url(#sageLeaf)"
-        />
-        <path
-          d="M24 22L32 14H66V24L58 32H36V40H54L60 44L54 50H36V58H58L66 66V74H32L24 66V22Z"
-          stroke="#EDF2EF"
-          stroke-width="2.2"
-          stroke-linejoin="round"
-        />
-        <path
-          d="M32 14V66M24 22H58M24 66H58M24 44L36 40"
-          stroke="#95A29C"
-          stroke-width="1.5"
-          stroke-opacity="0.6"
-        />
-        <defs>
-          <linearGradient id="sageLeaf" x1="36" y1="36" x2="60" y2="50" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#98CBB5" />
-            <stop offset="1" stop-color="#065F46" />
-          </linearGradient>
-        </defs>
-      </svg>
+      <AppLogo :size="72" class="iso-logo" />
 
-      <span class="brand-pill">HelpDesk TI · Precision Operations</span>
+      <span class="brand-pill">HELPDESK TI · IPOSTEL</span>
 
-      <h2>
-        Impulsando el flujo de<br />
-        trabajo de tu empresa
-      </h2>
+      <h2>Gestión centralizada de soporte e incidencias tecnológicas</h2>
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import AppLogo from '@/components/common/AppLogo.vue';
+</script>
 
 <style scoped lang="scss">
 .login-left {
@@ -109,12 +78,14 @@
   align-items: center;
 
   h2 {
+    max-width: 460px;
     font-size: 1.95rem;
     font-weight: 600;
     letter-spacing: -0.025em;
     line-height: 1.28;
-    color: #EDF2EF;
+    color: #edf2ef;
     margin: 0;
+    text-wrap: balance;
   }
 }
 
@@ -134,8 +105,8 @@
 }
 
 .iso-logo {
-  width: 82px;
-  height: 82px;
+  width: 72px;
+  height: 72px;
   margin-bottom: 20px;
 }
 </style>

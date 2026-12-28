@@ -9,16 +9,10 @@
     <div class="column full-height no-wrap q-pa-sm">
       <!-- Marca superior encastrada -->
       <div class="sidebar-brand row items-center no-wrap q-px-sm q-py-sm">
-        <div class="brand-logo" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2 2 7l10 5 10-5-10-5Z" />
-            <path d="m2 17 10 5 10-5" />
-            <path d="m2 12 10 5 10-5" />
-          </svg>
-        </div>
+        <AppLogo :size="30" class="brand-logo" />
         <div class="column">
           <span class="brand-title">HelpDesk TI</span>
-          <span class="brand-caption">Ops Workspace</span>
+          <span class="brand-caption">IPOSTEL</span>
         </div>
       </div>
 
@@ -89,6 +83,7 @@
 <script setup lang="ts">
 import { symOutlinedMonitoring } from '@quasar/extras/material-symbols-outlined';
 import { useQuasar } from 'quasar';
+import AppLogo from '@/components/common/AppLogo.vue';
 import { useNavigation, type MenuItem } from '@/composables/useNavigation';
 
 function resolverIconoMenu(icono: string): string {
@@ -145,12 +140,6 @@ function alCerrarSesion(): void {
 .brand-logo {
   width: 30px;
   height: 30px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--brand-primary);
-  border: 1px solid var(--brand-primary-border);
-  color: var(--brand-on-primary);
   flex-shrink: 0;
 }
 
