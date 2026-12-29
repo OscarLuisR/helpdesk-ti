@@ -7,6 +7,8 @@ import type {
   CreateTicketComentarioPayload,
   CreateTicketPayload,
   CreateTicketResult,
+  DashboardResumenFiltrosQuery,
+  DashboardResumenResponse,
   EstadoTicket,
   FinalizarTicketApoyoPayload,
   FinalizarTicketApoyoResult,
@@ -170,11 +172,60 @@ export const useTicketStore = defineStore('ticket', {
       }
     },
 
+    /**
+     * Consulta paginada server-side en GET /api/tickets sin sobrescribir ni cancelar la bandeja global del store.
+     * Ideal para vistas con múltiples colas independientes (Balanceo de Cargas, Dashboard Operativo).
+     */
+    async consultarTicketsPaginados(
+      filtros: TicketFiltrosQuery = {},
+      signal?: AbortSignal,
+    ): Promise<{ data: Ticket[]; pagination: PaginationMeta }> {
+      try {
+        const params: Record<string, string | number | boolean> = {
+          page: filtros.page ?? 1,
+          limit: filtros.limit ?? 25,
+        };
+        for (const [clave, valor] of Object.entries(filtros)) {
+          if (valor === undefined || valor === '' || clave === 'page' || clave === 'limit') continue;
+          if (clave === 'estados' && Array.isArray(valor)) {
+            if (valor.length > 0) {
+              params.estados = valor.join(',');
+            }
+            continue;
+          }
+          params[clave] = valor as string | number | boolean;
+        }
+        const { data: respuesta } = await api.get<RespuestaApi<Ticket[]>>('/tickets', {
+          params,
+          ...(signal ? { signal } : {}),
+        });
+        const lista = Array.isArray(respuesta.data) ? respuesta.data : [];
+        const limit = Number(params.limit);
+        const page = Number(params.page);
+        return {
+          data: lista,
+          pagination: respuesta.pagination ?? {
+            total: lista.length,
+            page,
+            limit,
+            total_pages: Math.max(1, Math.ceil(lista.length / Math.max(1, limit))),
+          },
+        };
+      } catch (err: unknown) {
+        if (esPeticionCancelada(err)) {
+          throw err;
+        }
+        throw new Error(extraerMensajeErrorApi(err, 'No fue posible cargar los tickets.'), {
+          cause: err,
+        });
+      }
+    },
+
     /** Consulta puntual de un ticket por folio sin alterar la página actual de la bandeja. */
     async buscarTicketPorFolio(folio: string): Promise<Ticket | null> {
       try {
         const { data: respuesta } = await api.get<RespuestaApi<Ticket[]>>('/tickets', {
-          params: { folio: folio.trim() },
+          params: { folio: folio.trim(), page: 1, limit: 1 },
         });
         const lista = Array.isArray(respuesta.data) ? respuesta.data : [];
         return lista[0] ?? null;
@@ -406,6 +457,35 @@ export const useTicketStore = defineStore('ticket', {
       return this.tecnicosDisponibles;
     },
 
+    /**
+     * 🛡️ [C2 - ESCALABILIDAD] Consulta técnicos activos enriquecidos con su carga activa real
+     * desde PostgreSQL (GET /api/tickets/tecnicos?incluir_carga=true), evitando descargar tickets completos.
+     */
+    async cargarTecnicosConCarga(
+      idDepartamento?: number,
+      signal?: AbortSignal,
+    ): Promise<TecnicoDisponible[]> {
+      try {
+        const params: Record<string, string | number | boolean> = { incluir_carga: true };
+        if (idDepartamento !== undefined) {
+          params.id_departamento = idDepartamento;
+        }
+        const { data: respuesta } = await api.get<RespuestaApi<TecnicoDisponible[]>>(
+          '/tickets/tecnicos',
+          { params, ...(signal ? { signal } : {}) },
+        );
+        return Array.isArray(respuesta.data) ? respuesta.data : [];
+      } catch (err: unknown) {
+        if (esPeticionCancelada(err)) {
+          throw err;
+        }
+        throw new Error(
+          extraerMensajeErrorApi(err, 'No fue posible cargar la carga activa de técnicos.'),
+          { cause: err },
+        );
+      }
+    },
+
     // 🛡️ [FASE 3.1 - SOLICITANTES] Búsqueda de solicitantes registrados en GET /api/tickets/solicitantes
     async buscarSolicitantes(q?: string, idDepartamento?: number): Promise<SolicitanteItem[]> {
       try {
@@ -548,6 +628,31 @@ export const useTicketStore = defineStore('ticket', {
         }
         throw new Error(
           extraerMensajeErrorApi(err, 'No fue posible cargar las métricas reales de SLA.'),
+          { cause: err },
+        );
+      }
+    },
+
+    // 🛡️ [C2 - ESCALABILIDAD] Agregados ligeros para el Dashboard Operativo (GET /api/tickets/dashboard-resumen)
+    async cargarDashboardResumen(
+      filtros: DashboardResumenFiltrosQuery = {},
+      signal?: AbortSignal,
+    ): Promise<DashboardResumenResponse> {
+      try {
+        const params = Object.fromEntries(
+          Object.entries(filtros).filter(([, valor]) => valor !== undefined && valor !== ''),
+        );
+        const { data: respuesta } = await api.get<RespuestaApi<DashboardResumenResponse>>(
+          '/tickets/dashboard-resumen',
+          { params, ...(signal ? { signal } : {}) },
+        );
+        return respuesta.data;
+      } catch (err: unknown) {
+        if (esPeticionCancelada(err)) {
+          throw err;
+        }
+        throw new Error(
+          extraerMensajeErrorApi(err, 'No fue posible cargar el resumen del tablero operativo.'),
           { cause: err },
         );
       }

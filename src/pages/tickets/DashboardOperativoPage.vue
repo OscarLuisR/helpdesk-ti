@@ -306,7 +306,7 @@
               MI PRÓXIMA ACCIÓN TÉCNICA (COLA ACTIVA)
             </span>
             <span class="count-pill count-pill--teal">
-              {{ misTicketsActivosTecnico.length }} en mi bandeja
+              {{ totalMisTicketsActivos }} en mi bandeja
             </span>
           </div>
 
@@ -633,7 +633,7 @@
               PENDIENTES DE ASIGNAR EN MI SUB-GERENCIA
             </span>
             <span class="count-pill count-pill--red">
-              {{ ticketsPorAsignar.length }} sin técnico
+              {{ totalPorAsignar }} sin técnico
             </span>
           </div>
 
@@ -676,7 +676,7 @@
             <span class="section-heading section-heading--amber">
               TICKETS DE MI ÁREA EN PAUSA (EN ESPERA)
             </span>
-            <span class="panel-card__hint">{{ ticketsEnEspera.length }} pausados</span>
+            <span class="panel-card__hint">{{ totalEnEspera }} pausados</span>
           </div>
 
           <div v-if="!ticketsEnEspera.length" class="empty-row">
@@ -714,7 +714,11 @@
           </span>
         </div>
 
-        <div v-if="!comparativaParesGrupos.length" class="q-pa-md">
+        <div v-if="cargandoPares && !comparativaParesGrupos.length" class="text-center q-pa-lg">
+          <q-spinner color="primary" size="28px" />
+        </div>
+
+        <div v-else-if="!comparativaParesGrupos.length" class="q-pa-md">
           <div class="empty-row">
             Aún no hay servicios atendidos por 2 o más técnicos pares con tiempo efectivo registrado en este período.
           </div>
@@ -1103,9 +1107,9 @@
               SUPLENCIA DE ASIGNACIÓN (SLA VENCIDO)
             </span>
             <span class="count-pill count-pill--red">
-              {{ ticketsPorAsignar.length }}
+              {{ totalPorAsignar }}
               {{
-                ticketsPorAsignar.length === 1
+                totalPorAsignar === 1
                   ? 'caso requiere asignar'
                   : 'casos requieren asignar'
               }}
@@ -1153,7 +1157,7 @@
               LISTOS PARA VERIFICACIÓN Y CIERRE TELEFÓNICO
             </span>
             <span class="count-pill count-pill--green">
-              {{ ticketsPorVerificar.length }} por llamar
+              {{ totalPorVerificar }} por llamar
             </span>
           </div>
 
@@ -1230,7 +1234,7 @@
               <div
                 v-if="t.ticketActual"
                 class="tech-row__desc cursor-pointer"
-                @click="abrirDetalleTicket(t.ticketActual)"
+                @click="abrirDetallePorFolio(t.ticketActual.folio)"
               >
                 {{ t.ticketActual.folio }} · {{ t.ticketActual.catalogo_incidencia }} —
                 {{ t.ticketActual.departamento_solicitante }}
@@ -1239,7 +1243,7 @@
               <div
                 v-else-if="t.ticketApoyoActual"
                 class="tech-row__desc cursor-pointer"
-                @click="abrirDetalleTicket(t.ticketApoyoActual)"
+                @click="abrirDetallePorFolio(t.ticketApoyoActual.folio)"
               >
                 Apoyando en {{ t.ticketApoyoActual.folio }} ·
                 {{ t.ticketApoyoActual.catalogo_incidencia }} —
@@ -1339,7 +1343,7 @@
             <span class="section-heading section-heading--amber">
               TICKETS EN PAUSA (RELOJ TÉCNICO DETENIDO)
             </span>
-            <span class="panel-card__hint">{{ ticketsEnEspera.length }} en espera</span>
+            <span class="panel-card__hint">{{ totalEnEspera }} en espera</span>
           </div>
 
           <div v-if="!ticketsEnEspera.length" class="empty-row">
@@ -1377,7 +1381,11 @@
           </span>
         </div>
 
-        <div v-if="!comparativaParesGrupos.length" class="q-pa-md">
+        <div v-if="cargandoPares && !comparativaParesGrupos.length" class="text-center q-pa-lg">
+          <q-spinner color="primary" size="28px" />
+        </div>
+
+        <div v-else-if="!comparativaParesGrupos.length" class="q-pa-md">
           <div class="empty-row">
             Aún no hay servicios atendidos por 2 o más técnicos pares con tiempo efectivo registrado en este período.
           </div>
@@ -1535,7 +1543,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { useRouter } from 'vue-router';
 import KpiSlaCard, {
@@ -1551,16 +1559,24 @@ import {
   calcularRangoMesCalendario,
 } from '@/composables/useTickets';
 import type {
+  DashboardComparativaParGrupo,
+  DashboardPausaActiva,
+  DashboardResumenResponse,
   EstadoTicket,
-  MetricaTicketReal,
   MetricasResumenOperativo,
   MetricasTecnicoResumen,
+  TecnicoDisponible,
   Ticket,
+  TicketResumenTecnico,
 } from '@/models/types';
 import { useAuthStore } from '@/stores/authStore';
 import { useConfiguracionesStore } from '@/stores/useConfiguracionesStore';
 import { esDepartamentoTI, useDepartmentsStore } from '@/stores/useDepartmentsStore';
-import { ESTADOS_ACTIVOS_TECNICO, useTicketStore } from '@/stores/ticketStore';
+import {
+  ESTADOS_ACTIVOS_TECNICO,
+  esPeticionCancelada,
+  useTicketStore,
+} from '@/stores/ticketStore';
 import { formatearHora12 } from '@/utils/formatFecha';
 
 const RESUMEN_METRICAS_VACIO: MetricasResumenOperativo = {
@@ -1592,6 +1608,26 @@ const RESUMEN_METRICAS_VACIO: MetricasResumenOperativo = {
   por_tecnico: [],
   top_catalogo: [],
   serie_diaria: [],
+};
+
+const DASHBOARD_RESUMEN_VACIO: DashboardResumenResponse = {
+  conteo_estados: {
+    total: 0,
+    abierto: 0,
+    asignado: 0,
+    en_progreso: 0,
+    en_espera: 0,
+    por_verificar: 0,
+    reabierto: 0,
+    cerrado: 0,
+    no_resuelto: 0,
+    cancelado: 0,
+  },
+  matriz_departamentos: [],
+  matriz_prioridad: [],
+  top_departamentos_solicitantes: [],
+  estados_por_tecnico: [],
+  pausas_activas: [],
 };
 
 interface TecnicoComparativaPar {
@@ -1659,8 +1695,8 @@ interface ItemPlantillaTecnico {
   id: number;
   nombre_completo: string;
   departamento: string;
-  ticketActual: Ticket | null;
-  ticketApoyoActual: Ticket | null;
+  ticketActual: TicketResumenTecnico | null;
+  ticketApoyoActual: TicketResumenTecnico | null;
   horaInicioTexto: string | null;
   asignados: number;
   enProgreso: number;
@@ -1716,13 +1752,32 @@ const rangoMesCorto = computed(() => {
 });
 
 const cargandoMetricas = ref(false);
+const cargandoPares = ref(false);
+const errorCargaLocal = ref<string | null>(null);
 const resumenMetricas = ref<MetricasResumenOperativo>(RESUMEN_METRICAS_VACIO);
-const ticketsMetricas = ref<MetricaTicketReal[]>([]);
+const dashboardResumen = ref<DashboardResumenResponse>(DASHBOARD_RESUMEN_VACIO);
+const comparativaParesRaw = ref<DashboardComparativaParGrupo[]>([]);
+const periodoParesCargado = ref<string | null>(null);
+const tecnicosConCarga = ref<TecnicoDisponible[]>([]);
 
-const metricaPorTicketId = computed<Map<number, MetricaTicketReal>>(() => {
-  const mapa = new Map<number, MetricaTicketReal>();
-  for (const m of ticketsMetricas.value) {
-    mapa.set(m.id, m);
+const listaPorAsignar = ref<Ticket[]>([]);
+const totalPorAsignar = ref(0);
+const listaPorVerificar = ref<Ticket[]>([]);
+const totalPorVerificar = ref(0);
+const listaEnEspera = ref<Ticket[]>([]);
+const totalEnEspera = ref(0);
+const misTicketsActivosTecnico = ref<Ticket[]>([]);
+const totalMisTicketsActivos = ref(0);
+
+let abortDashboardController: AbortController | null = null;
+let secuenciaDashboard = 0;
+let abortParesController: AbortController | null = null;
+let secuenciaPares = 0;
+
+const pausaPorTicketId = computed<Map<number, DashboardPausaActiva>>(() => {
+  const mapa = new Map<number, DashboardPausaActiva>();
+  for (const p of dashboardResumen.value.pausas_activas) {
+    mapa.set(Number(p.id_ticket), p);
   }
   return mapa;
 });
@@ -1767,8 +1822,8 @@ function formatearMinutos(minutos: number): string {
 }
 
 const rol = computed(() => authStore.role);
-const cargando = computed(() => ticketStore.cargando || cargandoMetricas.value);
-const errorCarga = computed(() => ticketStore.errorCarga);
+const cargando = computed(() => cargandoMetricas.value);
+const errorCarga = computed(() => errorCargaLocal.value);
 
 const puedeCrearTicket = computed(
   () => rol.value === 'ADMINISTRADOR' || rol.value === 'MESA_TECNICA',
@@ -1875,31 +1930,6 @@ const hintRolActual = computed(() => {
   }
 });
 
-/**
- * Si se usa el SIMULADOR ROL en sesión de Administrador, acota los tickets al rol simulado
- * para que la vista de Técnico o Gerente de Área refleje su alcance real.
- */
-const tickets = computed<Ticket[]>(() => {
-  const todos = ticketStore.tickets;
-  if (rol.value === 'TECNICO') {
-    const idSesion = Number(authStore.usuario?.id ?? 0);
-    const propiosOApoyo = todos.filter(
-      (t) =>
-        Number(t.id_tecnico) === idSesion ||
-        (t.apoyos_activos ?? []).some((a) => Number(a.id_tecnico) === idSesion),
-    );
-    // Si está usando el simulador con cuenta Admin (que no es técnico), muestra los asignados a técnicos
-    return propiosOApoyo.length > 0 ? propiosOApoyo : todos.filter((t) => t.id_tecnico !== null);
-  }
-  if (rol.value === 'GERENTE_AREA' && authStore.usuario?.id_departamento !== undefined) {
-    const delArea = todos.filter(
-      (t) => Number(t.id_departamento) === Number(authStore.usuario?.id_departamento),
-    );
-    return delArea.length > 0 ? delArea : todos;
-  }
-  return todos;
-});
-
 function esPrincipalEnTicketTecnico(ticket: Ticket): boolean {
   const idSesion = Number(authStore.usuario?.id ?? 0);
   return Number(ticket.id_tecnico) === idSesion;
@@ -1947,19 +1977,16 @@ const serieSlaAsignacion = computed(() => serieDiaria.value.map((d) => d.pct_sla
 const serieSlaResolucion = computed(() => serieDiaria.value.map((d) => d.pct_sla_resolucion));
 const seriePausaDiaria = computed(() => serieDiaria.value.map((d) => d.promedio_pausa_minutos));
 
-function contarPorEstado(estado: EstadoTicket): number {
-  return tickets.value.filter((t) => t.estado === estado).length;
-}
+const conteoEstados = computed(() => dashboardResumen.value.conteo_estados);
 
 const tasaReaperturaPct = computed<number>(() => {
   if (resumenMetricas.value.total_evaluables > 0) {
     return resumenMetricas.value.gobernanza.tasa_reapertura_pct;
   }
-  const evaluables = tickets.value.filter((t) =>
-    ['Resuelto - Por Verificar', 'Cerrado', 'Reabierto'].includes(t.estado),
-  ).length;
+  const c = conteoEstados.value;
+  const evaluables = c.por_verificar + c.cerrado + c.reabierto;
   if (evaluables === 0) return 0;
-  return (contarPorEstado('Reabierto') / evaluables) * 100;
+  return (c.reabierto / evaluables) * 100;
 });
 
 const metaMaxReaperturaPct = computed(() => configuracionesStore.metaMaxReaperturaPct);
@@ -1968,7 +1995,7 @@ const textoCalidadBadge = computed(() => {
   const pct = tasaReaperturaPct.value.toFixed(1);
   const meta = metaMaxReaperturaPct.value;
   if (rol.value === 'TECNICO') {
-    return `Mi Calidad: ${contarPorEstado('Reabierto')} reaperturas (${pct}%)`;
+    return `Mi Calidad: ${conteoEstados.value.reabierto} reaperturas (${pct}%)`;
   }
   if (rol.value === 'GERENTE_AREA') {
     return `Reaperturas Área: ${pct}% (Meta < ${meta}%)`;
@@ -1976,118 +2003,118 @@ const textoCalidadBadge = computed(() => {
   return `Reaperturas Global: ${pct}% (Meta < ${meta}%)`;
 });
 
-const tarjetasKpi = computed<TarjetaKpi[]>(() => [
-  {
-    id: 'total',
-    titulo:
-      rol.value === 'GERENTE_AREA'
-        ? 'Total Área'
-        : rol.value === 'TECNICO'
-          ? 'Mi Total'
-          : 'Generados',
-    valor: tickets.value.length,
-    subtitulo: 'Todos',
-    color: 'var(--st-total)',
-    claseColor: 'kpi-box--total',
-    clasePill: 'cell-pill--total',
-  },
-  {
-    id: 'abiertos',
-    titulo: 'Abiertos',
-    valor: contarPorEstado('Abierto'),
-    subtitulo: 'Sin asignar',
-    color: 'var(--st-abierto)',
-    claseColor: 'kpi-box--abierto',
-    clasePill: 'cell-pill--abierto',
-    estadoFiltro: 'Abierto',
-  },
-  {
-    id: 'asignados',
-    titulo: 'Asignados',
-    valor: contarPorEstado('Asignado'),
-    subtitulo: 'En cola téc.',
-    color: 'var(--st-asignado)',
-    claseColor: 'kpi-box--asignado',
-    clasePill: 'cell-pill--asignado',
-    estadoFiltro: 'Asignado',
-  },
-  {
-    id: 'progreso',
-    titulo: 'En Progreso',
-    valor: contarPorEstado('En Progreso'),
-    subtitulo: 'Atendiendo',
-    color: 'var(--st-progreso)',
-    claseColor: 'kpi-box--progreso',
-    clasePill: 'cell-pill--progreso',
-    estadoFiltro: 'En Progreso',
-  },
-  {
-    id: 'espera',
-    titulo: 'En Espera',
-    valor: contarPorEstado('En Espera'),
-    subtitulo: 'Pausados',
-    color: 'var(--st-espera)',
-    claseColor: 'kpi-box--espera',
-    clasePill: 'cell-pill--espera',
-    estadoFiltro: 'En Espera',
-  },
-  {
-    id: 'verificar',
-    titulo: 'Por Verificar',
-    valor: contarPorEstado('Resuelto - Por Verificar'),
-    subtitulo: 'Validar cierre',
-    color: 'var(--st-verificar)',
-    claseColor: 'kpi-box--verificar',
-    clasePill: 'cell-pill--verificar',
-    estadoFiltro: 'Resuelto - Por Verificar',
-  },
-  {
-    id: 'reabiertos',
-    titulo: 'Reabiertos',
-    valor: contarPorEstado('Reabierto'),
-    subtitulo: 'Reincidencia',
-    color: 'var(--st-reabierto)',
-    claseColor: 'kpi-box--reabierto',
-    clasePill: 'cell-pill--reabierto',
-    estadoFiltro: 'Reabierto',
-  },
-  {
-    id: 'cerrados',
-    titulo: 'Cerrados',
-    valor: contarPorEstado('Cerrado'),
-    subtitulo: 'Resueltos',
-    color: 'var(--st-cerrado)',
-    claseColor: 'kpi-box--cerrado',
-    clasePill: 'cell-pill--cerrado',
-    estadoFiltro: 'Cerrado',
-  },
-  {
-    id: 'no-resueltos',
-    titulo: 'No Resueltos',
-    valor: contarPorEstado('No Resuelto'),
-    subtitulo: 'Sin solución',
-    color: 'var(--st-no-resuelto)',
-    claseColor: 'kpi-box--no-resuelto',
-    clasePill: 'cell-pill--no-resuelto',
-    estadoFiltro: 'No Resuelto',
-  },
-  {
-    id: 'cancelados',
-    titulo: 'Cancelados',
-    valor: contarPorEstado('Cancelado'),
-    subtitulo: 'Error / Dup.',
-    color: 'var(--st-cancelado)',
-    claseColor: 'kpi-box--cancelado',
-    clasePill: 'cell-pill--cancelado',
-    estadoFiltro: 'Cancelado',
-  },
-]);
+const tarjetasKpi = computed<TarjetaKpi[]>(() => {
+  const c = conteoEstados.value;
+  return [
+    {
+      id: 'total',
+      titulo:
+        rol.value === 'GERENTE_AREA'
+          ? 'Total Área'
+          : rol.value === 'TECNICO'
+            ? 'Mi Total'
+            : 'Generados',
+      valor: c.total,
+      subtitulo: 'Todos',
+      color: 'var(--st-total)',
+      claseColor: 'kpi-box--total',
+      clasePill: 'cell-pill--total',
+    },
+    {
+      id: 'abiertos',
+      titulo: 'Abiertos',
+      valor: c.abierto,
+      subtitulo: 'Sin asignar',
+      color: 'var(--st-abierto)',
+      claseColor: 'kpi-box--abierto',
+      clasePill: 'cell-pill--abierto',
+      estadoFiltro: 'Abierto',
+    },
+    {
+      id: 'asignados',
+      titulo: 'Asignados',
+      valor: c.asignado,
+      subtitulo: 'En cola téc.',
+      color: 'var(--st-asignado)',
+      claseColor: 'kpi-box--asignado',
+      clasePill: 'cell-pill--asignado',
+      estadoFiltro: 'Asignado',
+    },
+    {
+      id: 'progreso',
+      titulo: 'En Progreso',
+      valor: c.en_progreso,
+      subtitulo: 'Atendiendo',
+      color: 'var(--st-progreso)',
+      claseColor: 'kpi-box--progreso',
+      clasePill: 'cell-pill--progreso',
+      estadoFiltro: 'En Progreso',
+    },
+    {
+      id: 'espera',
+      titulo: 'En Espera',
+      valor: c.en_espera,
+      subtitulo: 'Pausados',
+      color: 'var(--st-espera)',
+      claseColor: 'kpi-box--espera',
+      clasePill: 'cell-pill--espera',
+      estadoFiltro: 'En Espera',
+    },
+    {
+      id: 'verificar',
+      titulo: 'Por Verificar',
+      valor: c.por_verificar,
+      subtitulo: 'Validar cierre',
+      color: 'var(--st-verificar)',
+      claseColor: 'kpi-box--verificar',
+      clasePill: 'cell-pill--verificar',
+      estadoFiltro: 'Resuelto - Por Verificar',
+    },
+    {
+      id: 'reabiertos',
+      titulo: 'Reabiertos',
+      valor: c.reabierto,
+      subtitulo: 'Reincidencia',
+      color: 'var(--st-reabierto)',
+      claseColor: 'kpi-box--reabierto',
+      clasePill: 'cell-pill--reabierto',
+      estadoFiltro: 'Reabierto',
+    },
+    {
+      id: 'cerrados',
+      titulo: 'Cerrados',
+      valor: c.cerrado,
+      subtitulo: 'Resueltos',
+      color: 'var(--st-cerrado)',
+      claseColor: 'kpi-box--cerrado',
+      clasePill: 'cell-pill--cerrado',
+      estadoFiltro: 'Cerrado',
+    },
+    {
+      id: 'no-resueltos',
+      titulo: 'No Resueltos',
+      valor: c.no_resuelto,
+      subtitulo: 'Sin solución',
+      color: 'var(--st-no-resuelto)',
+      claseColor: 'kpi-box--no-resuelto',
+      clasePill: 'cell-pill--no-resuelto',
+      estadoFiltro: 'No Resuelto',
+    },
+    {
+      id: 'cancelados',
+      titulo: 'Cancelados',
+      valor: c.cancelado,
+      subtitulo: 'Error / Dup.',
+      color: 'var(--st-cancelado)',
+      claseColor: 'kpi-box--cancelado',
+      clasePill: 'cell-pill--cancelado',
+      estadoFiltro: 'Cancelado',
+    },
+  ];
+});
 
 const filasMatrizGerencias = computed<FilaMatrizGerencia[]>(() => {
-  const mapa = new Map<
-    number,
-    Omit<FilaMatrizGerencia, 'sla'> & { dentroSla: number; evaluablesSla: number }
-  >();
+  const mapa = new Map<number, Omit<FilaMatrizGerencia, 'sla'>>();
 
   for (const d of departmentsStore.departments) {
     if (!d.is_activo || !esDepartamentoTI(d)) continue;
@@ -2104,66 +2131,35 @@ const filasMatrizGerencias = computed<FilaMatrizGerencia[]>(() => {
       no_resueltos: 0,
       cancelados: 0,
       total: 0,
-      dentroSla: 0,
-      evaluablesSla: 0,
     });
   }
 
-  const ahora = Date.now();
-  for (const t of tickets.value) {
-    let fila = mapa.get(t.id_departamento);
-    if (!fila) {
-      fila = {
-        id_departamento: t.id_departamento,
-        nombre: t.departamento,
-        abiertos: 0,
-        asignados: 0,
-        en_progreso: 0,
-        en_espera: 0,
-        por_verificar: 0,
-        reabiertos: 0,
-        cerrados: 0,
-        no_resueltos: 0,
-        cancelados: 0,
-        total: 0,
-        dentroSla: 0,
-        evaluablesSla: 0,
-      };
-      mapa.set(t.id_departamento, fila);
-    }
-
-    fila.total += 1;
-    if (t.estado === 'Abierto') fila.abiertos += 1;
-    else if (t.estado === 'Asignado') fila.asignados += 1;
-    else if (t.estado === 'En Progreso') fila.en_progreso += 1;
-    else if (t.estado === 'En Espera') fila.en_espera += 1;
-    else if (t.estado === 'Resuelto - Por Verificar') fila.por_verificar += 1;
-    else if (t.estado === 'Reabierto') fila.reabiertos += 1;
-    else if (t.estado === 'Cerrado') fila.cerrados += 1;
-    else if (t.estado === 'No Resuelto') fila.no_resueltos += 1;
-    else if (t.estado === 'Cancelado') fila.cancelados += 1;
-
-    if (t.estado !== 'Cancelado') {
-      fila.evaluablesSla += 1;
-      const finAsignacion = t.fecha_asignacion ? new Date(t.fecha_asignacion).getTime() : ahora;
-      const min = Math.max(0, (finAsignacion - new Date(t.fecha_creacion).getTime()) / 60000);
-      if (min <= (t.tiempo_max_asignacion_minutos || 240)) {
-        fila.dentroSla += 1;
-      }
-    }
+  for (const row of dashboardResumen.value.matriz_departamentos) {
+    mapa.set(Number(row.id_departamento), {
+      id_departamento: Number(row.id_departamento),
+      nombre: row.nombre,
+      abiertos: Number(row.abiertos ?? 0),
+      asignados: Number(row.asignados ?? 0),
+      en_progreso: Number(row.en_progreso ?? 0),
+      en_espera: Number(row.en_espera ?? 0),
+      por_verificar: Number(row.por_verificar ?? 0),
+      reabiertos: Number(row.reabiertos ?? 0),
+      cerrados: Number(row.cerrados ?? 0),
+      no_resueltos: Number(row.no_resueltos ?? 0),
+      cancelados: Number(row.cancelados ?? 0),
+      total: Number(row.total ?? 0),
+    });
   }
 
   const slaRealPorDepto = new Map<number, number>();
   for (const depMet of resumenMetricas.value.por_departamento) {
-    slaRealPorDepto.set(depMet.id_departamento, depMet.pct_sla_resolucion);
+    slaRealPorDepto.set(Number(depMet.id_departamento), Number(depMet.pct_sla_resolucion ?? 0));
   }
 
   return Array.from(mapa.values())
-    .map(({ dentroSla, evaluablesSla, ...f }) => ({
+    .map((f) => ({
       ...f,
-      sla:
-        slaRealPorDepto.get(f.id_departamento) ??
-        (evaluablesSla > 0 ? Math.round((dentroSla / evaluablesSla) * 100) : 100),
+      sla: slaRealPorDepto.get(f.id_departamento) ?? 100,
     }))
     .sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre));
 });
@@ -2184,44 +2180,25 @@ const filasPrioridadTecnico = computed<FilaPrioridadTecnico[]>(() => {
     });
   }
 
-  for (const t of tickets.value) {
-    if (t.estado === 'Cancelado') continue;
-
+  for (const row of dashboardResumen.value.matriz_prioridad) {
     const clave =
-      ORDEN_PRIORIDADES.find((p) => p.toLowerCase() === t.prioridad.trim().toLowerCase()) ??
-      t.prioridad;
-    let fila = mapa.get(clave);
-    if (!fila) {
-      fila = {
-        prioridad: clave,
-        asignados: 0,
-        en_progreso: 0,
-        en_espera: 0,
-        por_verificar: 0,
-        reabiertos: 0,
-        cerrados: 0,
-        no_resueltos: 0,
-        total: 0,
-      };
-      mapa.set(clave, fila);
-    }
-
-    fila.total += 1;
-    if (t.estado === 'Asignado') fila.asignados += 1;
-    else if (t.estado === 'En Progreso') fila.en_progreso += 1;
-    else if (t.estado === 'En Espera') fila.en_espera += 1;
-    else if (t.estado === 'Resuelto - Por Verificar') fila.por_verificar += 1;
-    else if (t.estado === 'Reabierto') fila.reabiertos += 1;
-    else if (t.estado === 'Cerrado') fila.cerrados += 1;
-    else if (t.estado === 'No Resuelto') fila.no_resueltos += 1;
+      ORDEN_PRIORIDADES.find((p) => p.toLowerCase() === row.prioridad.trim().toLowerCase()) ??
+      row.prioridad;
+    mapa.set(clave, {
+      prioridad: clave,
+      asignados: Number(row.asignados ?? 0),
+      en_progreso: Number(row.en_progreso ?? 0),
+      en_espera: Number(row.en_espera ?? 0),
+      por_verificar: Number(row.por_verificar ?? 0),
+      reabiertos: Number(row.reabiertos ?? 0),
+      cerrados: Number(row.cerrados ?? 0),
+      no_resueltos: Number(row.no_resueltos ?? 0),
+      total: Number(row.total ?? 0),
+    });
   }
 
   return Array.from(mapa.values());
 });
-
-const misTicketsActivosTecnico = computed<Ticket[]>(() =>
-  tickets.value.filter((t) => ESTADOS_ACTIVOS_TECNICO.includes(t.estado)),
-);
 
 function pesoPrioridad(prioridad: string): number {
   const p = prioridad.trim().toLowerCase();
@@ -2240,8 +2217,7 @@ const ORDEN_ESTADO_PLANTILLA: Record<ItemPlantillaTecnico['estadoOperativo'], nu
 
 const ticketsPorAsignar = computed(() => {
   const ahora = Date.now();
-  return tickets.value
-    .filter((t) => t.estado === 'Abierto')
+  return listaPorAsignar.value
     .map((ticket) => {
       const minutosTranscurridos = Math.max(
         0,
@@ -2259,39 +2235,46 @@ const ticketsPorAsignar = computed(() => {
 });
 
 const ticketsPorVerificar = computed(() =>
-  tickets.value
-    .filter((t) => t.estado === 'Resuelto - Por Verificar')
-    .sort((a, b) => {
-      const ta = new Date(a.fecha_resolucion ?? a.fecha_creacion).getTime();
-      const tb = new Date(b.fecha_resolucion ?? b.fecha_creacion).getTime();
-      return ta - tb;
-    }),
+  [...listaPorVerificar.value].sort((a, b) => {
+    const ta = new Date(a.fecha_resolucion ?? a.fecha_creacion).getTime();
+    const tb = new Date(b.fecha_resolucion ?? b.fecha_creacion).getTime();
+    return ta - tb;
+  }),
 );
 
-const ticketsEnEspera = computed(() =>
-  tickets.value.filter((t) => t.estado === 'En Espera'),
-);
+const ticketsEnEspera = computed(() => listaEnEspera.value);
 
 const resumenPlantilla = computed<ItemPlantillaTecnico[]>(() => {
   const mapaTecnicos = new Map<
     number,
-    { id: number; nombre_completo: string; departamento: string }
+    {
+      id: number;
+      nombre_completo: string;
+      departamento: string;
+      carga?: TecnicoDisponible['carga_activa'];
+    }
   >();
 
-  for (const tec of ticketStore.tecnicosDisponibles) {
-    mapaTecnicos.set(tec.id, {
-      id: tec.id,
+  for (const tec of tecnicosConCarga.value) {
+    mapaTecnicos.set(Number(tec.id), {
+      id: Number(tec.id),
       nombre_completo: tec.nombre_completo,
       departamento: tec.departamento,
+      carga: tec.carga_activa,
     });
   }
 
-  for (const t of tickets.value) {
-    if (t.id_tecnico && t.tecnico && !mapaTecnicos.has(t.id_tecnico)) {
-      mapaTecnicos.set(t.id_tecnico, {
-        id: t.id_tecnico,
-        nombre_completo: t.tecnico,
-        departamento: t.departamento,
+  const mapaPeriodoPorTecnico = new Map(
+    dashboardResumen.value.estados_por_tecnico.map((et) => [Number(et.id_tecnico), et]),
+  );
+
+  for (const et of dashboardResumen.value.estados_por_tecnico) {
+    const idTec = Number(et.id_tecnico);
+    if (!mapaTecnicos.has(idTec)) {
+      mapaTecnicos.set(idTec, {
+        id: idTec,
+        nombre_completo: et.nombre_completo,
+        departamento: et.departamento,
       });
     }
   }
@@ -2302,37 +2285,38 @@ const resumenPlantilla = computed<ItemPlantillaTecnico[]>(() => {
 
   return Array.from(mapaTecnicos.values())
     .map((tec) => {
-      const delTecnico = tickets.value.filter((t) => t.id_tecnico === tec.id);
-      const apoyandoActivosLista = tickets.value.filter(
-        (t) =>
-          ESTADOS_ACTIVOS_TECNICO.includes(t.estado) &&
-          (t.apoyos_activos ?? []).some((a) => Number(a.id_tecnico) === Number(tec.id)),
-      );
-      const ticketActual = delTecnico.find((t) => t.estado === 'En Progreso') ?? null;
-      const ticketApoyoActual =
-        apoyandoActivosLista.find((t) => t.estado === 'En Progreso') ??
-        apoyandoActivosLista[0] ??
-        null;
+      const periodo = mapaPeriodoPorTecnico.get(tec.id);
+      const carga = tec.carga;
+
+      const ticketActual = carga?.ticket_actual ?? null;
+      const ticketApoyoActual = carga?.ticket_apoyo_actual ?? null;
       const horaInicioTexto = ticketActual?.fecha_inicio_atencion
         ? formatearHora12(ticketActual.fecha_inicio_atencion)
         : null;
 
-      const asignados = delTecnico.filter((t) => t.estado === 'Asignado').length;
-      const enProgreso = delTecnico.filter((t) => t.estado === 'En Progreso').length;
-      const enEspera = delTecnico.filter((t) => t.estado === 'En Espera').length;
-      const porVerificar = delTecnico.filter((t) => t.estado === 'Resuelto - Por Verificar').length;
-      const reabiertos = delTecnico.filter((t) => t.estado === 'Reabierto').length;
-      const cerradosSolo = delTecnico.filter((t) => t.estado === 'Cerrado').length;
+      const asignados = Number(periodo?.asignados ?? carga?.asignados ?? 0);
+      const enProgreso = Number(periodo?.en_progreso ?? carga?.en_progreso ?? 0);
+      const enEspera = Number(periodo?.en_espera ?? carga?.en_espera ?? 0);
+      const porVerificar = Number(periodo?.por_verificar ?? 0);
+      const reabiertos = Number(periodo?.reabiertos ?? carga?.reabiertos ?? 0);
+      const cerradosSolo = Number(periodo?.cerrados ?? 0);
 
-      const activosTotal = delTecnico.filter((t) =>
-        ESTADOS_ACTIVOS_TECNICO.includes(t.estado),
-      ).length;
-      const enCola = asignados + enEspera + reabiertos;
+      const activosVivo =
+        carga !== undefined
+          ? Number(carga.asignados) +
+            Number(carga.en_progreso) +
+            Number(carga.en_espera) +
+            Number(carga.reabiertos)
+          : asignados + enProgreso + enEspera + reabiertos;
+      const enCola =
+        carga !== undefined
+          ? Number(carga.asignados) + Number(carga.en_espera) + Number(carga.reabiertos)
+          : asignados + enEspera + reabiertos;
       const cerrados = porVerificar + cerradosSolo;
 
-      const metricasTec = mapaMetricasPorTecnico.get(Number(tec.id));
+      const metricasTec = mapaMetricasPorTecnico.get(tec.id);
       const apoyosActivos = Math.max(
-        apoyandoActivosLista.length,
+        Number(carga?.apoyos_activos ?? 0),
         Number(metricasTec?.apoyos_activos ?? 0),
       );
       const participacionesApoyo = Math.max(
@@ -2349,7 +2333,7 @@ const resumenPlantilla = computed<ItemPlantillaTecnico[]>(() => {
       const estadoOperativo: ItemPlantillaTecnico['estadoOperativo'] =
         ticketActual || ticketApoyoActual?.estado === 'En Progreso'
           ? 'EN_PROGRESO'
-          : activosTotal > 0 || apoyosActivos > 0
+          : activosVivo > 0 || apoyosActivos > 0
             ? 'EN_COLA'
             : 'DISPONIBLE';
 
@@ -2367,7 +2351,7 @@ const resumenPlantilla = computed<ItemPlantillaTecnico[]>(() => {
         reabiertos,
         cerradosSolo,
         enCola,
-        activosTotal,
+        activosTotal: activosVivo,
         cerrados,
         participacionesApoyo,
         apoyosActivos,
@@ -2385,93 +2369,29 @@ const resumenPlantilla = computed<ItemPlantillaTecnico[]>(() => {
     );
 });
 
-const rankingDepartamentosSolicitantes = computed(() => {
-  const total = tickets.value.length;
-  if (total === 0) return [];
+const rankingDepartamentosSolicitantes = computed(
+  () => dashboardResumen.value.top_departamentos_solicitantes,
+);
 
-  const conteos = new Map<string, number>();
-  for (const t of tickets.value) {
-    const nombre = t.departamento_solicitante || 'Sin departamento';
-    conteos.set(nombre, (conteos.get(nombre) ?? 0) + 1);
-  }
-
-  return Array.from(conteos.entries())
-    .map(([nombre, cantidad]) => ({
-      nombre,
-      cantidad,
-      porcentaje: Number(((cantidad / total) * 100).toFixed(1)),
-    }))
-    .sort((a, b) => b.cantidad - a.cantidad)
-    .slice(0, 5);
-});
-
-// 🛡️ [FASE 3.6 - DASHBOARD] Comparativa de tiempo efectivo real entre técnicos pares agrupada por Servicio y Área TI
-// Incluye únicamente servicios atendidos por >= 2 técnicos distintos, ordenando grupos por mayor brecha de desvío
-// y técnicos contiguos dentro de cada servicio del mayor desvío al más ágil.
+// 🛡️ [C2 - ESCALABILIDAD] Comparativa entre pares pre-agregada en PostgreSQL (sin descargar tickets[] completos)
 const comparativaParesGrupos = computed<GrupoComparativaPares[]>(() => {
-  const evaluables = ticketsMetricas.value.filter(
-    (m) =>
-      m.estado !== 'Cancelado' &&
-      m.id_tecnico !== null &&
-      m.tecnico &&
-      Number(m.tiempo_efectivo_minutos ?? 0) > 0,
-  );
-  if (!evaluables.length) return [];
-
-  const gruposMap = new Map<
-    string,
-    {
-      catalogo_incidencia: string;
-      departamento: string;
-      sumaArea: number;
-      countArea: number;
-      tecnicos: Map<number, { tecnico: string; suma: number; count: number }>;
-    }
-  >();
-
-  for (const m of evaluables) {
-    const claveGrupo = `${m.id_departamento}__${m.id_catalogo}`;
-    const ef = Number(m.tiempo_efectivo_minutos);
-
-    let grupo = gruposMap.get(claveGrupo);
-    if (!grupo) {
-      grupo = {
-        catalogo_incidencia: m.catalogo_incidencia,
-        departamento: m.departamento,
-        sumaArea: 0,
-        countArea: 0,
-        tecnicos: new Map(),
-      };
-      gruposMap.set(claveGrupo, grupo);
-    }
-
-    grupo.sumaArea += ef;
-    grupo.countArea += 1;
-
-    const idTec = Number(m.id_tecnico);
-    const prevTec = grupo.tecnicos.get(idTec);
-    if (prevTec) {
-      prevTec.suma += ef;
-      prevTec.count += 1;
-    } else {
-      grupo.tecnicos.set(idTec, {
-        tecnico: m.tecnico ?? 'Técnico',
-        suma: ef,
-        count: 1,
-      });
-    }
-  }
-
   const resultado: GrupoComparativaPares[] = [];
 
-  for (const [claveGrupo, grupo] of gruposMap.entries()) {
-    // Exigir al menos 2 técnicos distintos para que exista una comparativa real entre pares
-    if (grupo.tecnicos.size < 2) continue;
+  for (const grupo of comparativaParesRaw.value) {
+    if (grupo.tecnicos.length < 2) continue;
 
-    const promAreaMin = Math.round(grupo.sumaArea / grupo.countArea);
+    const totalCasos = grupo.tecnicos.reduce((acc, t) => acc + Number(t.casos ?? 0), 0);
+    const sumaArea = grupo.tecnicos.reduce(
+      (acc, t) => acc + Number(t.suma_efectivo_minutos ?? 0),
+      0,
+    );
+    if (totalCasos === 0) continue;
 
-    const tecnicosRaw = Array.from(grupo.tecnicos.entries()).map(([idTec, it]) => {
-      const promTecnicoMin = Math.round(it.suma / it.count);
+    const promAreaMin = Math.round(sumaArea / totalCasos);
+    const claveGrupo = `${grupo.id_departamento}__${grupo.id_catalogo}`;
+
+    const tecnicosRaw = grupo.tecnicos.map((it) => {
+      const promTecnicoMin = Math.round(Number(it.promedio_efectivo_minutos ?? 0));
       const diffPct =
         promAreaMin > 0 ? Math.round(((promTecnicoMin - promAreaMin) / promAreaMin) * 100) : 0;
 
@@ -2489,9 +2409,9 @@ const comparativaParesGrupos = computed<GrupoComparativaPares[]>(() => {
       }
 
       return {
-        clave: `${claveGrupo}__${idTec}`,
+        clave: `${claveGrupo}__${it.id_tecnico}`,
         tecnico: it.tecnico,
-        casos: it.count,
+        casos: Number(it.casos ?? 0),
         promTecnicoMin,
         diffPct,
         etiquetaDesvio,
@@ -2521,7 +2441,7 @@ const comparativaParesGrupos = computed<GrupoComparativaPares[]>(() => {
       clave: claveGrupo,
       catalogo_incidencia: grupo.catalogo_incidencia,
       departamento: grupo.departamento,
-      totalCasos: grupo.countArea,
+      totalCasos,
       promAreaMin,
       pctMarcaPromedio,
       maxDesvioPct,
@@ -2543,17 +2463,17 @@ function colorBarraDemanda(idx: number): string {
 }
 
 function textoPausaReal(ticket: Ticket): string {
-  const met = metricaPorTicketId.value.get(ticket.id);
-  if (met) {
-    const mins = Number(met.tiempo_pausa_minutos ?? 0);
-    const motivo = met.ultimo_motivo_pausa ? `${met.ultimo_motivo_pausa} · ` : '';
+  const pausa = pausaPorTicketId.value.get(Number(ticket.id));
+  if (pausa) {
+    const mins = Number(pausa.tiempo_pausa_minutos ?? 0);
+    const motivo = pausa.ultimo_motivo_pausa ? `${pausa.ultimo_motivo_pausa} · ` : '';
     if (mins > 0) {
       return `${motivo}${formatearMinutos(mins)}`;
     }
-    if (met.fecha_inicio_pausa_actual) {
+    if (pausa.fecha_inicio_pausa_actual) {
       const diffMin = Math.max(
         1,
-        Math.round((Date.now() - new Date(met.fecha_inicio_pausa_actual).getTime()) / 60000),
+        Math.round((Date.now() - new Date(pausa.fecha_inicio_pausa_actual).getTime()) / 60000),
       );
       return `${motivo}${formatearMinutos(diffMin)}`;
     }
@@ -2573,6 +2493,13 @@ function alClickKpi(idx: number, estado?: EstadoTicket): void {
 function abrirDetalleTicket(ticket: Ticket): void {
   ticketSeleccionado.value = ticket;
   dialogoAbierto.value = true;
+}
+
+async function abrirDetallePorFolio(folio: string): Promise<void> {
+  const ticket = await ticketStore.buscarTicketPorFolio(folio);
+  if (ticket) {
+    abrirDetalleTicket(ticket);
+  }
 }
 
 function queryMesSeleccionado(): Record<string, string> {
@@ -2637,41 +2564,214 @@ function irABandejaConTexto(texto: string, estado?: EstadoTicket): void {
   });
 }
 
+function clavePeriodoActual(): string {
+  return `${rol.value ?? ''}_${anioSeleccionado.value}_${mesSeleccionado.value}`;
+}
+
+function estaEnPestanaPares(): boolean {
+  if (rol.value === 'TECNICO') return false;
+  if (rol.value === 'GERENTE_AREA') return tabGerenteArea.value === 'pares';
+  return tabActiva.value === 'pares';
+}
+
+async function cargarComparativaParesSiAplica(forzar = false): Promise<void> {
+  if (!authStore.isAuthenticated || !estaEnPestanaPares()) return;
+  const clave = clavePeriodoActual();
+  if (!forzar && periodoParesCargado.value === clave) return;
+
+  if (abortParesController) {
+    abortParesController.abort();
+  }
+  const controller = new AbortController();
+  abortParesController = controller;
+  const seq = ++secuenciaPares;
+
+  cargandoPares.value = true;
+  try {
+    const rango = calcularRangoMesCalendario(anioSeleccionado.value, mesSeleccionado.value);
+    const resp = await ticketStore.cargarDashboardResumen(
+      {
+        fecha_desde: rango.desde,
+        fecha_hasta: rango.hasta,
+        incluir_pares: true,
+      },
+      controller.signal,
+    );
+    if (seq !== secuenciaPares) return;
+    comparativaParesRaw.value = resp.comparativa_pares ?? [];
+    periodoParesCargado.value = clave;
+  } catch (err: unknown) {
+    if (esPeticionCancelada(err) || seq !== secuenciaPares) return;
+    comparativaParesRaw.value = [];
+  } finally {
+    if (seq === secuenciaPares) {
+      cargandoPares.value = false;
+      if (abortParesController === controller) {
+        abortParesController = null;
+      }
+    }
+  }
+}
+
 async function recargarDatos(): Promise<void> {
   if (!authStore.isAuthenticated) return;
+
+  if (abortDashboardController) {
+    abortDashboardController.abort();
+  }
+  const controller = new AbortController();
+  abortDashboardController = controller;
+  const seq = ++secuenciaDashboard;
+
   cargandoMetricas.value = true;
+  errorCargaLocal.value = null;
+
   const rango = calcularRangoMesCalendario(anioSeleccionado.value, mesSeleccionado.value);
   const queryFechas = {
     fecha_desde: rango.desde,
     fecha_hasta: rango.hasta,
   };
+  const incluirParesAhora = estaEnPestanaPares();
+  const clavePeriodo = clavePeriodoActual();
 
+  // 🛡️ [C2 - ESCALABILIDAD] Cero descargas sin paginar:
+  // - /tickets/metricas sin detalle (< 20 KB)
+  // - /tickets/dashboard-resumen agregado (~5 KB; +pares ~12 KB bajo demanda)
+  // - /tickets/tecnicos?incluir_carga=true (~3-8 KB)
+  // - Top 6 accionables vía GET /tickets paginado (limit=6, ~8 KB c/u)
   const tareas: Promise<unknown>[] = [
-    ticketStore.cargarTickets(queryFechas),
     configuracionesStore.cargarOperativas(),
     departmentsStore.cargarDepartamentos().catch(() => undefined),
     ticketStore
-      .cargarMetricas(queryFechas)
+      .cargarMetricas(queryFechas, controller.signal)
       .then((resp) => {
+        if (seq !== secuenciaDashboard) return;
         resumenMetricas.value = resp.resumen;
-        ticketsMetricas.value = resp.tickets;
       })
-      .catch(() => {
+      .catch((err: unknown) => {
+        if (esPeticionCancelada(err) || seq !== secuenciaDashboard) return;
         resumenMetricas.value = RESUMEN_METRICAS_VACIO;
-        ticketsMetricas.value = [];
+      }),
+    ticketStore
+      .cargarDashboardResumen(
+        { ...queryFechas, ...(incluirParesAhora ? { incluir_pares: true } : {}) },
+        controller.signal,
+      )
+      .then((resp) => {
+        if (seq !== secuenciaDashboard) return;
+        dashboardResumen.value = resp;
+        if (incluirParesAhora) {
+          comparativaParesRaw.value = resp.comparativa_pares ?? [];
+          periodoParesCargado.value = clavePeriodo;
+        } else {
+          comparativaParesRaw.value = [];
+          periodoParesCargado.value = null;
+        }
+      })
+      .catch((err: unknown) => {
+        if (esPeticionCancelada(err) || seq !== secuenciaDashboard) return;
+        errorCargaLocal.value =
+          err instanceof Error ? err.message : 'No fue posible cargar el tablero operativo.';
+        dashboardResumen.value = DASHBOARD_RESUMEN_VACIO;
       }),
   ];
 
-  if (rol.value && ['ADMINISTRADOR', 'MESA_TECNICA', 'DIRECTOR', 'GERENTE_AREA'].includes(rol.value)) {
-    tareas.push(ticketStore.cargarTecnicosDisponibles().catch(() => []));
+  if (rol.value === 'TECNICO') {
+    tareas.push(
+      ticketStore
+        .consultarTicketsPaginados(
+          {
+            ...queryFechas,
+            estados: [...ESTADOS_ACTIVOS_TECNICO],
+            page: 1,
+            limit: 6,
+          },
+          controller.signal,
+        )
+        .then((resp) => {
+          if (seq !== secuenciaDashboard) return;
+          misTicketsActivosTecnico.value = resp.data;
+          totalMisTicketsActivos.value = resp.pagination.total;
+        })
+        .catch(() => undefined),
+    );
+  } else {
+    if (rol.value && ['ADMINISTRADOR', 'MESA_TECNICA', 'DIRECTOR', 'GERENTE_AREA'].includes(rol.value)) {
+      tareas.push(
+        ticketStore
+          .cargarTecnicosConCarga(undefined, controller.signal)
+          .then((lista) => {
+            if (seq !== secuenciaDashboard) return;
+            tecnicosConCarga.value = lista;
+          })
+          .catch(() => undefined),
+      );
+    }
+
+    if (rol.value !== 'DIRECTOR') {
+      tareas.push(
+        ticketStore
+          .consultarTicketsPaginados(
+            { ...queryFechas, estado: 'Abierto', page: 1, limit: 6 },
+            controller.signal,
+          )
+          .then((resp) => {
+            if (seq !== secuenciaDashboard) return;
+            listaPorAsignar.value = resp.data;
+            totalPorAsignar.value = resp.pagination.total;
+          })
+          .catch(() => undefined),
+      );
+    }
+
+    if (rol.value !== 'DIRECTOR' && rol.value !== 'GERENTE_AREA') {
+      tareas.push(
+        ticketStore
+          .consultarTicketsPaginados(
+            { ...queryFechas, estado: 'Resuelto - Por Verificar', page: 1, limit: 6 },
+            controller.signal,
+          )
+          .then((resp) => {
+            if (seq !== secuenciaDashboard) return;
+            listaPorVerificar.value = resp.data;
+            totalPorVerificar.value = resp.pagination.total;
+          })
+          .catch(() => undefined),
+      );
+    }
+
+    tareas.push(
+      ticketStore
+        .consultarTicketsPaginados(
+          { ...queryFechas, estado: 'En Espera', page: 1, limit: 6 },
+          controller.signal,
+        )
+        .then((resp) => {
+          if (seq !== secuenciaDashboard) return;
+          listaEnEspera.value = resp.data;
+          totalEnEspera.value = resp.pagination.total;
+        })
+        .catch(() => undefined),
+    );
   }
 
   try {
     await Promise.all(tareas);
   } finally {
-    cargandoMetricas.value = false;
+    if (seq === secuenciaDashboard) {
+      cargandoMetricas.value = false;
+      if (abortDashboardController === controller) {
+        abortDashboardController = null;
+      }
+    }
   }
 }
+
+watch([tabActiva, tabGerenteArea], () => {
+  if (estaEnPestanaPares()) {
+    void cargarComparativaParesSiAplica();
+  }
+});
 
 watch(
   () => authStore.role,
@@ -2687,6 +2787,17 @@ watch(
 
 onMounted(() => {
   void recargarDatos();
+});
+
+onBeforeUnmount(() => {
+  if (abortDashboardController) {
+    abortDashboardController.abort();
+    abortDashboardController = null;
+  }
+  if (abortParesController) {
+    abortParesController.abort();
+    abortParesController = null;
+  }
 });
 </script>
 

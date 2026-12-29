@@ -58,7 +58,7 @@
                   :class="{ 'modo-toggle-btn--active': modoCola === 'pendientes' }"
                   @click="cambiarModoCola('pendientes')"
                 >
-                  Sin asignar ({{ ticketsSinAsignar.length }})
+                  Sin asignar ({{ totalSinAsignar }})
                 </button>
                 <button
                   type="button"
@@ -66,7 +66,7 @@
                   :class="{ 'modo-toggle-btn--active': modoCola === 'reasignables' }"
                   @click="cambiarModoCola('reasignables')"
                 >
-                  Reasignables ({{ ticketsReasignables.length }})
+                  Reasignables ({{ totalReasignables }})
                 </button>
               </div>
             </div>
@@ -85,11 +85,11 @@
           </div>
 
           <div class="q-pa-md">
-            <div v-if="cargando && !ticketsColaVisible.length" class="text-center q-pa-lg">
+            <div v-if="cargandoCola && !ticketsColaPaginados.length" class="text-center q-pa-lg">
               <q-spinner color="primary" size="28px" />
             </div>
 
-            <div v-else-if="!ticketsColaVisible.length" class="empty-box q-pa-lg text-center muted">
+            <div v-else-if="!ticketsColaPaginados.length" class="empty-box q-pa-lg text-center muted">
               {{
                 modoCola === 'pendientes'
                   ? 'No hay tickets Abiertos o Reabiertos pendientes de asignar en tu área.'
@@ -103,7 +103,7 @@
                 :key="item.ticket.id"
                 class="ticket-item q-pa-sm cursor-pointer"
                 :class="{ 'ticket-item--selected': ticketSeleccionadoId === item.ticket.id }"
-                @click="ticketSeleccionadoId = item.ticket.id"
+                @click="seleccionarTicket(item.ticket)"
               >
                 <div class="row items-start justify-between no-wrap q-gutter-x-sm q-mb-xs">
                   <div class="row items-center q-gutter-xs min-w-0 col">
@@ -379,15 +379,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import PrioridadBadge from '@/components/common/PrioridadBadge.vue';
 import TicketDetalleDialog from '@/components/tickets/TicketDetalleDialog.vue';
 import { ESTADO_CLASS } from '@/composables/useTickets';
-import type { TecnicoDisponible, Ticket } from '@/models/types';
-import { useTicketStore } from '@/stores/ticketStore';
+import type { EstadoTicket, TecnicoDisponible, Ticket } from '@/models/types';
+import { esPeticionCancelada, useTicketStore } from '@/stores/ticketStore';
 
-const OPCIONES_FILAS_COLA: number[] = [3, 5, 10, 15];
+const OPCIONES_FILAS_COLA: number[] = [3, 5, 10, 15, 25];
+const ESTADOS_PENDIENTES: EstadoTicket[] = ['Abierto', 'Reabierto'];
+const ESTADOS_REASIGNABLES: EstadoTicket[] = ['Asignado', 'En Espera'];
 
 const ORDEN_PRIORIDAD: Record<string, number> = {
   crítica: 1,
@@ -401,11 +403,19 @@ const $q = useQuasar();
 const ticketStore = useTicketStore();
 
 const cargando = ref(false);
+const cargandoCola = ref(false);
 const errorCarga = ref<string | null>(null);
 const tecnicos = ref<TecnicoDisponible[]>([]);
+const ticketsColaActual = ref<Ticket[]>([]);
+const totalColaActual = ref(0);
+const totalPaginas = ref(1);
+const totalSinAsignar = ref(0);
+const totalReasignables = ref(0);
+
 const modoCola = ref<'pendientes' | 'reasignables'>('pendientes');
 const busquedaTicket = ref('');
 const ticketSeleccionadoId = ref<number | null>(null);
+const ticketSeleccionado = ref<Ticket | null>(null);
 const notaAsignacion = ref('');
 const asignandoTecnicoId = ref<number | null>(null);
 const agregandoApoyoTecnicoId = ref<number | null>(null);
@@ -414,6 +424,13 @@ const filasPorPagina = ref(5);
 
 const dialogoAbierto = ref(false);
 const ticketDetalle = ref<Ticket | null>(null);
+
+let montado = false;
+let timerBusqueda: ReturnType<typeof setTimeout> | null = null;
+let abortColaController: AbortController | null = null;
+let secuenciaCola = 0;
+let abortGlobalController: AbortController | null = null;
+let secuenciaGlobal = 0;
 
 function ordenarTicketsPorUrgencia(lista: Ticket[]) {
   const ahora = Date.now();
@@ -430,86 +447,147 @@ function ordenarTicketsPorUrgencia(lista: Ticket[]) {
     .sort((a, b) => a.pesoPrio - b.pesoPrio || b.minutosTranscurridos - a.minutosTranscurridos);
 }
 
-const ticketsSinAsignar = computed(() =>
-  ordenarTicketsPorUrgencia(
-    ticketStore.tickets.filter((t) => t.estado === 'Abierto' || t.estado === 'Reabierto'),
-  ),
-);
-
-const ticketsReasignables = computed(() =>
-  ordenarTicketsPorUrgencia(
-    ticketStore.tickets.filter((t) => t.estado === 'Asignado' || t.estado === 'En Espera'),
-  ),
-);
-
-const ticketsColaVisible = computed(() => {
-  const fuente =
-    modoCola.value === 'pendientes' ? ticketsSinAsignar.value : ticketsReasignables.value;
-  const q = (busquedaTicket.value ?? '').trim().toLowerCase();
-  if (!q) return fuente;
-  return fuente.filter(({ ticket: t }) =>
-    [
-      t.folio,
-      t.solicitante,
-      t.departamento_solicitante,
-      t.catalogo_incidencia,
-      t.tecnico ?? '',
-    ].some((v) => v.toLowerCase().includes(q)),
-  );
-});
-
-const totalPaginas = computed(() =>
-  Math.max(1, Math.ceil(ticketsColaVisible.value.length / filasPorPagina.value)),
-);
-
-const ticketsColaPaginados = computed(() => {
-  const inicio = (paginaActual.value - 1) * filasPorPagina.value;
-  return ticketsColaVisible.value.slice(inicio, inicio + filasPorPagina.value);
-});
+const ticketsColaPaginados = computed(() => ordenarTicketsPorUrgencia(ticketsColaActual.value));
 
 const textoMostrandoCola = computed(() => {
-  const total = ticketsColaVisible.value.length;
+  const total = totalColaActual.value;
   if (total === 0) return '0 de 0';
   const inicio = (paginaActual.value - 1) * filasPorPagina.value + 1;
   const fin = Math.min(paginaActual.value * filasPorPagina.value, total);
   return `${inicio}–${fin} de ${total}`;
 });
 
-watch([busquedaTicket, filasPorPagina], () => {
-  paginaActual.value = 1;
-});
+function estadosParaModo(modo: 'pendientes' | 'reasignables'): EstadoTicket[] {
+  return modo === 'pendientes' ? ESTADOS_PENDIENTES : ESTADOS_REASIGNABLES;
+}
 
-watch(totalPaginas, (nuevoMax) => {
-  if (paginaActual.value > nuevoMax) {
-    paginaActual.value = nuevoMax;
+function seleccionarTicket(ticket: Ticket | null): void {
+  ticketSeleccionado.value = ticket;
+  ticketSeleccionadoId.value = ticket?.id ?? null;
+}
+
+function sincronizarSeleccionConPagina(forzarPrimero = false): void {
+  const listaOrdenada = ticketsColaPaginados.value;
+  if (!forzarPrimero && ticketSeleccionadoId.value !== null) {
+    const actualizado = listaOrdenada.find((it) => it.ticket.id === ticketSeleccionadoId.value);
+    if (actualizado) {
+      seleccionarTicket(actualizado.ticket);
+      return;
+    }
+  }
+  seleccionarTicket(listaOrdenada[0]?.ticket ?? null);
+}
+
+async function cargarColaPaginada(opciones: { forzarPrimero?: boolean } = {}): Promise<void> {
+  if (abortColaController) {
+    abortColaController.abort();
+  }
+  const controller = new AbortController();
+  abortColaController = controller;
+  const seq = ++secuenciaCola;
+
+  cargandoCola.value = true;
+  errorCarga.value = null;
+
+  try {
+    const q = (busquedaTicket.value ?? '').trim();
+    const resp = await ticketStore.consultarTicketsPaginados(
+      {
+        solo_activos: true,
+        estados: estadosParaModo(modoCola.value),
+        page: paginaActual.value,
+        limit: filasPorPagina.value,
+        ...(q ? { q } : {}),
+      },
+      controller.signal,
+    );
+
+    if (seq !== secuenciaCola) return;
+
+    ticketsColaActual.value = resp.data;
+    totalColaActual.value = resp.pagination.total;
+    totalPaginas.value = Math.max(1, resp.pagination.total_pages);
+
+    if (!q) {
+      if (modoCola.value === 'pendientes') {
+        totalSinAsignar.value = resp.pagination.total;
+      } else {
+        totalReasignables.value = resp.pagination.total;
+      }
+    }
+
+    if (resp.data.length === 0 && paginaActual.value > 1 && paginaActual.value > totalPaginas.value) {
+      paginaActual.value = totalPaginas.value;
+      return;
+    }
+
+    sincronizarSeleccionConPagina(opciones.forzarPrimero);
+  } catch (err: unknown) {
+    if (esPeticionCancelada(err) || seq !== secuenciaCola) return;
+    errorCarga.value =
+      err instanceof Error ? err.message : 'No fue posible cargar la cola de tickets.';
+  } finally {
+    if (seq === secuenciaCola) {
+      cargandoCola.value = false;
+      if (abortColaController === controller) {
+        abortColaController = null;
+      }
+    }
+  }
+}
+
+function cambiarModoCola(nuevoModo: 'pendientes' | 'reasignables'): void {
+  if (modoCola.value === nuevoModo) return;
+  modoCola.value = nuevoModo;
+  seleccionarTicket(null);
+  if (paginaActual.value !== 1) {
+    paginaActual.value = 1;
+  } else {
+    void cargarColaPaginada({ forzarPrimero: true });
+  }
+}
+
+watch(filasPorPagina, () => {
+  if (!montado) return;
+  if (paginaActual.value !== 1) {
+    paginaActual.value = 1;
+  } else {
+    void cargarColaPaginada();
   }
 });
 
-function cambiarModoCola(nuevoModo: 'pendientes' | 'reasignables'): void {
-  modoCola.value = nuevoModo;
-  paginaActual.value = 1;
-  const lista = nuevoModo === 'pendientes' ? ticketsSinAsignar.value : ticketsReasignables.value;
-  ticketSeleccionadoId.value = lista[0]?.ticket.id ?? null;
-}
+watch(paginaActual, () => {
+  if (!montado) return;
+  void cargarColaPaginada();
+});
 
-const ticketSeleccionado = computed<Ticket | null>(() => {
-  if (!ticketSeleccionadoId.value) return null;
-  return ticketStore.tickets.find((t) => t.id === ticketSeleccionadoId.value) ?? null;
+watch(busquedaTicket, () => {
+  if (!montado) return;
+  if (timerBusqueda) clearTimeout(timerBusqueda);
+  timerBusqueda = setTimeout(() => {
+    timerBusqueda = null;
+    if (paginaActual.value !== 1) {
+      paginaActual.value = 1;
+    } else {
+      void cargarColaPaginada({ forzarPrimero: true });
+    }
+  }, 300);
 });
 
 const tarjetasTecnicos = computed(() =>
   tecnicos.value
     .map((tec) => {
-      const delTec = ticketStore.tickets.filter((t) => Number(t.id_tecnico) === Number(tec.id));
-      const asignados = delTec.filter((t) => t.estado === 'Asignado').length;
-      const enProgreso = delTec.filter((t) => t.estado === 'En Progreso').length;
-      const enEspera = delTec.filter((t) => t.estado === 'En Espera').length;
-      const reabiertos = delTec.filter((t) => t.estado === 'Reabierto').length;
-      const apoyosActivos = ticketStore.tickets.filter((t) =>
-        (t.apoyos_activos ?? []).some((a) => Number(a.id_tecnico) === Number(tec.id)),
-      ).length;
-      const cargaActiva = asignados + enProgreso + enEspera + reabiertos + apoyosActivos;
-      const ticketActual = delTec.find((t) => t.estado === 'En Progreso') ?? null;
+      const carga = tec.carga_activa;
+      const asignados = Number(carga?.asignados ?? 0);
+      const enProgreso = Number(carga?.en_progreso ?? 0);
+      const enEspera = Number(carga?.en_espera ?? 0);
+      const reabiertos = Number(carga?.reabiertos ?? 0);
+      const apoyosActivos = Number(carga?.apoyos_activos ?? 0);
+      const cargaActiva =
+        carga?.total !== undefined
+          ? Number(carga.total)
+          : asignados + enProgreso + enEspera + reabiertos + apoyosActivos;
+      const ticketActual = carga?.ticket_actual ?? null;
 
       return {
         ...tec,
@@ -546,28 +624,60 @@ function etiquetaBotonTecnico(idTec: number): string {
 }
 
 async function cargarDatos(): Promise<void> {
+  if (abortGlobalController) {
+    abortGlobalController.abort();
+  }
+  const controller = new AbortController();
+  abortGlobalController = controller;
+  const seq = ++secuenciaGlobal;
+
   cargando.value = true;
   errorCarga.value = null;
-  try {
-    // 🛡️ [FASE 4.1 - ESCALABILIDAD] Consulta únicamente tickets activos (índice parcial SQL), evitando traer históricos cerrados
-    const [, listaTecnicos] = await Promise.all([
-      ticketStore.cargarTickets({ solo_activos: true }),
-      ticketStore.cargarTecnicosDisponibles(),
-    ]);
-    tecnicos.value = listaTecnicos;
 
-    // Seleccionar automáticamente el primer pendiente si el actual dejó de ser asignable
-    if (
-      !ticketSeleccionado.value ||
-      !['Abierto', 'Reabierto', 'Asignado', 'En Espera'].includes(ticketSeleccionado.value.estado)
-    ) {
-      ticketSeleccionadoId.value = ticketsSinAsignar.value[0]?.ticket.id ?? null;
+  try {
+    const q = (busquedaTicket.value ?? '').trim();
+    const necesitaConteoPendientes = Boolean(q) || modoCola.value !== 'pendientes';
+    const necesitaConteoReasignables = Boolean(q) || modoCola.value !== 'reasignables';
+
+    // 🛡️ [C2 - ESCALABILIDAD] Carga paginada server-side (< 35 KB), conteos exactos vía `pagination.total`
+    // y carga activa real de técnicos desde GET /api/tickets/tecnicos?incluir_carga=true (~3 KB).
+    const [, listaTecnicos, conteoPendientes, conteoReasignables] = await Promise.all([
+      cargarColaPaginada(),
+      ticketStore.cargarTecnicosConCarga(undefined, controller.signal),
+      necesitaConteoPendientes
+        ? ticketStore.consultarTicketsPaginados(
+            { solo_activos: true, estados: ESTADOS_PENDIENTES, page: 1, limit: 1 },
+            controller.signal,
+          )
+        : Promise.resolve(null),
+      necesitaConteoReasignables
+        ? ticketStore.consultarTicketsPaginados(
+            { solo_activos: true, estados: ESTADOS_REASIGNABLES, page: 1, limit: 1 },
+            controller.signal,
+          )
+        : Promise.resolve(null),
+    ]);
+
+    if (seq !== secuenciaGlobal) return;
+
+    tecnicos.value = listaTecnicos;
+    if (conteoPendientes) {
+      totalSinAsignar.value = conteoPendientes.pagination.total;
+    }
+    if (conteoReasignables) {
+      totalReasignables.value = conteoReasignables.pagination.total;
     }
   } catch (err: unknown) {
+    if (esPeticionCancelada(err) || seq !== secuenciaGlobal) return;
     errorCarga.value =
       err instanceof Error ? err.message : 'No fue posible cargar la información de balanceo.';
   } finally {
-    cargando.value = false;
+    if (seq === secuenciaGlobal) {
+      cargando.value = false;
+      if (abortGlobalController === controller) {
+        abortGlobalController = null;
+      }
+    }
   }
 }
 
@@ -577,11 +687,15 @@ async function asignarATecnico(idTecnico: number, nombreTecnico: string): Promis
   errorCarga.value = null;
 
   try {
-    const res = await ticketStore.cambiarEstadoTicket(ticketSeleccionado.value.id, {
-      estado_nuevo: 'Asignado',
-      id_tecnico: idTecnico,
-      ...(notaAsignacion.value.trim() ? { comentario: notaAsignacion.value.trim() } : {}),
-    });
+    const res = await ticketStore.cambiarEstadoTicket(
+      ticketSeleccionado.value.id,
+      {
+        estado_nuevo: 'Asignado',
+        id_tecnico: idTecnico,
+        ...(notaAsignacion.value.trim() ? { comentario: notaAsignacion.value.trim() } : {}),
+      },
+      { omitirRecarga: true },
+    );
     notaAsignacion.value = '';
     $q.notify({
       type: 'positive',
@@ -589,8 +703,9 @@ async function asignarATecnico(idTecnico: number, nombreTecnico: string): Promis
       position: 'top-right',
     });
     if (modoCola.value === 'pendientes') {
-      ticketSeleccionadoId.value = ticketsSinAsignar.value[0]?.ticket.id ?? null;
+      seleccionarTicket(null);
     }
+    await cargarDatos();
   } catch (err: unknown) {
     errorCarga.value =
       err instanceof Error ? err.message : 'No fue posible completar la asignación.';
@@ -605,16 +720,21 @@ async function agregarApoyoATecnico(idTecnico: number, nombreTecnico: string): P
   errorCarga.value = null;
 
   try {
-    const res = await ticketStore.agregarApoyoTicket(ticketSeleccionado.value.id, {
-      id_tecnico: idTecnico,
-      ...(notaAsignacion.value.trim() ? { nota: notaAsignacion.value.trim() } : {}),
-    });
+    const res = await ticketStore.agregarApoyoTicket(
+      ticketSeleccionado.value.id,
+      {
+        id_tecnico: idTecnico,
+        ...(notaAsignacion.value.trim() ? { nota: notaAsignacion.value.trim() } : {}),
+      },
+      { omitirRecarga: true },
+    );
     notaAsignacion.value = '';
     $q.notify({
       type: 'positive',
       message: `${nombreTecnico} incorporado como Apoyo en ${res.folio}.`,
       position: 'top-right',
     });
+    await cargarDatos();
   } catch (err: unknown) {
     errorCarga.value =
       err instanceof Error ? err.message : 'No fue posible incorporar el técnico de apoyo.';
@@ -629,7 +749,23 @@ function abrirDetalle(ticket: Ticket): void {
 }
 
 onMounted(() => {
+  montado = true;
   void cargarDatos();
+});
+
+onBeforeUnmount(() => {
+  if (timerBusqueda) {
+    clearTimeout(timerBusqueda);
+    timerBusqueda = null;
+  }
+  if (abortColaController) {
+    abortColaController.abort();
+    abortColaController = null;
+  }
+  if (abortGlobalController) {
+    abortGlobalController.abort();
+    abortGlobalController = null;
+  }
 });
 </script>
 

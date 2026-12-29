@@ -270,12 +270,33 @@ export interface TicketBitacoraItem {
   cantidad_equipos_afectados?: number | null;
 }
 
+export interface TicketResumenTecnico {
+  id: number;
+  folio: string;
+  estado: EstadoTicket;
+  catalogo_incidencia: string;
+  departamento_solicitante: string;
+  fecha_inicio_atencion: string | null;
+}
+
+export interface TecnicoCargaActiva {
+  asignados: number;
+  en_progreso: number;
+  en_espera: number;
+  reabiertos: number;
+  apoyos_activos: number;
+  total: number;
+  ticket_actual: TicketResumenTecnico | null;
+  ticket_apoyo_actual: TicketResumenTecnico | null;
+}
+
 export interface TecnicoDisponible {
   id: number;
   nombre_completo: string;
   nick: string;
   id_departamento: number;
   departamento: string;
+  carga_activa?: TecnicoCargaActiva;
 }
 
 export interface TicketFiltrosQuery {
@@ -478,6 +499,106 @@ export interface MetricasResumenOperativo {
 export interface MetricasTicketsResponse {
   resumen: MetricasResumenOperativo;
   tickets: MetricaTicketReal[];
+  detalle_truncado?: boolean;
+  detalle_limite?: number;
+}
+
+// 🛡️ [C2 - ESCALABILIDAD] Contratos espejo de GET /tickets/dashboard-resumen
+export interface DashboardResumenFiltrosQuery {
+  fecha_desde?: string;
+  fecha_hasta?: string;
+  incluir_pares?: boolean;
+}
+
+export interface DashboardConteoEstados {
+  total: number;
+  abierto: number;
+  asignado: number;
+  en_progreso: number;
+  en_espera: number;
+  por_verificar: number;
+  reabierto: number;
+  cerrado: number;
+  no_resuelto: number;
+  cancelado: number;
+}
+
+export interface DashboardMatrizDepartamento {
+  id_departamento: number;
+  nombre: string;
+  abiertos: number;
+  asignados: number;
+  en_progreso: number;
+  en_espera: number;
+  por_verificar: number;
+  reabiertos: number;
+  cerrados: number;
+  no_resueltos: number;
+  cancelados: number;
+  total: number;
+}
+
+export interface DashboardMatrizPrioridad {
+  prioridad: string;
+  asignados: number;
+  en_progreso: number;
+  en_espera: number;
+  por_verificar: number;
+  reabiertos: number;
+  cerrados: number;
+  no_resueltos: number;
+  total: number;
+}
+
+export interface DashboardTopSolicitante {
+  nombre: string;
+  cantidad: number;
+  porcentaje: number;
+}
+
+export interface DashboardEstadoTecnico {
+  id_tecnico: number;
+  nombre_completo: string;
+  departamento: string;
+  asignados: number;
+  en_progreso: number;
+  en_espera: number;
+  por_verificar: number;
+  reabiertos: number;
+  cerrados: number;
+}
+
+export interface DashboardPausaActiva {
+  id_ticket: number;
+  ultimo_motivo_pausa: MotivoPausa | null;
+  tiempo_pausa_minutos: number;
+  fecha_inicio_pausa_actual: string | null;
+}
+
+export interface DashboardComparativaParTecnico {
+  id_tecnico: number;
+  tecnico: string;
+  casos: number;
+  promedio_efectivo_minutos: number;
+  suma_efectivo_minutos: number;
+}
+
+export interface DashboardComparativaParGrupo {
+  id_departamento: number;
+  departamento: string;
+  id_catalogo: number;
+  catalogo_incidencia: string;
+  tecnicos: DashboardComparativaParTecnico[];
+}
+
+export interface DashboardResumenResponse {
+  conteo_estados: DashboardConteoEstados;
+  matriz_departamentos: DashboardMatrizDepartamento[];
+  matriz_prioridad: DashboardMatrizPrioridad[];
+  top_departamentos_solicitantes: DashboardTopSolicitante[];
+  estados_por_tecnico: DashboardEstadoTecnico[];
+  pausas_activas: DashboardPausaActiva[];
+  comparativa_pares?: DashboardComparativaParGrupo[];
 }
 
 export interface BaseSolucionesFiltrosQuery {
