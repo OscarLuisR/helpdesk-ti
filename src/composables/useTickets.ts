@@ -12,6 +12,15 @@ export type ValorFiltroDepartamento = number;
 export type ValorFiltroTecnico = number | 'SIN_ASIGNAR';
 // El valor es el `nombre` real del catálogo (lo que espera `prm_prioridad` en PostgreSQL)
 export type ValorFiltroPrioridad = string;
+export type ValorFiltroParticipacion = 'propios' | 'apoyo';
+
+export const OPCIONES_PARTICIPACION_FILTRO: readonly OpcionFiltroSelect<
+  ValorFiltroParticipacion | null
+>[] = [
+  { valor: null, etiqueta: 'Todos' },
+  { valor: 'propios', etiqueta: 'Propios (Titular)' },
+  { valor: 'apoyo', etiqueta: 'En Apoyo' },
+];
 
 export const PRIORIDADES_DISPONIBLES: readonly Prioridad[] = ['Crítica', 'Alta', 'Media', 'Baja'];
 
@@ -169,6 +178,7 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
   const idTecnicoFiltro = ref<ValorFiltroTecnico | null>(null);
   const prioridadesStore = usePrioridadesStore();
   const prioridadFiltro = ref<ValorFiltroPrioridad | null>(null);
+  const participacionFiltro = ref<ValorFiltroParticipacion | null>(null);
 
   // 🛡️ [FASE 4.2 - ESCALABILIDAD] Paginación real server-side (PostgreSQL LIMIT/OFFSET + COUNT(*) OVER())
   const paginaActual = ref<number>(1);
@@ -189,6 +199,9 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
 
   // Prioridades visible para todos los roles de la bandeja
   const mostrarFiltroPrioridad = computed(() => true);
+
+  // Participación (Todos / Propios / En Apoyo) exclusivo de Mi Cola de Trabajo (TECNICO)
+  const mostrarFiltroParticipacion = computed(() => authStore.role === 'TECNICO');
 
   // Catálogo real (GET /prioridades, cacheado en Pinia). Ese endpoint solo lo permite ADMINISTRADOR y
   // MESA_TECNICA; para el resto de roles se usa la lista estática como respaldo.
@@ -279,6 +292,7 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     idDepartamentoFiltro.value = null;
     idTecnicoFiltro.value = null;
     prioridadFiltro.value = null;
+    participacionFiltro.value = null;
   }
 
   watch(
@@ -302,6 +316,9 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
       ...(prioridadFiltro.value !== null
         ? { prioridad: prioridadFiltro.value }
         : {}),
+      ...(mostrarFiltroParticipacion.value && participacionFiltro.value !== null
+        ? { participacion: participacionFiltro.value }
+        : {}),
       ...(idDepartamentoFiltro.value !== null
         ? { id_departamento_ti: idDepartamentoFiltro.value }
         : {}),
@@ -318,7 +335,14 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
   }
 
   watch(
-    [estadosFiltro, idDepartamentoFiltro, idTecnicoFiltro, prioridadFiltro, filasPorPagina],
+    [
+      estadosFiltro,
+      idDepartamentoFiltro,
+      idTecnicoFiltro,
+      prioridadFiltro,
+      participacionFiltro,
+      filasPorPagina,
+    ],
     () => {
       dispararRecargaDesdePrimeraPagina();
     },
@@ -435,6 +459,7 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     idDepartamentoFiltro.value = null;
     idTecnicoFiltro.value = null;
     prioridadFiltro.value = null;
+    participacionFiltro.value = null;
   }
 
   return {
@@ -443,6 +468,7 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     idDepartamentoFiltro,
     idTecnicoFiltro,
     prioridadFiltro,
+    participacionFiltro,
     anioSeleccionado,
     mesSeleccionado,
     anioActualSistema,
@@ -456,9 +482,11 @@ export function useTickets(modoRuta?: Ref<string | undefined>) {
     mostrarFiltroDepartamento,
     mostrarFiltroTecnico,
     mostrarFiltroPrioridad,
+    mostrarFiltroParticipacion,
     opcionesDepartamentosTi,
     opcionesTecnicosFiltro,
     opcionesPrioridadesFiltro,
+    opcionesParticipacionFiltro: OPCIONES_PARTICIPACION_FILTRO,
     estadosDisponibles: ESTADOS_DISPONIBLES,
     ticketsVisibles,
     ticketsFiltrados,

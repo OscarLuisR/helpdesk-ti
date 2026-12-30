@@ -78,6 +78,12 @@ export interface Ticket {
   apoyos_activos?: TicketApoyoResumen[];
   cantidad_apoyos_activos?: number;
   tuvo_cambio_alcance?: boolean;
+  // 🛡️ [TABLERO ÁREA TAB 2] Metadatos calculados server-side sobre la página devuelta
+  motivo_pausa_actual?: string | null;
+  tiempo_pausa_minutos?: number | null;
+  fecha_inicio_pausa_actual?: string | null;
+  minutos_espera_asignacion?: number | null;
+  sla_asignacion_vencido?: boolean | null;
 }
 
 export interface TicketApoyoResumen {
@@ -314,6 +320,10 @@ export interface TicketFiltrosQuery {
   fecha_hasta?: string;
   // 🛡️ [FASE 4.1 - ESCALABILIDAD] Excluye estados terminales en PostgreSQL
   solo_activos?: boolean;
+  motivo_pausa?: string;
+  sla_estado?: 'vencidos' | 'en_tiempo';
+  participacion?: 'propios' | 'apoyo' | 'todos';
+  orden?: 'sla_asignacion';
   q?: string;
   page?: number;
   limit?: number;
@@ -548,6 +558,8 @@ export interface DashboardMatrizPrioridad {
   cerrados: number;
   no_resueltos: number;
   total: number;
+  total_titular?: number;
+  apoyos?: number;
 }
 
 export interface DashboardTopSolicitante {
@@ -591,6 +603,126 @@ export interface DashboardComparativaParGrupo {
   tecnicos: DashboardComparativaParTecnico[];
 }
 
+export interface DashboardApoyosTecnico {
+  total: number;
+  activos: number;
+  terminales: number;
+  minutos_totales: number;
+}
+
+export interface DashboardCalidadTecnico {
+  reaperturas_historicas: number;
+  tasa_reapertura: number;
+}
+
+export interface DashboardSerieValorItem {
+  fecha: string;
+  valor: number | null;
+}
+
+export interface DashboardSerieVolumenAreaItem {
+  fecha: string;
+  total: number;
+  evaluables: number;
+}
+
+export interface DashboardCalidadArea {
+  reaperturas_historicas: number;
+  tasa_reapertura: number;
+  meta_porcentaje: number;
+}
+
+export interface DashboardSlaArea {
+  porcentaje: number | null;
+  promedio_minutos: number | null;
+  evaluables: number;
+  base_evaluables?: number;
+  serie_diaria: DashboardSerieValorItem[];
+}
+
+export interface DashboardPausaJustificadaTecnico {
+  promedio_minutos: number;
+  total_minutos_descontados: number;
+  tickets_con_pausa: number;
+  en_espera: number;
+  base_evaluables?: number;
+  serie_diaria?: DashboardSerieValorItem[];
+}
+
+export interface DashboardResueltosApoyoTecnico {
+  resueltos_propios: number;
+  evaluables_propios: number;
+  apoyos_total: number;
+  apoyos_activos: number;
+  apoyos_terminales: number;
+  apoyos_minutos_totales: number;
+}
+
+export interface DashboardResueltosCoberturaArea {
+  resueltos: number;
+  evaluables: number;
+  suplencias_n1: number;
+  apoyos_total: number;
+  apoyos_minutos_totales: number;
+  serie_diaria: DashboardSerieValorItem[];
+}
+
+export interface DashboardApoyosPorEstado {
+  en_progreso: number;
+  por_verificar: number;
+  cerrados: number;
+  no_resueltos: number;
+  otros: number;
+}
+
+export type EstadoVivoTecnicoCorte =
+  | 'atendiendo'
+  | 'apoyando'
+  | 'disponible'
+  | 'sin_movimiento';
+
+export interface DashboardDistribucionTecnico {
+  id_tecnico: number;
+  nombre_completo: string;
+  departamento: string;
+  asignados: number;
+  en_progreso: number;
+  en_espera: number;
+  por_verificar: number;
+  reabiertos: number;
+  cerrados: number;
+  no_resueltos: number;
+  total_titular: number;
+  apoyos_cantidad: number;
+  apoyos_por_estado?: DashboardApoyosPorEstado;
+  minutos_efectivos_principal: number;
+  minutos_efectivos_apoyo: number;
+  minutos_efectivos_totales: number;
+  estado?: EstadoVivoTecnicoCorte;
+  ticket_actual?: TicketResumenTecnico | null;
+}
+
+export interface DashboardTiempoTomaSerieItem {
+  fecha: string;
+  evaluados: number;
+  promedio_minutos: number | null;
+}
+
+export interface DashboardSerieOperativaItem {
+  fecha: string;
+  total: number;
+  resueltos: number;
+}
+
+export interface DashboardTiempoTomaTecnico {
+  promedio_minutos: number | null;
+  en_meta_porcentaje: number | null;
+  evaluados: number;
+  base_evaluables?: number;
+  meta_minutos: number;
+  serie_diaria?: DashboardTiempoTomaSerieItem[];
+}
+
 export interface DashboardResumenResponse {
   conteo_estados: DashboardConteoEstados;
   matriz_departamentos: DashboardMatrizDepartamento[];
@@ -599,6 +731,25 @@ export interface DashboardResumenResponse {
   estados_por_tecnico: DashboardEstadoTecnico[];
   pausas_activas: DashboardPausaActiva[];
   comparativa_pares?: DashboardComparativaParGrupo[];
+  conteo_propios?: DashboardConteoEstados;
+  evaluables?: number;
+  apoyos?: DashboardApoyosTecnico;
+  participacion_total?: number;
+  resueltos_operativos?: number;
+  resueltos_apoyo?: DashboardResueltosApoyoTecnico;
+  cola_activa_propios?: number;
+  cola_activa_apoyos?: number;
+  serie_operativa_diaria?: DashboardSerieOperativaItem[];
+  calidad?: DashboardCalidadTecnico;
+  pausa_justificada?: DashboardPausaJustificadaTecnico;
+  tiempo_toma?: DashboardTiempoTomaTecnico;
+  calidad_area?: DashboardCalidadArea;
+  sla_asignacion?: DashboardSlaArea;
+  sla_resolucion?: DashboardSlaArea;
+  resueltos_cobertura?: DashboardResueltosCoberturaArea;
+  serie_volumen_diaria?: DashboardSerieVolumenAreaItem[];
+  distribucion_tecnicos?: DashboardDistribucionTecnico[];
+  motivos_pausa_disponibles?: string[];
 }
 
 export interface BaseSolucionesFiltrosQuery {

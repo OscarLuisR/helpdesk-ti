@@ -47,6 +47,7 @@
         v-model:id-departamento-filtro="idDepartamentoFiltro"
         v-model:id-tecnico-filtro="idTecnicoFiltro"
         v-model:prioridad-filtro="prioridadFiltro"
+        v-model:participacion-filtro="participacionFiltro"
         :anio-seleccionado="anioSeleccionado"
         :mes-seleccionado="mesSeleccionado"
         :anio-actual-sistema="anioActualSistema"
@@ -55,9 +56,11 @@
         :mostrar-filtro-departamento="mostrarFiltroDepartamento"
         :mostrar-filtro-tecnico="mostrarFiltroTecnico"
         :mostrar-filtro-prioridad="mostrarFiltroPrioridad"
+        :mostrar-filtro-participacion="mostrarFiltroParticipacion"
         :opciones-departamentos-ti="opcionesDepartamentosTi"
         :opciones-tecnicos-filtro="opcionesTecnicosFiltro"
         :opciones-prioridades-filtro="opcionesPrioridadesFiltro"
+        :opciones-participacion-filtro="opcionesParticipacionFiltro"
         :estados-disponibles="estadosDisponibles"
         :total-resultados="totalResultados"
         @seleccionar-mes="seleccionarMesAnio"
@@ -377,6 +380,7 @@ const {
   idDepartamentoFiltro,
   idTecnicoFiltro,
   prioridadFiltro,
+  participacionFiltro,
   anioSeleccionado,
   mesSeleccionado,
   anioActualSistema,
@@ -390,9 +394,11 @@ const {
   mostrarFiltroDepartamento,
   mostrarFiltroTecnico,
   mostrarFiltroPrioridad,
+  mostrarFiltroParticipacion,
   opcionesDepartamentosTi,
   opcionesTecnicosFiltro,
   opcionesPrioridadesFiltro,
+  opcionesParticipacionFiltro,
   estadosDisponibles,
   ticketsFiltrados,
   cargando,
@@ -459,28 +465,45 @@ function abrirDetalle(
   dialogoAbierto.value = true;
 }
 
-// 🛡️ [FIX REACTIVIDAD / FASE 3.6] Consume query params de filtro (`departamento`, `tecnico`, `prioridad`, `estado`, `busqueda`, `anio`, `mes`)
-// separados del deep-link por `folio` para sincronizar área, técnico, prioridad, estado y mes elegidos en Dashboard sin bucles reactivos.
+// 🛡️ [FIX REACTIVIDAD / FASE 3.6] Consume query params de filtro (`departamento`, `tecnico`, `prioridad`, `participacion`, `estado`, `busqueda`, `anio`, `mes`)
+// separados del deep-link por `folio` para sincronizar área, técnico, prioridad, participación, estado y mes elegidos en Dashboard sin bucles reactivos.
 watch(
   [
     () => route.query.departamento,
     () => route.query.tecnico,
     () => route.query.prioridad,
+    () => route.query.participacion,
     () => route.query.estado,
     () => route.query.busqueda,
     () => route.query.anio,
     () => route.query.mes,
   ],
-  ([deptoParam, tecnicoParam, prioridadParam, estadoParam, busquedaParam, anioParam, mesParam]) => {
+  ([
+    deptoParam,
+    tecnicoParam,
+    prioridadParam,
+    participacionParam,
+    estadoParam,
+    busquedaParam,
+    anioParam,
+    mesParam,
+  ]) => {
     let consumioQuery = false;
 
     const tieneDepto = typeof deptoParam === 'string' && deptoParam.trim() !== '';
     const tieneTecnico = typeof tecnicoParam === 'string' && tecnicoParam.trim() !== '';
     const tienePrioridad = typeof prioridadParam === 'string' && prioridadParam.trim() !== '';
+    const tieneParticipacion =
+      typeof participacionParam === 'string' && participacionParam.trim() !== '';
     const tieneEstado = typeof estadoParam === 'string' && estadoParam.trim() !== '';
     const tieneBusqueda = typeof busquedaParam === 'string' && busquedaParam.trim() !== '';
     const tieneOtroFiltroQuery =
-      tieneDepto || tieneTecnico || tienePrioridad || tieneEstado || tieneBusqueda;
+      tieneDepto ||
+      tieneTecnico ||
+      tienePrioridad ||
+      tieneParticipacion ||
+      tieneEstado ||
+      tieneBusqueda;
 
     if (typeof anioParam === 'string' && typeof mesParam === 'string') {
       const anioNum = Number(anioParam);
@@ -529,6 +552,31 @@ watch(
       consumioQuery = true;
     }
 
+    if (tieneParticipacion) {
+      const partNorm = participacionParam.trim().toLowerCase();
+      if (mostrarFiltroParticipacion.value) {
+        if (partNorm === 'propios' || partNorm === 'apoyo') {
+          participacionFiltro.value = partNorm;
+          busqueda.value = '';
+        } else {
+          participacionFiltro.value = null;
+        }
+      }
+      if (!tieneDepto) {
+        idDepartamentoFiltro.value = null;
+      }
+      if (!tieneTecnico) {
+        idTecnicoFiltro.value = null;
+      }
+      if (!tienePrioridad) {
+        prioridadFiltro.value = null;
+      }
+      if (!tieneEstado) {
+        estadosFiltro.value = [];
+      }
+      consumioQuery = true;
+    }
+
     if (tienePrioridad) {
       const prioNormalizada = prioridadParam.trim().toLowerCase();
       const prioMatch = opcionesPrioridadesFiltro.value
@@ -543,6 +591,9 @@ watch(
       }
       if (!tieneTecnico) {
         idTecnicoFiltro.value = null;
+      }
+      if (!tieneParticipacion) {
+        participacionFiltro.value = null;
       }
       if (!tieneEstado) {
         estadosFiltro.value = [];
@@ -563,16 +614,26 @@ watch(
         if (!tienePrioridad) {
           prioridadFiltro.value = null;
         }
+        if (!tieneParticipacion) {
+          participacionFiltro.value = null;
+        }
         busqueda.value =
-          !tieneDepto && !tieneTecnico && !tienePrioridad && tieneBusqueda
+          !tieneDepto && !tieneTecnico && !tienePrioridad && !tieneParticipacion && tieneBusqueda
             ? busquedaParam.trim()
             : '';
       }
       consumioQuery = true;
-    } else if (!tieneDepto && !tieneTecnico && !tienePrioridad && tieneBusqueda) {
+    } else if (!tieneDepto && !tieneTecnico && !tienePrioridad && !tieneParticipacion && tieneBusqueda) {
       busqueda.value = busquedaParam.trim();
       estadosFiltro.value = [];
       consumioQuery = true;
+    } else if (!tieneOtroFiltroQuery && consumioQuery) {
+      estadosFiltro.value = [];
+      idDepartamentoFiltro.value = null;
+      idTecnicoFiltro.value = null;
+      prioridadFiltro.value = null;
+      participacionFiltro.value = null;
+      busqueda.value = '';
     }
 
     if (consumioQuery) {

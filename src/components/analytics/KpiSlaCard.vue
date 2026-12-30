@@ -74,7 +74,7 @@
       class="kpi-sla-card__footer"
       :class="{
         'kpi-sla-card__footer--solo-spark': !pildora,
-        'kpi-sla-card__footer--ancho-completo': sparklineAnchoCompleto && !pildora,
+        'kpi-sla-card__footer--ancho-completo': !pildora,
       }"
     >
       <span v-if="pildora" class="kpi-sla-card__pill tabular-nums" :title="pildora">
@@ -84,8 +84,7 @@
       <div
         class="kpi-sla-card__spark"
         :class="{
-          'kpi-sla-card__spark--full': sparklineAnchoCompleto && !pildora,
-          'kpi-sla-card__spark--compact': !sparklineAnchoCompleto && !pildora,
+          'kpi-sla-card__spark--full': !pildora,
         }"
         aria-hidden="true"
       >
@@ -119,6 +118,7 @@
         </svg>
       </div>
     </div>
+    <slot />
   </article>
 </template>
 

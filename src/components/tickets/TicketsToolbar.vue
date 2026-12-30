@@ -107,6 +107,33 @@
         />
       </div>
 
+      <!-- 5b. Participación (solo rol TECNICO en Mi Cola de Trabajo) -->
+      <div v-if="mostrarFiltroParticipacion" class="col-12 col-sm-6 col-md-2">
+        <q-select
+          :model-value="participacionFiltro"
+          :options="opcionesParticipacionFiltro"
+          option-value="valor"
+          option-label="etiqueta"
+          emit-value
+          map-options
+          outlined
+          dense
+          clearable
+          options-dense
+          hide-bottom-space
+          :label="participacionFiltro === null ? 'Participación: Todos' : 'Participación'"
+          aria-label="Filtrar por participación"
+          class="select-toolbar"
+          @update:model-value="
+            (val) =>
+              emit(
+                'update:participacionFiltro',
+                (val as ValorFiltroParticipacion | null) ?? null,
+              )
+          "
+        />
+      </div>
+
       <!-- 6. Botón Filtrar por Estado -->
       <div class="col-12 col-sm-6 col-md-auto row items-center no-wrap q-gutter-x-sm">
         <q-btn
@@ -171,6 +198,7 @@ import SelectorMesCalendario from '@/components/common/SelectorMesCalendario.vue
 import {
   type OpcionFiltroSelect,
   type ValorFiltroDepartamento,
+  type ValorFiltroParticipacion,
   type ValorFiltroPrioridad,
   type ValorFiltroTecnico,
 } from '@/composables/useTickets';
@@ -182,6 +210,7 @@ const props = defineProps<{
   idDepartamentoFiltro: ValorFiltroDepartamento | null;
   idTecnicoFiltro: ValorFiltroTecnico | null;
   prioridadFiltro: ValorFiltroPrioridad | null;
+  participacionFiltro?: ValorFiltroParticipacion | null;
   anioSeleccionado: number;
   mesSeleccionado: number;
   anioActualSistema: number;
@@ -190,9 +219,11 @@ const props = defineProps<{
   mostrarFiltroDepartamento: boolean;
   mostrarFiltroTecnico: boolean;
   mostrarFiltroPrioridad: boolean;
+  mostrarFiltroParticipacion?: boolean;
   opcionesDepartamentosTi: readonly OpcionFiltroSelect<ValorFiltroDepartamento>[];
   opcionesTecnicosFiltro: readonly OpcionFiltroSelect<ValorFiltroTecnico>[];
   opcionesPrioridadesFiltro: readonly OpcionFiltroSelect<ValorFiltroPrioridad>[];
+  opcionesParticipacionFiltro?: readonly OpcionFiltroSelect<ValorFiltroParticipacion | null>[];
   estadosDisponibles: readonly EstadoTicket[];
   totalResultados: number;
 }>();
@@ -203,6 +234,7 @@ const emit = defineEmits<{
   'update:idDepartamentoFiltro': [valor: ValorFiltroDepartamento | null];
   'update:idTecnicoFiltro': [valor: ValorFiltroTecnico | null];
   'update:prioridadFiltro': [valor: ValorFiltroPrioridad | null];
+  'update:participacionFiltro': [valor: ValorFiltroParticipacion | null];
   seleccionarMes: [anio: number, mesIndex: number];
   desplazarMes: [delta: -1 | 1];
   irMesActual: [];
@@ -214,7 +246,8 @@ const cantidadFiltrosActivos = computed(
     props.estadosFiltro.length +
     (props.idDepartamentoFiltro !== null ? 1 : 0) +
     (props.idTecnicoFiltro !== null ? 1 : 0) +
-    (props.prioridadFiltro !== null ? 1 : 0),
+    (props.prioridadFiltro !== null ? 1 : 0) +
+    ((props.participacionFiltro ?? null) !== null ? 1 : 0),
 );
 </script>
 
